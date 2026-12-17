@@ -133,6 +133,11 @@ internal static class Program
                 Logs.App.Warn("elevated restart was cancelled or unavailable; LanClip has exited and can be started manually");
             }
         }
+
+        // WinForms' SystemEvents helper thread and any in-flight Kestrel shutdown are not worth
+        // waiting for at this point. All app data and logs are written synchronously, so make sure
+        // the process really ends and releases the single-instance mutex.
+        Environment.Exit(0);
     }
 
     private static void SignalExistingInstance(string showEventName)

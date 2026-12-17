@@ -20,6 +20,7 @@
   - 状态栏提示，并在「连接设置」提供「以管理员身份重启」按钮（UAC），提权后托盘图标可用；
   - 设置页新增「退出 LanClip」。
 - `scripts\build-windows.ps1` 更新时保留 `dist\LanClip-win-x64\data` 用户数据；只替换程序文件。
+- 修复关闭窗口时可能卡死/留下僵尸进程：Kestrel 停服等待改为最多 1 秒，随后显式结束消息循环并强制退出进程，释放单实例锁。实测 `WM_CLOSE → main window closed → LanClip exit → process exit`，进程约 0.3 秒内退出（旧行为曾卡在停服等待并占着互斥体，导致再次双击无反应）。
 - 版本号 Windows 0.1.1；协议 v1 不变。
 
 ### 验证
@@ -28,6 +29,7 @@
 - 0.1.1：`--minimized` 隐藏启动 → 第二次启动成功把窗口显示出来；第二次启动退出码 0。
 - `TaskbarCreated` 模拟消息 → 日志出现 `taskbar recreated (Explorer restarted); re-registering tray icon` 与 `tray icon re-registered after taskbar recreation`，进程保持正常。
 - 管理员任务栏 + 普通权限应用：`--no-elevate`/降级场景下 `--minimized` 启动显示主窗口（不产生隐藏进程）；普通关闭走退出。
+- 关闭退出回归：同权限助手发送 `WM_CLOSE` 后，日志依次出现 `main window closed`、`LanClip exit`、`process exit`，进程约 0.3 秒内退出，不再占用 `Local\LanClip_…` 互斥体。
 - 更新发布后数据保留：12 条历史、`nextSeq=13`、设置与 `seq.txt` 完好。
 - 未在本次自动化环境验证：点击「以管理员身份重启」后的 UAC 交互与提权实例的实际托盘显示（自动化启动被 UAC/SmartScreen 阻止）；需要你在桌面点一次 UAC 或手动「以管理员身份运行」确认。
 

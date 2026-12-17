@@ -1633,6 +1633,7 @@ public sealed class MainForm : Form
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
+        Logs.App.Info("main window closed; cleaning up services");
         _uiReady = false;
         _timer.Stop();
         _timer.Dispose();
@@ -1683,7 +1684,14 @@ public sealed class MainForm : Form
         }
         try
         {
-            _server.StopAsync().GetAwaiter().GetResult();
+            // Never block the UI thread indefinitely on Kestrel graceful shutdown: an old phone
+            // long-poll connection could keep StopAsync waiting for minutes (the window stayed as a
+            // hidden zombie process, holding the single-instance mutex). Wait briefly, then exit.
+            var stopTask = Task.Run(() => _server.StopAsync());
+            if (!stopTask.Wait(TimeSpan.FromMilliseconds(1000)))
+            {
+                Logs.App.Warn("server shutdown did not finish within 1000ms; continuing exit without waiting for open connections");
+            }
         }
         catch (Exception ex)
         {
@@ -1692,6 +1700,9 @@ public sealed class MainForm : Form
         try { _devices.Save(); } catch { /* best effort */ }
         Logs.App.Info("LanClip exit");
         base.OnFormClosed(e);
+        // Make sure the WinForms message loop terminates on the close path (normal quit, tray
+        // unavailable exit, or elevated restart). Program.Main then finishes cleanup and exits.
+        Application.ExitThread();
     }
 
     protected override void OnHandleCreated(EventArgs e)
