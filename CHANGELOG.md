@@ -1,5 +1,30 @@
 # LanClip 更新记录
 
+## 0.1.3（Windows 托盘根因修复：Low 标签继承，不是管理员问题）
+
+### 根因（推翻 0.1.2 的错误解释）
+
+- **Windows 完整性 RID：4096 = Low，8192 = Medium，12288 = High**。0.1.2 交接把 4096/8192 各高估一档，错误推出「Explorer 是管理员、必须提权」；已撤回。
+- `C:\Users\zpw\Desktop\myApps` 显式 Low 标签；`lanclip`、`dist`、`LanClip.exe` 继承 Low → 启动的进程是 Low (4096)。任务栏 Explorer (10636) 是 Medium (8192)。Low 进程 `Shell_NotifyIcon(NIM_ADD)` 被拒绝；`standUp` 有托盘是因为它在 Medium 目录、进程 Medium。
+- A/B（同一构建/同 SHA-256）：A 放回 Low 树 → 无托盘；B 放 `%LOCALAPPDATA%` 无标签目录 → 进程 Medium、UIA 溢出区出现 `LanClip · 局域网剪贴板`，关闭→最小化到托盘→再次启动恢复→退出通过。证据见 `docs/windows-tray-ab-results.md`。
+
+### 修复与交付
+
+- **不再用管理员/UAC**：删除 `0.1.2` 的启动提权提示、关闭框管理员入口、设置页提权按钮/UAC 文案；`Program.TryRelaunchElevated` / `RestartElevatedRequested` 移除。默认普通权限运行。
+- **安装位置**：`%LOCALAPPDATA%\Programs\LanClip\LanClip.exe`（无 Low 标签 → Medium）；数据 `%LOCALAPPDATA%\LanClip\data`。安装器写入 `lanclip-installed.flag`，`AppPaths` 对安装版默认使用 LocalAppData 数据；便携版仍用 exe 旁 `data`；显式 `--data-dir` 最高优先。安装器/构建脚本不修改 ACL、myApps、自启动。
+- **本机已执行安装与迁移**：安装 0.1.3.0（362 文件，exe SHA-256 `6B9D2073…2FC20226`，无 Mandatory Label）；数据 20 条历史/`nextSeq=21`/4 媒体/2 设备/seq 21；迁移前备份 `backups\data-20261217-215745-c6c185` 与旧数据逐文件一致；旧 `dist\...\data` 原样保留；0.1.2 便携程序归档 `backups\portable-app-0.1.2-20261217-215531`。
+- **脚本**：`scripts\build-windows.ps1` 先 publish 到 staging，成功后才替换 dist（保留 `data`；拒绝覆盖已安装目录）；`scripts\install-windows.ps1`（staging+校验、拒绝非空目标、`-MigrateData`、`-Rollback`、不删旧数据）；`deploy.ps1` 只发布产物并指向安装器。
+- **诊断/界面**：`TraySupport.Query()` 返回 self/taskbar 原始 RID、taskbar PID、查询状态（失败/缺失保留未知，不当作同级）；`IntegrityRid` 按区间解码；日志区分 `NotifyIcon object created` / `systemRegistration=unconfirmed` / `userVisibility=unverified`，不再写「registered」；启动/重建记录 `tray integrity ...`。X 关闭框：最小化到任务栏（默认）/ 最小化到托盘（仅 `PermissionSufficient`）/ 退出/取消；权限不足或未知时只有最小化到任务栏/退出/取消。`--minimized` 保留任务栏按钮，不再静默隐藏到未确认的托盘。
+- **版本**：Windows 0.1.3（0.1.3.0）；Android 0.1.3 / versionCode 4（locale 285 key，删除管理员文案后重建）；协议 v1。
+
+### 验证
+
+- `tests/windows/IntegrityRidTests` **22/22**（4096 Low、8192 Medium、8448 按区间 Medium、12288 High、查询失败、相等）。
+- `tests/windows/test-install-migration.ps1` **26/26**（T1 干净安装+迁移+校验；T2 重复迁移拒绝；T3 非空目标不覆盖；T4 文件占用失败；T5 写入失败路径；T6 程序回滚）。
+- 安装版 0.1.3：无 UAC/无启动弹窗；进程 8192 Medium；`/api/ping`=0.1.3；UIA 溢出区确认托盘图标；模拟 `TaskbarCreated` 重建；关 X → 最小化到托盘 → 再次启动恢复 → 退出；端口 8765 释放。
+- Android `assembleDebug + testDebugUnitTest` 38/38；APK **7,217,544 B**，SHA-256 `A2D4F5919D3EF65AB7F5CA0F0C295BB28752A79AF54319A5D78891C19F066FA0`；assets 各 285 key，与根 `locale/` 逐字节一致。
+- **待验证**：托盘图标右键菜单像素/点击（UIA 已确认图标）；真实 Explorer 重启（仅模拟）；Android 扫码竖屏/红线与语言选择器真机；自启；安装版 `--minimized`。详见 `docs/windows-tray-resolution.md`。
+
 ## 0.1.2（扫码竖屏去红线 / 托盘与关闭提示 / UI 卡顿 / 语言去重收尾）
 
 ### Android：扫码界面

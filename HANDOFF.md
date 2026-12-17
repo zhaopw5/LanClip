@@ -4,6 +4,8 @@
 >
 > 本文 §3、§6 对 Windows 完整性 RID 的映射写错了，并由此得出「Explorer 以管理员运行、必须提权」的错误结论，**该解释撤回**。正确基准：**4096 = Low，8192 = Medium，12288 = High**。实测：`myApps` 显式 Low（OI/CI），`lanclip`、`dist`、`LanClip.exe` 继承 Low；Explorer、任务栏、`standUp`、当前普通 PowerShell 均为 **Medium (8192)**。A/B 对照（同一构建和 SHA-256）：放在原 Low 树下的 `LanClip.exe` 进程为 Low (4096)，无托盘图标；放到 `%LOCALAPPDATA%` 无 Low 标签目录后进程为 Medium (8192)，UIA 在 `^` 溢出区观察到 `LanClip · 局域网剪贴板`，最小化到托盘/再次启动恢复/退出均成功。结论：**Low 标签继承 → Low 进程 → 无法向 Medium 任务栏注册图标**，不是管理员权限问题。**不要把提权作为默认方案**；0.1.2 的 UAC/管理员重启入口与误导文案将在阶段 2 移除。详见 [`docs/windows-tray-ab-results.md`](docs/windows-tray-ab-results.md)。以下 §3、§6 的原始实验记录仅保留作历史，不再作为结论。
 
+> **阶段 4 最终状态（2026-12-17 22:00，0.1.3）**：托盘问题已通过**普通权限安装到 `%LOCALAPPDATA%\\Programs\\LanClip`** 解决（进程 Medium 8192、无 UAC、UIA 溢出区可见 `LanClip · 局域网剪贴板`）；数据已迁移到 `%LOCALAPPDATA%\\LanClip\\data`（20 历史/2 设备/4 媒体，迁移前备份与旧数据一致）；旧 `dist\\...\\data` 与 0.1.2 便携程序归档保留作回滚。已移除管理员/UAC 入口。完整结果、验证、待验证与回滚见 [`docs/windows-tray-resolution.md`](docs/windows-tray-resolution.md)。下方 §1–§8 为 21:20 的历史交接；凡与阶段 4 冲突处，以本勘误和阶段 4 文档为准。
+
 > 用户已要求停止继续排查，先交接给下一位工程师分析。**Windows 托盘图标问题尚未解决**；0.1.2 目前是「解释 + 降级 + 提权重启入口」方案，根因仍未闭环。下面把已确认的事实、做过的实验、当前代码状态和下一步建议全部列清楚。
 
 ## 0. 一分钟摘要

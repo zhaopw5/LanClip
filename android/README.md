@@ -4,7 +4,7 @@ LanClip 的 Android 客户端：和同一局域网内（同一 Wi‑Fi / 热点�
 
 - 包名 / applicationId：`com.lanclip.app`
 - 应用名：LanClip
-- 版本：`0.1.2`（versionCode 3；扫码竖屏去红线 + 语言列表修复），协议 v1
+- 版本：`0.1.3`（versionCode 4；locale 对齐 + 扫码竖屏去红线/语言列表修复保留），协议 v1
 - `minSdk 26`，`targetSdk 36`，`compileSdk 37.1`
 - 技术栈：Java 17 + AndroidX AppCompat / Material 3 / RecyclerView / ExifInterface + 原生 `HttpURLConnection` + `org.json`；扫码用 `com.journeyapps:zxing-android-embedded:4.3.0`
 - 协议唯一约定：[`../docs/PROTOCOL.md`](../docs/PROTOCOL.md)
@@ -270,7 +270,13 @@ android/
 
 ## 8. 自测记录
 
-### 0.1.2（2026-12-17 18:32，当前交付版）扫码竖屏去红线 + 语言去重收尾
+### 0.1.3（2026-12-17 22:00，当前交付版）locale 对齐重建
+
+- 仅共享 `locale/` 改为 285 key（移除了 Windows 专用的管理员/UAC 提示文案；扫码与语言逻辑未改），因此重建 Android 对齐。
+- `assembleDebug + testDebugUnitTest` 通过；8 个测试类、**38/38** 用例通过；APK **7,217,544 字节**，SHA-256 `A2D4F5919D3EF65AB7F5CA0F0C295BB28752A79AF54319A5D78891C19F066FA0`，`versionCode=4 / versionName=0.1.3`；`assets/` 仅 `zh.json`（20,041 B）/ `en.json`（19,948 B），各 285 key，与根 `locale/` 逐字节一致。
+- **真机仍未验证**：扫码竖屏/去红线、语言选择器重复修复、相机/剪贴板交互需要你实际安装确认；本机无手机/摄像头。
+
+### 0.1.2（2026-12-17 18:32）扫码竖屏去红线 + 语言去重收尾
 
 - **扫码**：新增 `PortraitCaptureActivity extends CaptureActivity`；`initializeContent()` 调 `getViewFinder().setLaserVisibility(false)` 关闭滚动红线；清单声明 `screenOrientation="portrait"` + `@style/zxing_CaptureTheme`；`PairActivity` 用 `ScanOptions.setCaptureActivity(PortraitCaptureActivity.class)`（仍只扫 QR，`setOrientationLocked(true)`）。取景框/遮罩/提示保留。
 - **构建**：`gradlew.bat assembleDebug testDebugUnitTest` → `BUILD SUCCESSFUL`；APK **7,225,039 字节**，SHA-256 `A5ECD84BB627F0994F715A03EAD036618CBB3BF85B81EABEF316743348CCCB88`；`versionCode=3`、`versionName=0.1.2`。
