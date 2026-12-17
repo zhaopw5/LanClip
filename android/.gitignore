@@ -1,0 +1,12 @@
+.gradle/
+.idea/
+local.properties
+app/build/
+build/reports/
+build/tmp/
+build/intermediates/
+build/generated/
+*.iml
+captures/
+# The deliverable APK lives in build/outputs/LanClip-android.apk and is intentionally not
+# ignored here, so whoever commits can decide whether to track the artifact.

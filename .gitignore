@@ -1,0 +1,25 @@
+# Windows build output
+windows/bin/
+windows/obj/
+
+# Android/Gradle build output
+android/.gradle/
+android/.idea/
+android/local.properties
+android/app/build/
+android/build/
+
+# Local runtime/test state and logs
+.tmp/
+*.log
+*.user
+.vs/
+__pycache__/
+*.pyc
+
+# QA test credentials (never commit)
+tests/qa_state.json
+tests/qa_newcode.txt
+
+# Generated deliverables are reproducible with .\deploy.ps1
+dist/
