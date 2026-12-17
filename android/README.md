@@ -4,7 +4,7 @@ LanClip 的 Android 客户端：和同一局域网内（同一 Wi‑Fi / 热点�
 
 - 包名 / applicationId：`com.lanclip.app`
 - 应用名：LanClip
-- 版本：`0.1.0`（versionCode 1），协议 v1
+- 版本：`0.1.1`（versionCode 2，语言列表修复），协议 v1
 - `minSdk 26`，`targetSdk 36`，`compileSdk 37.1`
 - 技术栈：Java 17 + AndroidX AppCompat / Material 3 / RecyclerView / ExifInterface + 原生 `HttpURLConnection` + `org.json`；扫码用 `com.journeyapps:zxing-android-embedded:4.3.0`
 - 协议唯一约定：[`../docs/PROTOCOL.md`](../docs/PROTOCOL.md)
@@ -228,11 +228,12 @@ android/
 
 - 词典：根目录 `locale/<code>.json`（`zh.json`、`en.json` 由 lead 维护，Android 端只读）。
 - 运行时发现：`I18n` 通过 `AssetManager.list("")` 列出所有 `*.json`，文件名去掉 `.json` 即语言代码；`_language_name` 作为显示名；`zh` 固定排第一，其余按显示名排序。
+- 0.1.1 起：**只有显式带 `_language_name`（非空）的词典才进入语言选择器**；缺失名称的 JSON（旧构建残留/依赖文件/测试词典）仍可用于回退取词，但会被隐藏并写入 `locale load failed: ...` 错误日志。显示名相同（trim + 忽略大小写）的条目只保留一个；`languageName()` 对未知 code 返回 code 本身，不再借用 zh 的「简体中文」。
 - 回退链：`当前语言 → zh → key 原文`（空字符串视作缺失，不会显示空白）；占位符用 `{name}` / `{count}` / `{width}` / `{height}` / `{version}` / `{protocol}` 命名替换，缺参数安全保留占位符。
 - 默认语言：已保存值 → 系统语言（若存在该词典）→ `zh`；用户选择写入 `Prefs`（key `language`），重启保留。
-- 切换入口：配对页右上角 chip、主界面右上角 chip、设置页顶部 chip + 「界面语言」卡片。点开弹单选对话框（标题 `android.settings.language`，列出各语言 `_language_name`）；选择后立即 `i18n.setLanguage` → `recreate()`，所有可见文案重新取词。从设置页返回主界面时，`onStart/onResume` 检测到语言变化会自动 `recreate()` 主界面，避免残留旧语言。
+- 切换入口：配对页右上角 chip、主界面右上角 chip、设置页顶部 chip + 「界面语言」卡片。点开弹单选对话框（标题 `android.settings.language`，列出各语言 `_language_name`）；打开时写 `language picker opened; languages=[...]` 到 `app.log`；选择后立即 `i18n.setLanguage` → `recreate()`，所有可见文案重新取词。从设置页返回主界面时，`onStart/onResume` 检测到语言变化会自动 `recreate()` 主界面，避免残留旧语言。
 - 日期/时间：`TimeText` 用系统 Locale 与系统 12/24 小时偏好格式（`android.text.format.DateFormat`），不硬编码「月/日/时:分」格式。
-- 新增一门语言：只加 `locale/<code>.json`（含 `_language_name` 与现有 key）→ 重新构建 → 自动出现在语言列表；业务代码不用改。
+- 新增一门语言：只加 `locale/<code>.json`（**必须含非空 `_language_name`** 与现有 key）→ 重新构建 → 自动出现在语言列表；业务代码不用改。没有 `_language_name` 的文件不会出现在选择器里。
 - 本轮新使用的 key（由 lead 已加入 zh/en）：`android.logs.share_failed`、`android.logs.copy_path`。
 - 未使用的现有 key（例如自动复制 `android.settings.auto_copy*`、部分通用 key）保留未用，不影响构建。**「自动复制新内容」未实现**（设置项不展示）。
 
@@ -268,6 +269,18 @@ android/
 ---
 
 ## 8. 自测记录
+
+### 0.1.1（2026-12-17 17:42，当前交付版）语言列表去重
+
+- **现象**：语言选择器里出现好几个「简体中文」。
+- **根因**：`languageName()` 对没有 `_language_name` 的任一 `*.json` 回退到 zh 的「简体中文」，选择器又列出 assets 中所有 `*.json`；旧构建里只要混入额外 JSON（残留/测试词典等）就会产生多个同名条目。
+- **修复**：选择器只列有 `_language_name` 的词典、同名只保留一个、未知 code 不再借用 zh 名称；打开选择器与启动时把实际语言代码/名称写 `app.log`。
+- **构建**：`android\scripts\build-android.ps1`（`assembleDebug` + `testDebugUnitTest`，增量）→ `BUILD SUCCESSFUL`；APK **7,216,752 字节**，SHA-256 `5DCC3F7788A7D460F3F8EC25F57EFEE5FF122A3B05E3884A6071EE4A60A3EBF7`（debug 签名，构建时间 2026-12-17 17:42:40）。
+- **测试**：**8 个测试类、38 个用例全过**（0 failures / 0 errors / 0 skipped）；`LocaleCatalogTest` 新增「无 `_language_name` 的 JSON 被隐藏且不变成第二个简体中文」「同名显示名只列一次」，原「未知 code 回退到简体中文」测试已改为断言返回 code。
+- **APK 静态核对**：`aapt2 dump badging` → `versionCode=2`、`versionName=0.1.1`；`assets/` 仅 `en.json`、`zh.json`，各 279 key，与根 `locale/` 逐字节一致（en `85511030…`、zh `0532b9da…`）；dex 中可见 `language picker opened`、`hidden from language picker` 等新字符串；权限/签名/组件未变。
+- **未真机验证**：仍没有设备，需用户覆盖安装后点开右上角语言选择器确认只剩「简体中文」「English」；若仍重复，用日志里的 `languages=[...]` / `language picker opened; languages=[...]` 行排查。
+
+> 下面「已执行」起为 **0.1.0** 的历史自测记录（37 用例、275 key、旧哈希 `F089…`）；当前版本与哈希以本小节及根 README 为准。
 
 ### 已执行
 

@@ -1,6 +1,6 @@
 # LanClip 更新记录
 
-## 0.1.1（Windows 托盘/单实例修复）
+## 0.1.1（Windows 托盘/单实例 + Android 语言列表去重）
 
 针对反馈「双击 exe 提示 LanClip 已经在运行，但系统托盘找不到图标」：
 
@@ -20,7 +20,7 @@
   - 状态栏提示，并在「连接设置」提供「以管理员身份重启」按钮（UAC），提权后托盘图标可用；
   - 设置页新增「退出 LanClip」。
 - `scripts\build-windows.ps1` 更新时保留 `dist\LanClip-win-x64\data` 用户数据；只替换程序文件。
-- 版本号 Windows 0.1.1（Android 仍 0.1.0，协议 v1 不变）。
+- 版本号 Windows 0.1.1；协议 v1 不变。
 
 ### 验证
 
@@ -30,6 +30,13 @@
 - 管理员任务栏 + 普通权限应用：`--no-elevate`/降级场景下 `--minimized` 启动显示主窗口（不产生隐藏进程）；普通关闭走退出。
 - 更新发布后数据保留：12 条历史、`nextSeq=13`、设置与 `seq.txt` 完好。
 - 未在本次自动化环境验证：点击「以管理员身份重启」后的 UAC 交互与提权实例的实际托盘显示（自动化启动被 UAC/SmartScreen 阻止）；需要你在桌面点一次 UAC 或手动「以管理员身份运行」确认。
+
+### Android 0.1.1：语言选择器出现多个「简体中文」
+
+- **根因**：`LocaleCatalog.languageName()` 对没有 `_language_name` 的词典回退使用 zh 的「简体中文」；语言选择器又列出 assets 中发现的每个 `*.json`。只要安装包里有额外 JSON（旧构建残留/依赖文件/测试词典），每个都会显示成一条「简体中文」。当前仓库 `locale/` 与 APK `assets/` 均只有 `zh.json`、`en.json`，所以你手机上装的很可能是之前某次构建的旧包。
+- **修复**：语言选择器只列显式声明 `_language_name` 的词典，缺失名称的 JSON 隐藏并在日志记明原因；显示名相同（trim/忽略大小写）只保留一个；未知 code 直接显示 code，不再借用 zh 名称。打开语言选择器时记 `language picker opened; languages=[...]`，启动日志改为 `languages=[zh=简体中文, en=English]` 方便「看日志」核对。
+- **版本/构建**：Android `versionName 0.1.1` / `versionCode 2`，debug 签名同前，可直接覆盖安装；新 APK 7,216,752 B，SHA-256 `5DCC3F7788A7D460F3F8EC25F57EFEE5FF122A3B05E3884A6071EE4A60A3EBF7`；JVM 单测 **38/38** 通过（8 类，新增 2 处断言/用例）；APK `assets/` 仅 `zh.json`、`en.json`（各 279 key，与根 `locale/` 逐字节一致）。
+- **验证边界**：无真机，覆盖安装后的界面仍需你实际点开确认；若仍重复请发截图与 `app.log` 中的 `languages=` / `language picker opened` 行。
 
 ## 0.1.0（首个版本）
 

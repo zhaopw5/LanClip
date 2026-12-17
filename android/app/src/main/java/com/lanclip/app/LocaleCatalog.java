@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -56,6 +57,15 @@ public final class LocaleCatalog {
                             map.put(key, (String) value);
                         }
                     }
+                    String displayName = map.get(LANGUAGE_NAME_KEY);
+                    if (displayName == null || displayName.trim().isEmpty()) {
+                        // Any stray *.json asset (a dependency file, a test fixture, an older build
+                        // leftover) must not turn into a language-picker row. Previously its name
+                        // fell back to zh's "简体中文", producing several identical entries.
+                        if (errors != null) {
+                            errors.add(name + ": missing or empty " + LANGUAGE_NAME_KEY + "; hidden from language picker");
+                        }
+                    }
                     catalogs.put(code, map);
                 } catch (JSONException | RuntimeException e) {
                     if (errors != null) {
@@ -82,10 +92,14 @@ public final class LocaleCatalog {
         return catalogs.size();
     }
 
-    /** Languages discovered from asset file names; "zh" first, the rest by display name. */
+    /**
+     * Selectable languages discovered from asset file names; "zh" first, the rest by display name.
+     * Dictionaries without an explicit {@code _language_name} and duplicate display names are
+     * hidden from the picker so one language can never appear several times.
+     */
     public List<String> languages() {
-        List<String> codes = new ArrayList<>(catalogs.keySet());
-        Collections.sort(codes, new Comparator<String>() {
+        List<String> candidates = new ArrayList<>(catalogs.keySet());
+        Collections.sort(candidates, new Comparator<String>() {
             @Override
             public int compare(String a, String b) {
                 if (FALLBACK_LANGUAGE.equals(a) && !FALLBACK_LANGUAGE.equals(b)) {
@@ -98,6 +112,20 @@ public final class LocaleCatalog {
                 return byName != 0 ? byName : a.compareTo(b);
             }
         });
+        List<String> codes = new ArrayList<>();
+        Map<String, Boolean> seenNames = new LinkedHashMap<>();
+        for (String code : candidates) {
+            String name = raw(code, LANGUAGE_NAME_KEY);
+            if (name == null) {
+                continue;
+            }
+            String normalized = name.trim().toLowerCase(Locale.ROOT);
+            if (normalized.isEmpty() || seenNames.containsKey(normalized)) {
+                continue;
+            }
+            seenNames.put(normalized, Boolean.TRUE);
+            codes.add(code);
+        }
         return codes;
     }
 
@@ -106,8 +134,9 @@ public final class LocaleCatalog {
         if (name != null) {
             return name;
         }
-        String fallback = raw(FALLBACK_LANGUAGE, LANGUAGE_NAME_KEY);
-        return fallback != null ? fallback : (code == null ? "" : code);
+        // Never borrow zh's display name for an unknown/unnamed dictionary: that made stray JSON
+        // files look like several "简体中文" rows in the language picker.
+        return code == null ? "" : code;
     }
 
     /** Stored preference -> system language -> zh -> first available -> "zh". */

@@ -29,7 +29,12 @@ public class LanClipApp extends Application {
             });
             I18n i18n = I18n.get(this);
             Prefs prefs = Prefs.get(this);
-            LogStore.appInfo("locale=" + i18n.language() + "; languages=" + i18n.languages()
+            StringBuilder languageSummary = new StringBuilder();
+            for (String code : i18n.languages()) {
+                if (languageSummary.length() > 0) languageSummary.append(", ");
+                languageSummary.append(code).append("=").append(i18n.languageName(code));
+            }
+            LogStore.appInfo("locale=" + i18n.language() + "; languages=[" + languageSummary + "]"
                     + "; paired=" + prefs.isPaired() + "; pendingShare=" + prefs.hasPendingShare());
         } catch (Throwable t) {
             // Application start must not be blocked by diagnostics setup.

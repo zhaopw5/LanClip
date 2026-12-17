@@ -48,14 +48,32 @@ public class LocaleCatalogTest {
     }
 
     @Test
-    public void languageNameFallsBackToZhThenCode() {
+    public void unnamedDictionariesAreHiddenAndNeverBorrowZhName() {
         Map<String, String> files = new LinkedHashMap<>();
         files.put("zh.json", "{\"_language_name\":\"简体中文\",\"a\":\"甲\"}");
         files.put("xx.json", "{\"a\":\"xx-a\"}");
+        List<String> errors = new ArrayList<>();
+        LocaleCatalog catalog = LocaleCatalog.fromJson(files, errors);
+        // A stray JSON asset without _language_name must not become a second "简体中文" row.
+        assertEquals(Arrays.asList("zh"), catalog.languages());
+        assertTrue(catalog.hasLanguage("xx"));
+        assertEquals("xx", catalog.languageName("xx"));
+        assertEquals("zz", catalog.languageName("zz"));
+        assertEquals("xx-a", catalog.translate("xx", "a"));
+        assertEquals(1, errors.size());
+        assertTrue(errors.get(0).startsWith("xx.json"));
+    }
+
+    @Test
+    public void duplicateDisplayNamesAppearOnlyOnce() {
+        Map<String, String> files = new LinkedHashMap<>();
+        files.put("zh.json", "{\"_language_name\":\"简体中文\",\"a\":\"甲\"}");
+        files.put("zh-cn.json", "{\"_language_name\":\"简体中文\",\"a\":\"甲（大陆）\"}");
+        files.put("en.json", "{\"_language_name\":\"English\",\"a\":\"A\"}");
+        files.put("zh-tw.json", "{\"_language_name\":\"繁體中文\",\"a\":\"甲\"}");
         LocaleCatalog catalog = LocaleCatalog.fromJson(files, new ArrayList<>());
-        assertEquals("简体中文", catalog.languageName("xx"));
-        // an unknown code also falls back to zh's display name (never blank)
-        assertEquals("简体中文", catalog.languageName("zz"));
+        // zh is pinned first; the second dictionary claiming the same display name is hidden.
+        assertEquals(Arrays.asList("zh", "en", "zh-tw"), catalog.languages());
     }
 
     @Test
@@ -101,7 +119,7 @@ public class LocaleCatalogTest {
     @Test
     public void invalidJsonIsReportedAndSkipped() {
         Map<String, String> files = new LinkedHashMap<>();
-        files.put("zh.json", "{\"a\":\"甲\"}");
+        files.put("zh.json", "{\"_language_name\":\"简体中文\",\"a\":\"甲\"}");
         files.put("bad.json", "{not json");
         List<String> errors = new ArrayList<>();
         LocaleCatalog catalog = LocaleCatalog.fromJson(files, errors);

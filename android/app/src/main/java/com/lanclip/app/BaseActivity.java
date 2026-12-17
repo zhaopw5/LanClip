@@ -50,6 +50,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         if (codes.isEmpty()) {
             return;
         }
+        LogStore.appInfo("language picker opened; languages=" + codes);
         String[] names = new String[codes.size()];
         for (int i = 0; i < codes.size(); i++) {
             names[i] = i18n.languageName(codes.get(i));

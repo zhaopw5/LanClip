@@ -36,18 +36,33 @@ LanClip 是一个 Windows 桌面端 + Android 客户端的个人局域网协同�
 2. 想让托盘图标出现：打开「连接设置」→ 点左下角「以管理员身份重启」→ 在 UAC 提示里点「是」；或在关闭 LanClip 后右键 `LanClip.exe` →「以管理员身份运行」。以后再次双击 exe 会唤起这个已运行窗口，不会重复弹 UAC。
 3. 如果你在普通（非管理员）任务栏的 Windows 上运行，托盘图标会直接出现；关闭窗口仍会正常收起到托盘。
 
+### Android 0.1.1：语言列表出现多个「简体中文」修复
+
+**现象**：手机 App 右上角语言按钮 → 语言选择对话框里出现好几个「简体中文」。
+
+**根因**：Android 的 `languageName()` 对没有 `_language_name` 的词典会回退显示 zh 的「简体中文」；而语言选择器把 assets 里发现的每个 `*.json` 都列出来。只要安装包里混入任何额外 JSON（旧构建残留/测试词典等），它们就会全部显示成「简体中文」。仓库当前 `assets/` 里只有 `zh.json`、`en.json` 两份词典，所以你手机上装的很可能是之前某次构建的旧包。
+
+**修复（0.1.1，versionCode 2）**：
+
+- 语言选择器只列出**显式声明了 `_language_name`** 的词典；`_language_name` 缺失/为空的 JSON 被隐藏，并在 `app.log` 记录原因，不再冒充「简体中文」。
+- 显示名相同（去空白、忽略大小写）的语言只列一次；`languageName()` 对未知 code 直接返回 code，不再借用「简体中文」。
+- 打开语言选择器时记录可用语言列表；启动日志改为 `languages=[zh=简体中文, en=English]`，出问题说「看日志」即可核对。
+- 顺带对齐 Windows 0.1.1 的全部词典（279 key），Android 版本升到 **0.1.1 / versionCode 2**，可直接覆盖安装旧版（同包名、同 debug 签名，数据保留）。
+
+**你现在该怎么做**：安装新版 [`dist\LanClip-android.apk`](dist/LanClip-android.apk)（覆盖安装即可），打开语言选择器应只剩「简体中文」「English」两项。若还有重复，请发一张对话框截图，并到 App「日志」里看 `language picker opened; languages=[...]` / `locale=...; languages=[...]` 那一行。
+
 ## 1. 项目与产物
 
 | 内容 | 路径 |
 |---|---|
 | 项目目录（唯一源码真相） | `C:\Users\zpw\Desktop\myApps\lanclip` |
 | Windows 直接运行 | [`dist\LanClip-win-x64\LanClip.exe`](dist/LanClip-win-x64/LanClip.exe)（整个 `LanClip-win-x64` 文件夹一起拷走，自包含 .NET 运行时） |
-| Android 安装包 | [`dist\LanClip-android.apk`](dist/LanClip-android.apk)（debug 签名，约 8.4 MB） |
+| Android 安装包 | [`dist\LanClip-android.apk`](dist/LanClip-android.apk)（debug 签名，0.1.1 / versionCode 2，约 7.2 MB） |
 | Windows 默认数据与日志 | `dist\LanClip-win-x64\data\logs\`（数据放在 exe 同目录；若该目录不可写，会退到 `%LOCALAPPDATA%\LanClip\data`，设置页会显示实际路径） |
 | 源码 | `windows/`（C# WinForms + 内嵌 Kestrel）、`android/`（Java 17 + Material 3）、`locale/`、`docs/`、`tests/`、`scripts/` |
 | 部署 / 重新构建 | [`deploy.ps1`](deploy.ps1)、[`scripts\build-windows.ps1`](scripts/build-windows.ps1)、[`android\scripts\build-android.ps1`](android/scripts/build-android.ps1) |
 
-Android APK SHA-256：`F089994AF137A247844BC798E043B131E2ABBB832C1C64115F04ED862526560B`（以 `Get-FileHash dist\LanClip-android.apk -Algorithm SHA256` 复核为准；这是含敏感剪贴板标记、40 MiB 响应上限修复，并在 locale 冻结后重新打包的最终版；APK 内 `zh.json`/`en.json` 与根 `locale/` 逐字节一致）。
+Android APK SHA-256：`5DCC3F7788A7D460F3F8EC25F57EFEE5FF122A3B05E3884A6071EE4A60A3EBF7`（以 `Get-FileHash dist\LanClip-android.apk -Algorithm SHA256` 复核为准；0.1.1 / versionCode 2 语言列表修复版；APK 内 `zh.json`/`en.json` 与根 `locale/` 逐字节一致，各 279 key）。`F089994A…` 为 0.1.0 的旧哈希，已被本次构建替换。
 
 ## 2. 五分钟上手
 
@@ -223,7 +238,7 @@ Android APK SHA-256：`F089994AF137A247844BC798E043B131E2ABBB832C1C64115F04ED862
 
 - Windows：最终发布版（自包含文件夹）实际启动；界面截图与交互（语言切换、设置保存/改名/换端口重启、日志窗口、清空历史确认、点击历史卡片复制、同步当前剪贴板）；真实 Windows 剪贴板文字/图片与 API 的双向往返；回环抑制、幂等、长轮询唤醒、错误码、ETag/304、限流等自动化测试；`tests/e2e_smoke.py` **31/31** 通过，独立 QA 的修复复测脚本 **17/17** 通过（含原生 Win32 剪贴板连续 6/6 捕获）。详见 `tests/e2e_smoke.py`、`tests/qa_reverify_fixes.py`、`tests/qa_report.md`。
 - 0.1.1 Windows 托盘/单实例修复：`--minimized` 隐藏启动后由第二次启动成功唤起窗口；窗口已可见时第二次启动安静退出并唤起窗口；`TaskbarCreated` 模拟消息触发托盘重建且进程保持正常；检测到管理员任务栏高于当前进程时，`--minimized` 不再隐藏而是显示窗口、关闭窗口走退出路径；重建发布后用户数据（12 条历史、settings、seq）完整保留。
-- Android：`assembleDebug` 成功产出 APK；**37 个 JVM 单测**（8 个测试类；配对 URI 解析、locale 词条/占位符一致性与回退、日志滚动、图片尺寸算法、敏感标记判定、有界响应读取等）通过；`lintDebug` 0 error；APK 清单/权限/签名/共享词典哈希静态核对（APK 内 `zh.json`/`en.json` 与根 `locale/` 逐字节一致，275 key）。详见 [`android/README.md`](android/README.md) 与 `tests/qa_report.md`。
+- Android（0.1.1）：`assembleDebug` + `testDebugUnitTest` 成功；**38 个 JVM 单测**（8 个测试类；新增「无 `_language_name` 的 JSON 被隐藏且不借用 zh 名称」「同名语言只列一次」；其余覆盖配对 URI 解析、locale 词条/占位符一致性与回退、日志滚动、图片尺寸算法、敏感标记判定、有界响应读取等）通过；`aapt2 dump badging` 确认 versionName=0.1.1 / versionCode=2；APK 内 `zh.json`/`en.json` 与根 `locale/` 逐字节一致（279 key，且 assets 内仅这两个 JSON）。真机 UI 未验证，见下。见 [`android/README.md`](android/README.md) 与 `tests/qa_report.md`。
 - 协议：`docs/PROTOCOL.md` 与 Windows 服务端实测、Android 源码/单测逐项对照（QA 审计）。
 - QA 发现并已修复/复测的问题：程序化写剪贴板后 2 秒内用户真实复制被忽略（改为内容指纹判回显）；原生 Win32 剪贴板瞬态空读导致漏捕获（120ms×4 重试）；`history.json` 损坏时 seq 回退（`seq.txt` 高水位持久化）；截断/损坏 PNG/JPEG 被接受（分块/CRC/zlib/EOI + 全像素解码校验）；重启后 clientId 幂等丢失（随 Clip 持久化）；中文响应 `\uXXXX` 膨胀与 Android 24 MiB 上限（服务端 UTF-8 + 客户端 40 MiB）；Android 未检查 `EXTRA_IS_SENSITIVE`（已加）。
 
@@ -242,6 +257,7 @@ Android APK SHA-256：`F089994AF137A247844BC798E043B131E2ABBB832C1C64115F04ED862
 - Android APK 为 debug 签名；正式长期使用建议后续做 release 签名与 R8，并补真机 CI/冒烟。
 - 开机自启只验证了「权限失败 → 设置页报错并写日志」，未能在本受限环境验证成功写入注册表并随登录启动；托盘的打开/同步/退出/双击与关闭窗口收起到托盘未逐项走查（代码已实现）；中文/英文以外的语言未实测。
 - 0.1.1 的「以管理员身份重启」按钮与 UAC 授权后的托盘图标未能在本次自动化环境里端到端点测（自动化启动被 UAC/SmartScreen 阻止）；已验证托盘图标在管理员权限进程里可正常注册（通过系统托盘溢出区探针），以及非管理员权限 + 管理员任务栏时的降级路径。若点击后没有出现 UAC，请改为：关闭 LanClip → 右键 `LanClip.exe` →「以管理员身份运行」。
+- Android 0.1.1 的语言列表修复：已用 JVM 单测覆盖「额外 JSON 被隐藏 / 同名只列一次 / 未知 code 不再返回简体中文」，并确认新 APK 内只有 `zh.json`、`en.json` 两份 assets、与根 `locale/` 逐字节一致；**没有真机**，所以「覆盖安装后对话框只剩两项」需要你实际点开确认。若仍重复，请按上面说明发截图与 `language picker opened` 日志行。
 
 ## 8. 开发、构建与测试
 
@@ -262,7 +278,7 @@ powershell -ExecutionPolicy Bypass -File .\deploy.ps1
 # 只重建 Windows（默认自包含；加 -FrameworkDependent 可发布依赖已装 .NET 10 的小体积版本）
 powershell -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1
 
-# 只重建 Android（assembleDebug + 37 个 JVM 单测）
+# 只重建 Android（assembleDebug + 38 个 JVM 单测）
 cd .\android
 powershell -ExecutionPolicy Bypass -File .\scripts\build-android.ps1
 # 等价手动命令：$env:JAVA_HOME='C:\Android\jdk'; $env:ANDROID_HOME='C:\Android\Sdk'; .\gradlew.bat assembleDebug testDebugUnitTest
@@ -285,7 +301,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\allow-firewall.ps1 -Port 8765
   # 把界面显示的配对码写入 .tmp\paircode.txt（6 位数字，不带空格）
   python .\tests\e2e_smoke.py --base-url http://127.0.0.1:18765 --pair-code-file .\.tmp\paircode.txt
   ```
-- Android 单测：`cd android; .\gradlew.bat testDebugUnitTest`（37 个测试；可用 `android\scripts\build-android.ps1` 一并运行）。
+- Android 单测：`cd android; .\gradlew.bat testDebugUnitTest`（38 个测试；可用 `android\scripts\build-android.ps1` 一并运行）。
 - 独立 QA 报告见 [`tests/qa_report.md`](tests/qa_report.md)。
 - 源码审计提示：Windows 端 `windows/` 可 `dotnet build`；测试数据使用 `--data-dir` 隔离；默认数据目录在 exe 旁 `data\`，不会写到项目工作区之外（除非 exe 目录不可写回退到 LocalAppData）。
 
@@ -314,7 +330,7 @@ lanclip/
 │  ├─ README.md                 # Android 详细说明（配对、图片、日志、安全取舍、构建）
 │  ├─ app/src/main/java/com/lanclip/app/...
 │  ├─ app/src/main/res/...
-│  ├─ app/src/test/java/...     # 37 个 JVM 单测
+│  ├─ app/src/test/java/...     # 38 个 JVM 单测
 │  ├─ scripts/build-android.ps1
 │  ├─ gradlew / gradlew.bat / gradle/wrapper/
 │  └─ build/outputs/LanClip-android.apk
@@ -346,4 +362,4 @@ lanclip/
 
 ---
 
-*LanClip 0.1.1（Windows）/ 0.1.0（Android） · 协议 v1 · 只走局域网，数据在你自己手里。*
+*LanClip 0.1.1（Windows）/ 0.1.1（Android） · 协议 v1 · 只走局域网，数据在你自己手里。*

@@ -8,6 +8,8 @@
   - Android：APK `android\build\outputs\LanClip-android.apk`（**12:40:28 构建**，8,436,791 B，SHA-256 `0C9AB9C8F676A1114D0608C911F9463D7E8ADF914A4FC452DCC3807BE203C27A`，与 `app\build\outputs\apk\debug\app-debug.apk` 一致）；源码为 12:53 的快照（lead / android-dev 在审计期间持续修复）；无真机 / 模拟器。
 - 方式：黑盒 HTTP + 真实 Windows 剪贴板（WinForms `Clipboard` 与原生 Win32 两种写入器）+ 独立 scratch 实例的持久化/损坏/上限/轮转测试 + 对新 dist 构建的定点复测 + Android 源码/APK 静态审计 + JVM 单测结果核对 + README/PROTOCOL 对照。
 
+> **后续更新（2026-12-17 17:42，0.1.1）**：Android 语言选择器去重修复已合入（只列有 `_language_name` 的词典、同名去重、未知 code 不再显示简体中文）；新 APK `versionCode=2 / versionName=0.1.1`，7,216,752 B，SHA-256 `5DCC3F7788A7D460F3F8EC25F57EFEE5FF122A3B05E3884A6071EE4A60A3EBF7`，**38/38** JVM 单测通过，`assets/` 仅 `zh.json`/`en.json`（各 279 key，与根 `locale/` 逐字节一致）。Windows 0.1.1 另修托盘/单实例问题。本报告下文 Android 0.1.0 的 37 用例 / 275 key / `F089…` 哈希均为**历史记录**，当前交付以根 README、`CHANGELOG.md` 与 `android/README.md` 的 0.1.1 小节为准。
+
 > **最终状态补记（2026-12-17 12:58，最终事实）**
 >
 > - **P2 已全部关闭**：P2-1～P2-5 已在最终 dist 构建（`dist\LanClip-win-x64`，Windows 12:55:47）上复测通过——我的 `tests/qa_reverify_fixes.py` 于 12:57:36 跑出 **17/17 PASS**（原生 Win32 写入 6/6 命中、0 missed；POST 返回后 570 ms 的 WinForms 复制被捕获；截断 PNG 全部 400；重启幂等 200；损坏 history 后 seq 高水位保留）。P2-6/P2-7 已由 Android 新源码（SensitiveContent / ApiLimits / LimitedReader）与 JVM 单测（8 类 37 例全过）修复，并进入 12:54:13 的新 APK；P2-8 已随 `deploy.ps1` 重新发布解决：`dist\LanClip-android.apk` 现存在，大小 8,436,791 B，SHA-256 `47618FD11B2451830E5726E384F9580CD3B17A7CE014BDBC4D2FA489A0D2BF4C`（`android\build\outputs\LanClip-android.apk` 同哈希）；根 README 与 `dist\README.md` 哈希一致（`EDB9E75E…`），已更新 APK 哈希、37 单测、e2e 31 项、QA 修复清单；`docs\screenshots\` 4 张截图齐全。
