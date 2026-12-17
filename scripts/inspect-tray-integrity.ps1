@@ -114,8 +114,11 @@ public static class LanClipTrayProbeV1
         {
             // Render the label-only SACL as SDDL. ML = mandatory label, LW = low,
             // ME = medium, ID = inherited, OI/CI = file/directory inheritance.
+            // NOTE: ConvertSecurityDescriptorToStringSecurityDescriptorW expects
+            // LABEL_SECURITY_INFORMATION (0x10), not SACL_SECURITY_INFORMATION (0x8),
+            // otherwise the mandatory label is silently omitted from the SDDL.
             if (!ConvertSecurityDescriptorToStringSecurityDescriptorW(
-                    descriptor, 1, 8, out sddl, IntPtr.Zero))
+                    descriptor, 1, 0x10, out sddl, IntPtr.Zero))
                 return "unknown: conversion error " + Marshal.GetLastWin32Error();
             string value = Marshal.PtrToStringUni(sddl);
             return String.IsNullOrEmpty(value) || !value.Contains("(ML;") ?
