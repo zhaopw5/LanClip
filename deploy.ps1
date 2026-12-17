@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $dist = Join-Path $root 'dist'
 $winOut = Join-Path $dist 'LanClip-win-x64'
-New-Item -ItemType Directory -Force -Path $dist, $winOut | Out-Null
+New-Item -ItemType Directory -Force -Path $dist | Out-Null
 
 if (-not $SkipWindowsBuild) {
     & (Join-Path $root 'scripts\build-windows.ps1') -Runtime $Runtime
@@ -43,3 +43,7 @@ Write-Host ("  Android : {0} ({1:N1} MB)" -f $apk, ((Get-Item $apk).Length / 1MB
 Write-Host ("  README  : {0}" -f (Join-Path $dist 'README.md'))
 Write-Host ''
 Write-Host 'Phone cannot connect? Run allow-firewall.ps1 as administrator (or the copy next to LanClip).'
+Write-Host ''
+Write-Host 'Note: deploy.ps1 only publishes build artifacts under dist\ and copies docs/APK.'
+Write-Host 'It does not install to LocalAppData or touch %LOCALAPPDATA%\LanClip\data.'
+Write-Host 'For the normal user install (Medium-labeled directory) + data migration, run scripts\install-windows.ps1.'

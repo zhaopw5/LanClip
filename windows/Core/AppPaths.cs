@@ -34,6 +34,9 @@ public sealed class LaunchOptions
 
 public sealed class AppPaths
 {
+    /// <summary>Written by scripts\install-windows.ps1 into the installed program directory.</summary>
+    public const string InstalledMarkerFileName = "lanclip-installed.flag";
+
     public string DataDir { get; }
     public string LogsDir => Path.Combine(DataDir, "logs");
     public string MediaDir => Path.Combine(DataDir, "media");
@@ -50,14 +53,29 @@ public sealed class AppPaths
         Directory.CreateDirectory(MediaDir);
     }
 
+    /// <summary>True only for the copy installed under the user's normal LocalAppData location.</summary>
+    public static bool IsInstalledLayout =>
+        File.Exists(Path.Combine(AppContext.BaseDirectory, InstalledMarkerFileName));
+
+    /// <summary>Default data for an installed copy: %LOCALAPPDATA%\LanClip\data (unlabeled / Medium).</summary>
+    public static string InstalledDataDir =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LanClip", "data");
+
     /// <summary>
-    /// Portable by default: data lives in a "data" folder beside LanClip.exe (so logs are easy to find).
-    /// If that folder is not writable (e.g. installed under Program Files), fall back to %LOCALAPPDATA%\LanClip\data.
+    /// Explicit --data-dir always wins. Otherwise:
+    /// - an installed copy (lanclip-installed.flag beside LanClip.exe) uses %LOCALAPPDATA%\LanClip\data,
+    ///   so double-click, shortcuts and the Run-key autostart all resolve the same Medium-labeled data;
+    /// - a portable copy (e.g. dist\LanClip-win-x64 or a test directory) keeps data in "data" beside
+    ///   LanClip.exe, preserving the portable layout (falls back to LocalAppData if not writable).
     /// </summary>
     public static string DefaultDataDir
     {
         get
         {
+            if (IsInstalledLayout)
+            {
+                return InstalledDataDir;
+            }
             var portable = Path.Combine(AppContext.BaseDirectory, "data");
             try
             {
@@ -69,7 +87,7 @@ public sealed class AppPaths
             }
             catch
             {
-                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LanClip", "data");
+                return InstalledDataDir;
             }
         }
     }

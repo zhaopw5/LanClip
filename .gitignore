@@ -20,6 +20,8 @@ __pycache__/
 # QA test credentials (never commit)
 tests/qa_state.json
 tests/qa_newcode.txt
+tests/windows/bin/
+tests/windows/obj/
 
 # Generated deliverables are reproducible with .\deploy.ps1
 dist/
