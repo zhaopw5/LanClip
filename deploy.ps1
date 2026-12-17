@@ -31,6 +31,7 @@ if (-not (Test-Path $apkSource)) {
 Copy-Item -Force $apkSource (Join-Path $dist 'LanClip-android.apk')
 
 Copy-Item -Force (Join-Path $root 'README.md') (Join-Path $dist 'README.md')
+if (Test-Path (Join-Path $root 'CHANGELOG.md')) { Copy-Item -Force (Join-Path $root 'CHANGELOG.md') (Join-Path $dist 'CHANGELOG.md') }
 Copy-Item -Force (Join-Path $root 'scripts\allow-firewall.ps1') (Join-Path $dist 'allow-firewall.ps1')
 
 $exe = Join-Path $winOut 'LanClip.exe'

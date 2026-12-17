@@ -16,15 +16,25 @@ public sealed class SettingsDialog : Form
     private readonly Label _errorLabel;
     private readonly RoundedButton _saveButton;
     private readonly RoundedButton _cancelButton;
+    private readonly RoundedButton _exitButton;
+    private readonly RoundedButton _elevateButton;
     private readonly RoundedButton _openDirButton;
     private readonly TextBox _dataDirBox;
+    private readonly string _elevationHint;
     private bool _busy;
 
-    public SettingsDialog(AppSettings current, AppPaths paths, Func<AppSettings, Task<(bool ok, string? error)>> apply)
+    /// <summary>Set when the user chose "Quit LanClip" inside the settings dialog.</summary>
+    public bool ExitRequested { get; private set; }
+
+    /// <summary>Set when the user asked to restart with administrator rights (to enable the tray icon).</summary>
+    public bool ElevateRequested { get; private set; }
+
+    public SettingsDialog(AppSettings current, AppPaths paths, Func<AppSettings, Task<(bool ok, string? error)>> apply, bool allowElevatedRestart = false)
     {
         _current = current.Clone();
         _paths = paths;
         _apply = apply;
+        _elevationHint = allowElevatedRestart ? L10n.T("windows.settings.elevated_hint") : "";
 
         Text = L10n.T("windows.settings.title");
         AutoScaleMode = AutoScaleMode.None;
@@ -175,11 +185,12 @@ public sealed class SettingsDialog : Form
         {
             AutoSize = false,
             Font = Theme.FontSmall,
-            ForeColor = Theme.Danger,
+            ForeColor = allowElevatedRestart ? Theme.TextSecondary : Theme.Danger,
             BackColor = Theme.Surface,
             UseMnemonic = false,
             Bounds = new Rectangle(pad, S(524), width - pad * 2, S(24)),
-            Visible = false,
+            Visible = allowElevatedRestart,
+            Text = _elevationHint,
             TextAlign = ContentAlignment.MiddleLeft,
         };
         Controls.Add(_errorLabel);
@@ -224,6 +235,59 @@ public sealed class SettingsDialog : Form
         _cancelButton.Location = new Point(_saveButton.Left - S(10) - _cancelButton.Width, buttonY);
         Controls.Add(_cancelButton);
         CancelButton = _cancelButton;
+
+        _exitButton = new RoundedButton
+        {
+            Text = L10n.T("windows.settings.quit"),
+            FitToText = true,
+            HorizontalPadding = 16,
+            Height = buttonHeight,
+            CornerRadius = S(9),
+            FillColor = Theme.DangerSoft,
+            HoverColor = Color.FromArgb(254, 226, 226),
+            PressedColor = Color.FromArgb(252, 203, 203),
+            TextColor = Theme.Danger,
+            BackColor = Theme.Surface,
+            DisabledFillColor = Color.FromArgb(248, 250, 252),
+            DisabledTextColor = Theme.Muted,
+        };
+        _exitButton.FitWidth();
+        _exitButton.Location = new Point(pad, buttonY);
+        _exitButton.Click += (_, _) =>
+        {
+            if (_busy) return;
+            ExitRequested = true;
+            DialogResult = DialogResult.Cancel;
+            Close();
+        };
+        Controls.Add(_exitButton);
+
+        _elevateButton = new RoundedButton
+        {
+            Text = L10n.T("windows.settings.restart_elevated"),
+            FitToText = true,
+            HorizontalPadding = 14,
+            Height = buttonHeight,
+            CornerRadius = S(9),
+            FillColor = Theme.AccentSoft,
+            HoverColor = Theme.AccentSoftHover,
+            PressedColor = Color.FromArgb(205, 224, 255),
+            TextColor = Theme.Accent,
+            BackColor = Theme.Surface,
+            DisabledFillColor = Color.FromArgb(241, 245, 249),
+            DisabledTextColor = Theme.Muted,
+            Visible = allowElevatedRestart,
+        };
+        _elevateButton.FitWidth();
+        _elevateButton.Location = new Point(_exitButton.Right + S(10), buttonY);
+        _elevateButton.Click += (_, _) =>
+        {
+            if (_busy) return;
+            ElevateRequested = true;
+            DialogResult = DialogResult.Cancel;
+            Close();
+        };
+        Controls.Add(_elevateButton);
     }
 
     private static Label MakeLabel(string text, Font font, Color color, int x, int y, int width, int height) => new()
@@ -253,6 +317,7 @@ public sealed class SettingsDialog : Form
 
     private void ShowError(string message)
     {
+        _errorLabel.ForeColor = Theme.Danger;
         _errorLabel.Text = message;
         _errorLabel.Visible = true;
     }
@@ -308,8 +373,9 @@ public sealed class SettingsDialog : Form
 
     private void HideError()
     {
-        _errorLabel.Visible = false;
-        _errorLabel.Text = "";
+        _errorLabel.ForeColor = Theme.TextSecondary;
+        _errorLabel.Text = _elevationHint;
+        _errorLabel.Visible = _elevationHint.Length > 0;
     }
 
     private void SetBusy(bool busy)
@@ -317,6 +383,8 @@ public sealed class SettingsDialog : Form
         _busy = busy;
         _saveButton.Enabled = !busy;
         _cancelButton.Enabled = !busy;
+        _exitButton.Enabled = !busy;
+        _elevateButton.Enabled = !busy;
         _openDirButton.Enabled = !busy;
         _portBox.Enabled = !busy;
         _nameBox.Enabled = !busy;

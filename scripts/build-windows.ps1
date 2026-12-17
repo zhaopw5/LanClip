@@ -10,7 +10,14 @@ $project = Join-Path $root 'windows\LanClip.Windows.csproj'
 $defaultOut = Join-Path $root 'dist\LanClip-win-x64'
 if (-not $OutputDir -and (Test-Path -LiteralPath $defaultOut)) {
     $resolvedDefault = (Resolve-Path -LiteralPath $defaultOut).Path
-    if ($resolvedDefault -eq $defaultOut) { Remove-Item -LiteralPath $resolvedDefault -Recurse -Force }
+    if ($resolvedDefault -eq $defaultOut) {
+        # Update only the program files; keep the portable user data directory (history, images,
+        # paired devices, settings, logs) intact. Removing the whole folder here would wipe the
+        # user's clipboard history on every deploy.
+        Get-ChildItem -LiteralPath $resolvedDefault -Force |
+            Where-Object { $_.Name -ne 'data' } |
+            Remove-Item -Recurse -Force
+    }
 }
 $out = if ($OutputDir) { [IO.Path]::GetFullPath($OutputDir) } else { $defaultOut }
 New-Item -ItemType Directory -Force -Path $out | Out-Null
@@ -44,6 +51,8 @@ if (-not (Test-Path $exe)) { throw "Published executable not found: $exe" }
 # Convenience copies inside the portable folder.
 $readme = Join-Path $root 'README.md'
 if (Test-Path $readme) { Copy-Item -Force $readme (Join-Path $out 'README.md') }
+$changelog = Join-Path $root 'CHANGELOG.md'
+if (Test-Path $changelog) { Copy-Item -Force $changelog (Join-Path $out 'CHANGELOG.md') }
 Copy-Item -Force (Join-Path $root 'scripts\allow-firewall.ps1') (Join-Path $out 'allow-firewall.ps1')
 
 $item = Get-Item $exe

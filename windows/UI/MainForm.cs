@@ -6,6 +6,7 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Threading;
 using LanClip.Core;
 using LanClip.Services;
 using QRCoder;
@@ -21,6 +22,11 @@ public sealed class MainForm : Form
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool RemoveClipboardFormatListener(IntPtr hwnd);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint RegisterWindowMessage(string lpString);
+
+    private static readonly int TaskbarCreatedMessage = unchecked((int)RegisterWindowMessage("TaskbarCreated"));
 
     private readonly LaunchOptions _options;
     private readonly SettingsStore _settingsStore;
@@ -99,8 +105,10 @@ public sealed class MainForm : Form
     private EmptyState _emptyState = null!;
     private NotifyIcon? _tray;
     private ContextMenuStrip? _trayMenu;
+    private RegisteredWaitHandle? _showWait;
+    private System.Windows.Forms.Timer? _trayInitTimer;
 
-    public MainForm(LaunchOptions options, SettingsStore settingsStore, AppPaths paths)
+    public MainForm(LaunchOptions options, SettingsStore settingsStore, AppPaths paths, EventWaitHandle? showEvent = null)
     {
         _options = options;
         _settingsStore = settingsStore;
@@ -145,7 +153,6 @@ public sealed class MainForm : Form
         }
 
         BuildUi();
-        BuildTray();
         _uiReady = true;
         ResumeLayout(false);
 
@@ -157,6 +164,33 @@ public sealed class MainForm : Form
         _timer.Tick += OnTimerTick;
 
         ApplyLocalization();
+
+        if (showEvent is not null)
+        {
+            _showWait = ThreadPool.RegisterWaitForSingleObject(showEvent, OnShowRequestedByAnotherInstance, null, Timeout.Infinite, executeOnlyOnce: false);
+        }
+    }
+
+    private void OnShowRequestedByAnotherInstance(object? state, bool timedOut)
+    {
+        if (timedOut || IsDisposed) return;
+        Logs.App.Info("activation request received from a second launch; restoring main window");
+        try
+        {
+            if (IsHandleCreated)
+            {
+                BeginInvoke(new Action(() =>
+                {
+                    if (IsDisposed) return;
+                    Logs.App.Info("showing main window on request from a second launch");
+                    ShowFromTray(fromActivation: true);
+                }));
+            }
+        }
+        catch (Exception ex)
+        {
+            Logs.App.Warn($"could not handle activation request: {ex.GetType().Name}: {ex.Message}");
+        }
     }
 
     private static Icon LoadAppIcon(Size size)
@@ -493,6 +527,28 @@ public sealed class MainForm : Form
         };
         _tray.DoubleClick += (_, _) => ShowFromTray();
         BuildTrayMenu();
+        Logs.App.Info("tray icon registered after main window was shown");
+    }
+
+    private void RecreateTrayIcon()
+    {
+        try
+        {
+            if (_tray is not null)
+            {
+                _tray.Visible = false;
+                _tray.Dispose();
+                _tray = null;
+            }
+            _trayMenu?.Dispose();
+            _trayMenu = null;
+            BuildTray();
+            Logs.App.Info("tray icon re-registered after taskbar recreation");
+        }
+        catch (Exception ex)
+        {
+            Logs.App.Error($"tray icon re-registration failed: {ex.GetType().Name}: {ex.Message}");
+        }
     }
 
     private void BuildTrayMenu()
@@ -826,16 +882,74 @@ public sealed class MainForm : Form
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
-        if (_options.Minimized)
-        {
-            Opacity = 1;
-            HideToTray(showBalloon: false);
-        }
-        else
+        if (!_options.Minimized)
         {
             Opacity = 1;
             Activate();
         }
+        Logs.App.Info($"tray capability check: taskbarElevatedAboveCurrent={TraySupport.IsTaskbarElevatedAboveCurrent()}");
+
+        // NotifyIcon must be created after the form is actually shown and the message loop has
+        // started. Creating it in the constructor or directly inside OnShown silently produced no
+        // icon on Windows 11; a short delayed registration is reliable. This is what made the tray
+        // icon "disappear" and left the window hidden with no way back.
+        _trayInitTimer = new System.Windows.Forms.Timer { Interval = 350 };
+        _trayInitTimer.Tick += (_, _) =>
+        {
+            _trayInitTimer?.Stop();
+            _trayInitTimer?.Dispose();
+            _trayInitTimer = null;
+            var trayOk = false;
+            try
+            {
+                if (_tray is null)
+                {
+                    BuildTray();
+                }
+                trayOk = _tray is not null;
+            }
+            catch (Exception ex)
+            {
+                Logs.App.Error($"tray icon setup failed: {ex.GetType().Name}: {ex.Message}");
+                try
+                {
+                    if (_tray is not null)
+                    {
+                        _tray.Visible = false;
+                        _tray.Dispose();
+                        _tray = null;
+                    }
+                }
+                catch
+                {
+                    // Best effort; closing then exits instead of hiding without a tray icon.
+                }
+            }
+
+            if (_options.Minimized)
+            {
+                var trayUsable = trayOk && !TraySupport.IsTaskbarElevatedAboveCurrent();
+                if (trayUsable && !Visible && !ShowInTaskbar)
+                {
+                    HideToTray(showBalloon: false);
+                }
+                else if (!trayUsable)
+                {
+                    // Never hide when there is no tray icon to bring the window back.
+                    Logs.App.Warn("starting minimized requested, but the tray icon is unavailable; showing main window instead");
+                    Opacity = 1;
+                    ShowInTaskbar = true;
+                    if (!Visible) Show();
+                    Activate();
+                }
+            }
+
+            if (TraySupport.IsTaskbarElevatedAboveCurrent())
+            {
+                ShowStatus("windows.status.tray_elevated", Array.Empty<object?>(), false, 12000);
+            }
+        };
+        _trayInitTimer.Start();
     }
 
     private async Task StartServerAsync()
@@ -1354,8 +1468,17 @@ public sealed class MainForm : Form
     private void OpenSettingsDialog()
     {
         if (!Visible) ShowFromTray();
-        using var dialog = new SettingsDialog(_settingsStore.Current.Clone(), _paths, ApplySettingsAsync);
+        using var dialog = new SettingsDialog(_settingsStore.Current.Clone(), _paths, ApplySettingsAsync, allowElevatedRestart: TraySupport.IsTaskbarElevatedAboveCurrent());
         dialog.ShowDialog(this);
+        if (dialog.ExitRequested)
+        {
+            ExitApplication();
+        }
+        else if (dialog.ElevateRequested)
+        {
+            Program.RestartElevatedRequested = true;
+            ExitApplication();
+        }
     }
 
     private void OpenLogsDialog()
@@ -1436,7 +1559,7 @@ public sealed class MainForm : Form
 
     // --------------------------------------------------------------------- tray / lifecycle
 
-    private void ShowFromTray()
+    private void ShowFromTray(bool fromActivation = false)
     {
         if (IsDisposed) return;
         try
@@ -1445,6 +1568,13 @@ public sealed class MainForm : Form
             ShowInTaskbar = true;
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             Opacity = 1;
+            if (fromActivation)
+            {
+                // The second launch called AllowSetForegroundWindow; a brief topmost toggle makes sure
+                // the restored window actually comes to the front instead of only flashing in the taskbar.
+                TopMost = true;
+                TopMost = false;
+            }
             Activate();
             BringToFront();
         }
@@ -1483,9 +1613,19 @@ public sealed class MainForm : Form
     {
         if (e.CloseReason == CloseReason.UserClosing && !_exiting)
         {
-            e.Cancel = true;
-            HideToTray(showBalloon: true);
-            return;
+            var trayUsable = _tray is not null && !TraySupport.IsTaskbarElevatedAboveCurrent();
+            if (!trayUsable)
+            {
+                // No usable tray icon means hiding the window would strand the user; exit cleanly instead.
+                Logs.App.Warn("tray icon is unavailable (elevated taskbar or tray setup failed); closing the window exits LanClip");
+                _exiting = true;
+            }
+            else
+            {
+                e.Cancel = true;
+                HideToTray(showBalloon: true);
+                return;
+            }
         }
         _timer.Stop();
         base.OnFormClosing(e);
@@ -1496,12 +1636,31 @@ public sealed class MainForm : Form
         _uiReady = false;
         _timer.Stop();
         _timer.Dispose();
+        try
+        {
+            _trayInitTimer?.Stop();
+            _trayInitTimer?.Dispose();
+            _trayInitTimer = null;
+        }
+        catch
+        {
+            // Best effort.
+        }
         NetworkChange.NetworkAddressChanged -= OnNetworkChanged;
         _history.ClipAdded -= OnClipAdded;
         _history.Cleared -= OnHistoryCleared;
         _history.PersistenceError -= OnPersistenceError;
         _clipboard.Notice -= OnClipboardNotice;
         _clipboard.Dispose();
+        try
+        {
+            _showWait?.Unregister(null);
+            _showWait = null;
+        }
+        catch
+        {
+            // Best effort.
+        }
         try { _qrData?.Dispose(); } catch { /* ignore */ }
         _qrData = null;
         try
@@ -1578,6 +1737,11 @@ public sealed class MainForm : Form
             {
                 Logs.Clipboard.Exception("clipboard update dispatch failed", ex);
             }
+        }
+        if (TaskbarCreatedMessage != 0 && m.Msg == TaskbarCreatedMessage && _uiReady && !IsDisposed)
+        {
+            Logs.App.Info("taskbar recreated (Explorer restarted); re-registering tray icon");
+            RecreateTrayIcon();
         }
         base.WndProc(ref m);
     }

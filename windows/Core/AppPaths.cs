@@ -5,6 +5,7 @@ public sealed class LaunchOptions
     public string? DataDir { get; set; }
     public int? Port { get; set; }
     public bool Minimized { get; set; }
+    public bool NoElevate { get; set; }
 
     public static LaunchOptions Parse(string[] args)
     {
@@ -21,6 +22,9 @@ public sealed class LaunchOptions
                     break;
                 case "--minimized":
                     options.Minimized = true;
+                    break;
+                case "--no-elevate":
+                    options.NoElevate = true;
                     break;
             }
         }

@@ -1,6 +1,6 @@
 # LanClip 局域网剪贴板协议 v1
 
-本文档是 Windows 桌面端和 Android 客户端之间的**唯一协议约定**。两端版本号 `0.1.0`，协议号 `1`。
+本文档是 Windows 桌面端和 Android 客户端之间的**唯一协议约定**。Windows 桌面端版本 `0.1.1`、Android 客户端版本 `0.1.0`，协议号均为 `1`。双方只强制校验 `protocol`，`version` 仅用于展示/排障；示例中的 `version` 以 Windows 端为准。
 
 - 传输：局域网内明文 HTTP/1.1，默认端口 `8765`。
 - 编码：请求与响应除图片下载外均为 `application/json; charset=utf-8`。
@@ -36,7 +36,7 @@ lanclip://pair?host=192.168.137.1&port=8765&code=123456&name=MY-PC
 用于确认地址可达，返回 `200`：
 
 ```json
-{"ok":true,"app":"LanClip","protocol":1,"version":"0.1.0","serverName":"MY-PC"}
+{"ok":true,"app":"LanClip","protocol":1,"version":"0.1.1","serverName":"MY-PC"}
 ```
 
 ### `POST /api/pair`
@@ -58,7 +58,7 @@ lanclip://pair?host=192.168.137.1&port=8765&code=123456&name=MY-PC
   "token": "<64 位十六进制随机令牌>",
   "deviceId": "d_<16 位十六进制>",
   "serverName": "MY-PC",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "protocol": 1
 }
 ```
@@ -128,7 +128,7 @@ lanclip://pair?host=192.168.137.1&port=8765&code=123456&name=MY-PC
 {
   "ok": true,
   "serverName": "MY-PC",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "protocol": 1,
   "latestSeq": 13,
   "deviceId": "d_…",
