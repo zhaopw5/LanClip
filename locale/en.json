@@ -4,7 +4,6 @@
   "app.name": "LanClip",
   "app.tagline": "LAN clipboard",
   "app.privacy_tagline": "No cloud. Just your devices.",
-
   "common.copy": "Copy",
   "common.copied": "Copied",
   "common.send": "Send",
@@ -27,7 +26,6 @@
   "common.refresh": "Refresh",
   "common.back": "Back",
   "common.disconnect": "Disconnect",
-
   "error.network": "Connection failed. Check your network and the PC app.",
   "error.timeout": "The request timed out. Try again.",
   "error.unauthorized": "Your pairing has expired. Connect to your PC again.",
@@ -37,7 +35,6 @@
   "error.bad_response": "Unexpected response. Make sure both apps are up to date.",
   "error.protocol": "The PC app version isn't compatible. Update both apps.",
   "error.image_decode": "This image can't be read. Try another one.",
-
   "windows.window_title": "LanClip · LAN clipboard",
   "windows.tray_tooltip": "LanClip · LAN clipboard",
   "windows.tagline": "Copy on your phone. Paste on your PC. And back again.",
@@ -56,8 +53,6 @@
   "windows.status.cleared": "History cleared",
   "windows.status.service_down": "Service not running · check the port",
   "windows.status.sensitive_skipped": "Sensitive clipboard content detected — skipped",
-  "windows.status.tray_elevated": "Tray icon unavailable (taskbar runs elevated): use “Restart as admin” in Connection settings",
-
   "windows.connect.title": "Connect your phone",
   "windows.connect.subtitle": "Put your phone and this PC on the same Wi-Fi or hotspot.",
   "windows.connect.address_label": "PC address",
@@ -80,7 +75,6 @@
   "windows.connect.address_copied": "Address copied",
   "windows.connect.address_copied_hint": "Paste it into the phone app's PC address field, then enter the pairing code.",
   "windows.connect.open_settings": "Connection settings",
-
   "windows.history.title": "Clipboard feed",
   "windows.history.subtitle": "Anything copied on this PC appears here; click a card to put it back on the clipboard.",
   "windows.history.empty_title": "Quiet in here",
@@ -103,11 +97,9 @@
   "windows.history.copy_hint": "Click to put it back on the PC clipboard",
   "windows.history.image_failed": "The image on the clipboard couldn't be read, so it wasn't synced",
   "windows.history.clear_failed": "Couldn't clear history: {message}",
-
   "windows.header.pause": "Pause",
   "windows.header.resume": "Resume",
   "windows.header.paused_badge": "Paused",
-
   "windows.tray.open": "Open LanClip",
   "windows.tray.pause": "Pause sync",
   "windows.tray.resume": "Resume sync",
@@ -119,7 +111,6 @@
   "windows.tray.paused_toast": "Sync paused in the tray",
   "windows.tray.resumed_toast": "Sync resumed",
   "windows.tray.minimized_toast": "Minimized to the tray — sharing continues",
-
   "windows.settings.title": "Settings",
   "windows.settings.subtitle": "Everything stays between this PC and the devices you paired.",
   "windows.settings.device_name": "Name of this PC",
@@ -129,28 +120,21 @@
   "windows.settings.language": "Language",
   "windows.settings.language_hint": "Applies when you save, and is remembered.",
   "windows.settings.autostart": "Start with Windows",
-  "windows.settings.autostart_hint": "Starts quietly in the tray after you sign in.",
+  "windows.settings.autostart_hint": "Starts after sign-in minimized to the taskbar.",
   "windows.settings.data_dir": "Data & logs folder",
   "windows.settings.open_data_dir": "Open folder",
   "windows.settings.open_dir_failed": "Couldn't open the folder: {message}",
   "windows.settings.network_title": "Phone can't connect?",
-  "windows.settings.network_body": "1. Make sure the phone and PC are on the same Wi-Fi or hotspot.\n2. Allow LanClip through Windows Firewall (tick both Private and Public), or run scripts\\allow-firewall.ps1 as administrator.\n3. Scan the QR code in the phone app, or enter the PC address and pairing code manually.\n4. Closing usually hides the window in the system tray (or exits if no tray icon is available); double-click LanClip.exe again to reopen it.",
+  "windows.settings.network_body": "1. Make sure the phone and PC are on the same Wi-Fi or hotspot.\n2. Allow LanClip through Windows Firewall (tick both Private and Public), or run scripts\\\\allow-firewall.ps1 as administrator.\n3. Scan the QR code in the phone app, or enter the PC address and pairing code manually.\n4. Closing asks first: minimize to taskbar / minimize to tray (when available) / quit. Double-click LanClip.exe again to restore the window.",
   "windows.settings.quit": "Quit LanClip",
-  "windows.settings.restart_elevated": "Restart as admin",
-  "windows.settings.elevated_hint": "The taskbar runs elevated; a tray icon needs admin rights. Click “Restart as admin” below.",
   "windows.close.title": "Close LanClip",
-  "windows.close.body_tray": "Keep LanClip syncing in the background?\n\n· Minimize to tray: hide the window and keep syncing;\n· Quit: stop the service and disconnect the phone.",
-  "windows.close.body_no_tray": "The Windows taskbar is running elevated, so a normal-privilege LanClip cannot show a tray icon.\n\n· Restart as admin: accept the UAC prompt; the tray icon will then be available;\n· Minimize to taskbar: keep running and syncing;\n· Quit: stop the service and disconnect the phone.",
+  "windows.close.body_tray": "Keep LanClip syncing in the background?\n\n· Minimize to taskbar (default): keeps a taskbar button and keeps syncing;\n· Minimize to tray: hides the window; whether the tray icon is visible depends on Windows — double-click LanClip.exe again to restore;\n· Quit: stop the service and disconnect the phone.",
+  "windows.close.body_no_tray": "This process's integrity level is below the taskbar's (or could not be confirmed), so Windows may reject the tray icon.\n\n· Minimize to taskbar: keeps a taskbar button and keeps syncing;\n· Quit: stop the service and disconnect the phone.",
   "windows.close.minimize_tray": "Minimize to tray",
   "windows.close.minimize_taskbar": "Minimize to taskbar",
   "windows.close.exit": "Quit LanClip",
-  "windows.close.restart_admin": "Restart as admin",
   "windows.close.cancel": "Cancel",
-  "windows.tray_prompt.title": "Show the tray icon",
-  "windows.tray_prompt.body": "The Windows taskbar is running elevated, so a normal-privilege LanClip cannot show a tray icon.\n\n· Restart as admin: accept the UAC prompt; the tray icon will then be available.\n· Not now: keep using normal privileges; closing the window will ask whether to minimize to the taskbar or quit — it will not silently disappear.",
-  "windows.tray_prompt.restart": "Restart as admin",
-  "windows.tray_prompt.later": "Not now (keep using)",
-  "windows.status.tray_minimized": "Tray icon unavailable; window minimized to the taskbar — LanClip is still syncing.",
+  "windows.status.tray_minimized": "Window minimized to the taskbar — LanClip is still syncing.",
   "windows.settings.save": "Save & apply",
   "windows.settings.cancel": "Cancel",
   "windows.settings.saved": "Settings saved",
@@ -160,7 +144,6 @@
   "windows.settings.restart_failed": "The new settings couldn't be applied: {message}",
   "windows.settings.reselect_address": "The port changed. Enter the new address on your phone and pair again if needed.",
   "windows.settings.autostart_failed": "Couldn't update the startup entry: {message}",
-
   "windows.logs.title": "Logs",
   "windows.logs.opened": "Opened the logs folder",
   "windows.logs.open_failed": "Couldn't open the logs folder: {message}",
@@ -169,7 +152,6 @@
   "windows.logs.open_folder": "Open logs folder",
   "windows.logs.reload": "Refresh",
   "windows.logs.empty": "No logs yet",
-
   "windows.dialog.confirm": "OK",
   "windows.dialog.cancel": "Cancel",
   "windows.dialog.quit_title": "Quit LanClip?",
@@ -181,7 +163,6 @@
   "windows.error.copy_failed": "That didn't work",
   "windows.error.save_failed": "Couldn't save to disk: {message}. Check free space and folder permissions.",
   "windows.error.title": "That didn't work",
-  "windows.error.elevate_cancelled": "Administrator rights were not granted (UAC was cancelled or failed), so LanClip has exited.\n\nDouble-click LanClip.exe again to keep using it without admin rights; for the tray icon, choose “Restart as admin” in the prompt and click “Yes” on the UAC dialog.",
   "windows.single_instance_title": "LanClip is already running",
   "windows.single_instance_body": "Couldn't bring up the running LanClip window. Open Task Manager, end the old LanClip process, then start it again.",
   "windows.error.autostart": "Start with Windows",
@@ -189,7 +170,6 @@
   "windows.footer.version": "LanClip {version} · LAN only",
   "windows.about.title": "How it works",
   "windows.about.body": "This PC watches its clipboard; text and images sent from your phone are written straight to the PC clipboard. Keep LanClip open on the phone: Android doesn't let regular apps read the clipboard in the background.",
-
   "android.tagline": "Copy on your phone. Paste on your PC.",
   "android.pair.kicker": "Same Wi-Fi or hotspot · one code per PC",
   "android.pair.title": "Connect to your PC",
@@ -215,7 +195,6 @@
   "android.pair.bad_response": "Unexpected response from the PC. Make sure both apps are up to date.",
   "android.pair.unsupported": "This LanClip version on your PC isn't compatible. Update the PC app.",
   "android.pair.pending_share": "Saved. It will be sent as soon as you connect to your PC.",
-
   "android.main.kicker": "Direct over LAN · no cloud",
   "android.main.connecting": "Connecting to your PC…",
   "android.main.connected": "Connected",
@@ -262,7 +241,6 @@
   "android.main.refresh": "Refresh",
   "android.main.open_logs": "View logs",
   "android.main.disconnected": "Not connected",
-
   "android.settings.title": "Connection & settings",
   "android.settings.connected_section": "Current connection",
   "android.settings.server": "PC",
@@ -286,7 +264,6 @@
   "android.settings.auto_copy": "Auto-copy new content",
   "android.settings.auto_copy_hint": "When you open the app, put the newest PC clip on your phone clipboard automatically",
   "android.settings.version": "LanClip {version} · protocol v{protocol}",
-
   "android.logs.title": "Run logs",
   "android.logs.path": "Log file",
   "android.logs.share": "Share logs",
@@ -298,7 +275,6 @@
   "android.logs.copy_path": "Copy path",
   "android.logs.loading": "Reading logs…",
   "android.logs.share_title": "Share LanClip logs",
-
   "android.cd.copy": "Copy this item",
   "android.cd.settings": "Connection & settings",
   "android.cd.send_clipboard": "Send phone clipboard",
@@ -306,5 +282,6 @@
   "android.cd.logs": "View logs",
   "android.cd.back": "Back",
   "android.cd.language": "Switch language",
-  "android.cd.refresh": "Refresh history"
+  "android.cd.refresh": "Refresh history",
+  "windows.status.tray_unavailable": "Tray icon may be unavailable (process integrity is below the taskbar or unknown); closing offers minimize to taskbar"
 }

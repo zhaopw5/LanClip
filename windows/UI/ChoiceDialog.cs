@@ -4,8 +4,7 @@ namespace LanClip.UI;
 
 /// <summary>
 /// Small modal action chooser with a vertical list of buttons. Used for the close prompt
-/// (minimize to tray / minimize to taskbar / quit / restart as admin) and for the one-time
-/// offer to restart elevated so the tray icon can appear.
+/// (minimize to taskbar / minimize to tray when allowed / quit / cancel).
 /// </summary>
 public sealed class ChoiceDialog : Form
 {

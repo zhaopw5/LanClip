@@ -1,0 +1,66 @@
+using LanClip.Core;
+
+// Plain executable test harness (no test-framework packages needed). Exit code 0 = all passed.
+var failures = new List<string>();
+var passed = 0;
+
+void Check(string name, bool condition, string detail = "")
+{
+    if (condition)
+    {
+        passed++;
+        Console.WriteLine($"PASS {name}");
+    }
+    else
+    {
+        failures.Add(name + (detail.Length > 0 ? $" ({detail})" : ""));
+        Console.WriteLine($"FAIL {name} {detail}");
+    }
+}
+
+// Required RID baselines and range decoding (4096 Low, 8192 Medium, 8448 Medium-in-range, 12288 High).
+Check("RID 4096 decodes as Low", IntegrityRid.LevelName(4096) == "Low", IntegrityRid.Describe(4096));
+Check("RID 8192 decodes as Medium", IntegrityRid.LevelName(8192) == "Medium", IntegrityRid.Describe(8192));
+Check("RID 8448 (0x2100) decodes as Medium by range", IntegrityRid.LevelName(8448) == "Medium", IntegrityRid.Describe(8448));
+Check("RID 12288 decodes as High", IntegrityRid.LevelName(12288) == "High", IntegrityRid.Describe(12288));
+Check("Describe keeps the raw RID", IntegrityRid.Describe(8448).Contains("0x2100") && IntegrityRid.Describe(8448).Contains("8448"), IntegrityRid.Describe(8448));
+Check("Unknown -1 decodes as unknown", IntegrityRid.LevelName(-1) == "unknown" && IntegrityRid.Describe(-1) == "unknown");
+Check("0 decodes as Untrusted", IntegrityRid.LevelName(0) == "Untrusted");
+Check("16384 decodes as System", IntegrityRid.LevelName(16384) == "System");
+Check("20480+ decodes as Protected+", IntegrityRid.LevelName(20480) == "Protected+");
+
+// Comparisons: lower fails; equal and higher do not; unknown never counts as below.
+Check("Low 4096 is below Medium 8192", IntegrityRid.IsBelow(4096, 8192));
+Check("Medium 8192 equals Medium 8192 -> not below", !IntegrityRid.IsBelow(8192, 8192));
+Check("Equal in-range 8448 == 8448 -> not below", !IntegrityRid.IsBelow(8448, 8448));
+Check("High 12288 is not below Medium 8192", !IntegrityRid.IsBelow(12288, 8192));
+Check("Medium 8192 is below High 12288", IntegrityRid.IsBelow(8192, 12288));
+Check("Query failure (self -1) is not below", !IntegrityRid.IsBelow(-1, 8192));
+Check("Query failure (taskbar -1) is not below", !IntegrityRid.IsBelow(8192, -1));
+
+var equal = new TrayIntegrityReport(true, 8192, true, 8192, 10636, "Ok");
+Check("Report equal: known, not below, permission sufficient", equal.IsKnown && equal.IsBelowTaskbar == false && equal.PermissionSufficient);
+Check("Report equal summary keeps raw RIDs", equal.Summary.Contains("self=Medium (0x2000, 8192)") && equal.Summary.Contains("taskbar=Medium (0x2000, 8192)"), equal.Summary);
+
+var below = new TrayIntegrityReport(true, 4096, true, 8192, 10636, "Ok");
+Check("Report Low vs Medium: below, not sufficient", below.IsKnown && below.IsBelowTaskbar == true && !below.PermissionSufficient);
+
+var selfUnknown = new TrayIntegrityReport(false, -1, true, 8192, 10636, "SelfUnknown", "token unavailable");
+Check("Self query failure: unknown, not below, not sufficient, status preserved",
+    !selfUnknown.IsKnown && selfUnknown.IsBelowTaskbar is null && !selfUnknown.PermissionSufficient && selfUnknown.Status == "SelfUnknown");
+var taskbarUnknown = new TrayIntegrityReport(true, 8192, false, -1, 10636, "TaskbarTokenUnknown", "token unavailable");
+Check("Taskbar query failure: unknown, not below, not sufficient, status preserved",
+    !taskbarUnknown.IsKnown && taskbarUnknown.IsBelowTaskbar is null && !taskbarUnknown.PermissionSufficient && taskbarUnknown.Status == "TaskbarTokenUnknown");
+var missing = new TrayIntegrityReport(true, 8192, false, -1, 0, "TaskbarWindowMissing", "FindWindow returned 0");
+Check("Taskbar missing: unknown taskbar PID preserved, not sufficient",
+    !missing.IsKnown && missing.TaskbarPid == 0 && missing.Status == "TaskbarWindowMissing" && !missing.PermissionSufficient);
+
+Console.WriteLine();
+if (failures.Count > 0)
+{
+    Console.WriteLine($"FAILED: {failures.Count} failure(s), {passed} passed");
+    foreach (var f in failures) Console.WriteLine("  - " + f);
+    return 1;
+}
+Console.WriteLine($"OK: {passed} checks passed");
+return 0;

@@ -3,10 +3,11 @@ using System.Runtime.InteropServices;
 namespace LanClip.Core;
 
 /// <summary>
-/// Windows only shows notification-area icons from processes whose integrity level is not lower than
-/// the taskbar's. When Explorer runs elevated (common on admin desktops and after some shell restarts),
-/// a normal app cannot add a tray icon at all. We detect that case so the app can request an elevated
-/// restart (UAC) and, if the user declines, avoid hiding the window into a tray that has no icon.
+/// Reads the raw token integrity RIDs of this process and the process that owns Shell_TrayWnd.
+/// Windows only accepts notification-area icons from processes whose integrity RID is not lower
+/// than the taskbar owner's. A Low-labeled executable inherited from a Low directory runs at Low
+/// and fails Shell_NotifyIcon on a Medium desktop; this class reports raw RIDs and query status
+/// only — it never decides that elevation is the fix.
 /// </summary>
 public static class TraySupport
 {
@@ -65,31 +66,59 @@ public static class TraySupport
         }
     }
 
-    /// <summary>True when Shell_TrayWnd belongs to a higher-integrity process than this one.</summary>
-    public static bool IsTaskbarElevatedAboveCurrent()
+    /// <summary>Read both raw RIDs and return a report with explicit known/unknown status.</summary>
+    public static TrayIntegrityReport Query()
     {
+        int selfRid;
         try
         {
-            var tray = FindWindow("Shell_TrayWnd", null);
-            if (tray == IntPtr.Zero) return false;
-            GetWindowThreadProcessId(tray, out var trayPid);
-            if (trayPid == 0) return false;
-            var trayProcess = OpenProcess(ProcessQueryLimitedInformation, false, trayPid);
-            if (trayProcess == IntPtr.Zero) return false;
-            try
-            {
-                var trayRid = GetIntegrityRid(trayProcess);
-                var selfRid = GetIntegrityRid(GetCurrentProcess());
-                return trayRid > 0 && selfRid > 0 && trayRid > selfRid;
-            }
-            finally
-            {
-                CloseHandle(trayProcess);
-            }
+            selfRid = GetIntegrityRid(GetCurrentProcess());
         }
-        catch
+        catch (Exception ex)
         {
-            return false;
+            return new TrayIntegrityReport(false, -1, false, -1, 0, "SelfQueryFailed", $"{ex.GetType().Name}: {ex.Message}");
+        }
+        if (selfRid < 0)
+        {
+            return new TrayIntegrityReport(false, -1, false, -1, 0, "SelfUnknown", "OpenProcessToken/GetTokenInformation failed");
+        }
+
+        IntPtr tray;
+        try
+        {
+            tray = FindWindow("Shell_TrayWnd", null);
+        }
+        catch (Exception ex)
+        {
+            return new TrayIntegrityReport(true, selfRid, false, -1, 0, "TaskbarQueryFailed", $"{ex.GetType().Name}: {ex.Message}");
+        }
+        if (tray == IntPtr.Zero)
+        {
+            return new TrayIntegrityReport(true, selfRid, false, -1, 0, "TaskbarWindowMissing", "FindWindow(Shell_TrayWnd) returned 0");
+        }
+        GetWindowThreadProcessId(tray, out var trayPid);
+        if (trayPid == 0)
+        {
+            return new TrayIntegrityReport(true, selfRid, false, -1, 0, "TaskbarPidUnknown", "GetWindowThreadProcessId returned 0");
+        }
+
+        var trayProcess = OpenProcess(ProcessQueryLimitedInformation, false, trayPid);
+        if (trayProcess == IntPtr.Zero)
+        {
+            return new TrayIntegrityReport(true, selfRid, false, -1, trayPid, "TaskbarProcessOpenFailed", $"OpenProcess Win32={Marshal.GetLastWin32Error()}");
+        }
+        try
+        {
+            var trayRid = GetIntegrityRid(trayProcess);
+            if (trayRid < 0)
+            {
+                return new TrayIntegrityReport(true, selfRid, false, -1, trayPid, "TaskbarTokenUnknown", "OpenProcessToken/GetTokenInformation failed");
+            }
+            return new TrayIntegrityReport(true, selfRid, true, trayRid, trayPid, "Ok");
+        }
+        finally
+        {
+            CloseHandle(trayProcess);
         }
     }
 }

@@ -4,7 +4,6 @@
   "app.name": "LanClip",
   "app.tagline": "局域网剪贴板",
   "app.privacy_tagline": "不过云，只在你的设备之间。",
-
   "common.copy": "复制",
   "common.copied": "已复制",
   "common.send": "发送",
@@ -27,7 +26,6 @@
   "common.refresh": "刷新",
   "common.back": "返回",
   "common.disconnect": "断开连接",
-
   "error.network": "连接失败，请检查网络和电脑端状态",
   "error.timeout": "请求超时，请重试",
   "error.unauthorized": "配对已失效，请重新连接电脑",
@@ -37,7 +35,6 @@
   "error.bad_response": "返回内容异常，请确认两端版本一致",
   "error.protocol": "电脑端版本不兼容，请把两端都升级到最新版",
   "error.image_decode": "这张图片无法读取，请换一张试试",
-
   "windows.window_title": "LanClip · 局域网剪贴板",
   "windows.tray_tooltip": "LanClip · 局域网剪贴板",
   "windows.tagline": "手机上复制，电脑上粘贴。反过来也一样。",
@@ -56,8 +53,6 @@
   "windows.status.cleared": "历史记录已清空",
   "windows.status.service_down": "服务未启动 · 请检查端口设置",
   "windows.status.sensitive_skipped": "检测到敏感剪贴板标记，已跳过同步",
-  "windows.status.tray_elevated": "托盘图标不可用（任务栏权限较高）：可在「连接设置」里点「以管理员身份重启」",
-
   "windows.connect.title": "连接手机",
   "windows.connect.subtitle": "让手机和这台电脑连上同一个 Wi-Fi 或热点。",
   "windows.connect.address_label": "电脑地址",
@@ -80,7 +75,6 @@
   "windows.connect.address_copied": "地址已复制",
   "windows.connect.address_copied_hint": "在手机 App 的「电脑地址」里粘贴，再输入配对码。",
   "windows.connect.open_settings": "连接设置",
-
   "windows.history.title": "剪贴板动态",
   "windows.history.subtitle": "电脑复制的内容会自动出现；点卡片可重新写入剪贴板。",
   "windows.history.empty_title": "这里还很安静",
@@ -103,11 +97,9 @@
   "windows.history.copy_hint": "点一下，写回电脑剪贴板",
   "windows.history.image_failed": "剪贴板里的图片无法读取，未同步",
   "windows.history.clear_failed": "清空历史失败：{message}",
-
   "windows.header.pause": "暂停",
   "windows.header.resume": "继续",
   "windows.header.paused_badge": "已暂停",
-
   "windows.tray.open": "打开 LanClip",
   "windows.tray.pause": "暂停同步",
   "windows.tray.resume": "继续同步",
@@ -119,7 +111,6 @@
   "windows.tray.paused_toast": "已在托盘暂停同步",
   "windows.tray.resumed_toast": "已继续同步",
   "windows.tray.minimized_toast": "已收起到托盘，共享仍在继续",
-
   "windows.settings.title": "设置",
   "windows.settings.subtitle": "所有内容只在这台电脑和你配对的设备之间流动。",
   "windows.settings.device_name": "这台电脑的名称",
@@ -129,28 +120,21 @@
   "windows.settings.language": "界面语言",
   "windows.settings.language_hint": "切换后生效，并会记住你的选择。",
   "windows.settings.autostart": "开机时自动启动",
-  "windows.settings.autostart_hint": "登录 Windows 后在托盘里静默启动，不弹出窗口。",
+  "windows.settings.autostart_hint": "登录 Windows 后自动启动并最小化到任务栏，不弹出主窗口。",
   "windows.settings.data_dir": "数据与日志目录",
   "windows.settings.open_data_dir": "打开目录",
   "windows.settings.open_dir_failed": "无法打开目录：{message}",
   "windows.settings.network_title": "手机连不上？",
-  "windows.settings.network_body": "1. 确认手机和电脑在同一个 Wi-Fi 或热点下。\n2. 让 Windows 防火墙放行 LanClip（专用和公用网络都勾选），或右键以管理员身份运行 scripts\\allow-firewall.ps1。\n3. 在手机 App 里扫描电脑端二维码，或手动填写电脑地址与配对码。\n4. 关闭窗口通常会收起到系统托盘；托盘不可用时会直接退出。再次双击 LanClip.exe 可重新打开窗口。",
+  "windows.settings.network_body": "1. 确认手机和电脑在同一个 Wi-Fi 或热点下。\n2. 让 Windows 防火墙放行 LanClip（专用和公用网络都勾选），或右键以管理员身份运行 scripts\\\\allow-firewall.ps1。\n3. 在手机 App 里扫描电脑端二维码，或手动填写电脑地址与配对码。\n4. 关闭窗口会先询问：最小化到任务栏 / 最小化到托盘（可用时）/ 退出程序。再次双击 LanClip.exe 可恢复窗口。",
   "windows.settings.quit": "退出 LanClip",
-  "windows.settings.restart_elevated": "以管理员身份重启",
-  "windows.settings.elevated_hint": "当前任务栏权限较高，托盘图标需管理员权限；点「以管理员身份重启」即可。",
   "windows.close.title": "关闭 LanClip",
-  "windows.close.body_tray": "要让 LanClip 继续在后台同步剪贴板吗？\n\n· 最小化到托盘：窗口收起，手机可继续同步；\n· 退出程序：停止服务，手机将断开连接。",
-  "windows.close.body_no_tray": "当前 Windows 任务栏以管理员权限运行，普通权限的 LanClip 无法在系统托盘显示图标。\n\n· 以管理员身份重启：Windows 会弹出 UAC，点「是」后托盘图标可用；\n· 最小化到任务栏：程序继续运行，手机可继续同步；\n· 退出程序：停止服务，手机将断开连接。",
+  "windows.close.body_tray": "要让 LanClip 继续在后台同步剪贴板吗？\n\n· 最小化到任务栏（默认）：保留任务栏按钮，手机可继续同步；\n· 最小化到托盘：窗口收起；托盘图标是否可见由 Windows 决定，再次双击 LanClip.exe 可恢复；\n· 退出程序：停止服务，手机将断开连接。",
+  "windows.close.body_no_tray": "当前程序完整性级别低于系统任务栏（或无法确认），Windows 可能拒绝托盘图标。\n\n· 最小化到任务栏：保留任务栏按钮，手机可继续同步；\n· 退出程序：停止服务，手机将断开连接。",
   "windows.close.minimize_tray": "最小化到托盘",
   "windows.close.minimize_taskbar": "最小化到任务栏",
   "windows.close.exit": "退出程序",
-  "windows.close.restart_admin": "以管理员身份重启",
   "windows.close.cancel": "取消",
-  "windows.tray_prompt.title": "让托盘图标显示出来",
-  "windows.tray_prompt.body": "当前 Windows 任务栏以管理员权限运行，普通权限的 LanClip 无法在系统托盘显示图标。\n\n· 以管理员身份重启：Windows 会弹出 UAC，点「是」即可；重启后托盘图标可用。\n· 暂不：继续以普通权限使用；关闭窗口时会让你选择「最小化到任务栏」或「退出程序」，不会静默消失。",
-  "windows.tray_prompt.restart": "以管理员身份重启",
-  "windows.tray_prompt.later": "暂不（继续使用）",
-  "windows.status.tray_minimized": "托盘图标不可用；窗口已最小化到任务栏，程序仍在同步。",
+  "windows.status.tray_minimized": "窗口已最小化到任务栏，程序仍在同步。",
   "windows.settings.save": "保存并应用",
   "windows.settings.cancel": "取消",
   "windows.settings.saved": "设置已保存",
@@ -160,7 +144,6 @@
   "windows.settings.restart_failed": "新设置未能生效：{message}",
   "windows.settings.reselect_address": "端口已变更，请把新地址填到手机上，必要时重新配对。",
   "windows.settings.autostart_failed": "无法写入开机启动项：{message}",
-
   "windows.logs.title": "日志",
   "windows.logs.opened": "已打开日志文件夹",
   "windows.logs.open_failed": "无法打开日志文件夹：{message}",
@@ -169,7 +152,6 @@
   "windows.logs.open_folder": "打开日志文件夹",
   "windows.logs.reload": "刷新",
   "windows.logs.empty": "还没有日志",
-
   "windows.dialog.confirm": "确定",
   "windows.dialog.cancel": "取消",
   "windows.dialog.quit_title": "退出 LanClip？",
@@ -181,7 +163,6 @@
   "windows.error.copy_failed": "操作失败",
   "windows.error.save_failed": "保存到磁盘失败：{message}；请检查数据目录的空间与权限",
   "windows.error.title": "无法完成操作",
-  "windows.error.elevate_cancelled": "没有获得管理员权限（UAC 被取消或失败），LanClip 已退出。\n\n再次双击 LanClip.exe 可继续以普通权限使用；需要托盘图标时再点提示里的「以管理员身份重启」并在 UAC 窗口点「是」。",
   "windows.single_instance_title": "LanClip 已经在运行",
   "windows.single_instance_body": "未能唤起已运行的 LanClip 窗口。请打开任务管理器，结束旧的 LanClip 进程后再重新启动。",
   "windows.error.autostart": "开机启动",
@@ -189,7 +170,6 @@
   "windows.footer.version": "LanClip {version} · 仅局域网",
   "windows.about.title": "工作方式",
   "windows.about.body": "电脑端监听剪贴板；手机端发送的文字和图片会立即写入电脑剪贴板。手机端需保持 LanClip 打开：Android 不允许普通应用在后台读取剪贴板。",
-
   "android.tagline": "手机上复制，电脑上粘贴。",
   "android.pair.kicker": "同一 Wi-Fi 或热点 · 一台电脑一个码",
   "android.pair.title": "连接你的电脑",
@@ -215,7 +195,6 @@
   "android.pair.bad_response": "电脑端返回了无法识别的内容，请确认两端版本一致。",
   "android.pair.unsupported": "这台电脑上的 LanClip 版本不兼容，请升级电脑端。",
   "android.pair.pending_share": "内容已暂存，连上电脑后会自动发送。",
-
   "android.main.kicker": "局域网直连 · 不过云",
   "android.main.connecting": "正在连接电脑…",
   "android.main.connected": "已连接",
@@ -262,7 +241,6 @@
   "android.main.refresh": "刷新",
   "android.main.open_logs": "查看日志",
   "android.main.disconnected": "未连接",
-
   "android.settings.title": "连接与设置",
   "android.settings.connected_section": "当前连接",
   "android.settings.server": "电脑",
@@ -286,7 +264,6 @@
   "android.settings.auto_copy": "自动复制新内容",
   "android.settings.auto_copy_hint": "打开应用时，把电脑上最新的内容自动放进手机剪贴板",
   "android.settings.version": "LanClip {version} · 协议 v{protocol}",
-
   "android.logs.title": "运行日志",
   "android.logs.path": "日志文件",
   "android.logs.share": "分享日志",
@@ -298,7 +275,6 @@
   "android.logs.copy_path": "复制路径",
   "android.logs.loading": "正在读取日志…",
   "android.logs.share_title": "分享 LanClip 日志",
-
   "android.cd.copy": "复制这条内容",
   "android.cd.settings": "连接与设置",
   "android.cd.send_clipboard": "发送手机剪贴板",
@@ -306,5 +282,6 @@
   "android.cd.logs": "查看日志",
   "android.cd.back": "返回",
   "android.cd.language": "切换界面语言",
-  "android.cd.refresh": "刷新历史"
+  "android.cd.refresh": "刷新历史",
+  "windows.status.tray_unavailable": "托盘图标可能不可用（程序完整性级别低于任务栏或无法确认）；关闭时可选择最小化到任务栏"
 }

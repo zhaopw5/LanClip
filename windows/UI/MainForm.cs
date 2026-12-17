@@ -532,7 +532,10 @@ public sealed class MainForm : Form
         };
         _tray.DoubleClick += (_, _) => ShowFromTray();
         BuildTrayMenu();
-        Logs.App.Info("tray icon registered after main window was shown");
+        // WinForms NotifyIcon does not expose the Shell_NotifyIcon(NIM_ADD) result or the icon's
+        // runtime id, so we can only record that the object was created. Do not claim the system
+        // accepted it or that the user can see it until that is independently observed.
+        Logs.App.Info("tray icon object created after main window was shown; system registration unconfirmed; user visibility unverified");
     }
 
     private void RecreateTrayIcon()
@@ -548,7 +551,7 @@ public sealed class MainForm : Form
             _trayMenu?.Dispose();
             _trayMenu = null;
             BuildTray();
-            Logs.App.Info("tray icon re-registered after taskbar recreation");
+            Logs.App.Info("tray icon object recreated after taskbar recreation; system registration unconfirmed; user visibility unverified");
         }
         catch (Exception ex)
         {
@@ -892,7 +895,8 @@ public sealed class MainForm : Form
             Opacity = 1;
             Activate();
         }
-        Logs.App.Info($"tray capability check: taskbarElevatedAboveCurrent={TraySupport.IsTaskbarElevatedAboveCurrent()}");
+        var initialIntegrity = TraySupport.Query();
+        Logs.App.Info($"tray integrity at startup: {initialIntegrity.Summary}");
 
         // NotifyIcon must be created after the form is actually shown and the message loop has
         // started. Creating it in the constructor or directly inside OnShown silently produced no
@@ -931,48 +935,26 @@ public sealed class MainForm : Form
                 }
             }
 
+            Logs.App.Info($"tray initialization finished: objectCreated={trayOk}; systemRegistration=unconfirmed; userVisibility=unverified");
+            var integrity = TraySupport.Query();
+            Logs.App.Info($"tray integrity after init: {integrity.Summary}");
+
             if (_options.Minimized)
             {
-                var trayUsable = trayOk && !TraySupport.IsTaskbarElevatedAboveCurrent();
-                if (trayUsable && !Visible && !ShowInTaskbar)
-                {
-                    HideToTray(showBalloon: false);
-                }
-                else if (!trayUsable)
-                {
-                    // Never hide when there is no tray icon to bring the window back.
-                    Logs.App.Warn("starting minimized requested, but the tray icon is unavailable; showing main window instead");
-                    Opacity = 1;
-                    ShowInTaskbar = true;
-                    if (!Visible) Show();
-                    Activate();
-                }
+                // WinForms cannot confirm the system accepted the tray icon. Keep a taskbar button
+                // so --minimized / autostart always leaves a recoverable entry; the tray icon (if
+                // Windows accepted it) is still available as usual.
+                Logs.App.Info("starting minimized: keeping a taskbar button (tray registration cannot be confirmed)");
+                Opacity = 1;
+                ShowInTaskbar = true;
+                WindowState = FormWindowState.Minimized;
+                if (!Visible) Show();
             }
 
-            if (TraySupport.IsTaskbarElevatedAboveCurrent())
+            if (!integrity.PermissionSufficient)
             {
-                ShowStatus("windows.status.tray_elevated", Array.Empty<object?>(), false, 12000);
-                if (!_options.Minimized)
-                {
-                    // Explain the missing tray icon up front and offer the one action that makes it
-                    // appear (an elevated restart via UAC). Declining keeps the app fully usable.
-                    Logs.App.Info("tray icon cannot be shown because the taskbar is elevated; offering an elevated restart");
-                    var choice = ChoiceDialog.Show(
-                        this,
-                        L10n.T("windows.tray_prompt.title"),
-                        L10n.T("windows.tray_prompt.body"),
-                        new[] { L10n.T("windows.tray_prompt.restart"), L10n.T("windows.tray_prompt.later") },
-                        defaultIndex: 0,
-                        cancelIndex: 1);
-                    if (choice == 0)
-                    {
-                        Logs.App.Info("user chose elevated restart from the tray prompt");
-                        Program.RestartElevatedRequested = true;
-                        ExitApplication();
-                        return;
-                    }
-                    Logs.App.Info("user deferred the elevated restart; continuing without a tray icon");
-                }
+                Logs.App.Warn("tray policy check: application integrity is below the taskbar or unknown; Windows may reject the tray icon; keeping the taskbar entry and close choices available");
+                ShowStatus("windows.status.tray_unavailable", Array.Empty<object?>(), false, 12000);
             }
         };
         _trayInitTimer.Start();
@@ -1546,15 +1528,10 @@ public sealed class MainForm : Form
     private void OpenSettingsDialog()
     {
         if (!Visible) ShowFromTray();
-        using var dialog = new SettingsDialog(_settingsStore.Current.Clone(), _paths, ApplySettingsAsync, allowElevatedRestart: TraySupport.IsTaskbarElevatedAboveCurrent());
+        using var dialog = new SettingsDialog(_settingsStore.Current.Clone(), _paths, ApplySettingsAsync);
         dialog.ShowDialog(this);
         if (dialog.ExitRequested)
         {
-            ExitApplication();
-        }
-        else if (dialog.ElevateRequested)
-        {
-            Program.RestartElevatedRequested = true;
             ExitApplication();
         }
     }
@@ -1693,7 +1670,6 @@ public sealed class MainForm : Form
         MinimizeToTray,
         MinimizeToTaskbar,
         Exit,
-        RestartElevated,
     }
 
     private CloseDecision PromptCloseDecision()
@@ -1707,25 +1683,31 @@ public sealed class MainForm : Form
             Activate();
         }
 
-        var trayUsable = _tray is not null && !TraySupport.IsTaskbarElevatedAboveCurrent();
-        if (trayUsable)
+        var integrity = TraySupport.Query();
+        var trayOptionAvailable = _tray is not null && integrity.PermissionSufficient;
+        if (trayOptionAvailable)
         {
+            // "Minimize to taskbar" is the default and always leaves a visible taskbar entry.
+            // "Minimize to tray" is offered too, but Windows registration cannot be confirmed by
+            // WinForms; a second launch restores the window in any case.
             var index = ChoiceDialog.Show(
                 this,
                 L10n.T("windows.close.title"),
                 L10n.T("windows.close.body_tray"),
                 new[]
                 {
+                    L10n.T("windows.close.minimize_taskbar"),
                     L10n.T("windows.close.minimize_tray"),
                     L10n.T("windows.close.exit"),
                     L10n.T("windows.close.cancel"),
                 },
                 defaultIndex: 0,
-                cancelIndex: 2);
+                cancelIndex: 3);
             return index switch
             {
-                0 => CloseDecision.MinimizeToTray,
-                1 => CloseDecision.Exit,
+                0 => CloseDecision.MinimizeToTaskbar,
+                1 => CloseDecision.MinimizeToTray,
+                2 => CloseDecision.Exit,
                 _ => CloseDecision.Cancel,
             };
         }
@@ -1736,18 +1718,16 @@ public sealed class MainForm : Form
             L10n.T("windows.close.body_no_tray"),
             new[]
             {
-                L10n.T("windows.close.restart_admin"),
                 L10n.T("windows.close.minimize_taskbar"),
                 L10n.T("windows.close.exit"),
                 L10n.T("windows.close.cancel"),
             },
             defaultIndex: 0,
-            cancelIndex: 3);
+            cancelIndex: 2);
         return choice switch
         {
-            0 => CloseDecision.RestartElevated,
-            1 => CloseDecision.MinimizeToTaskbar,
-            2 => CloseDecision.Exit,
+            0 => CloseDecision.MinimizeToTaskbar,
+            1 => CloseDecision.Exit,
             _ => CloseDecision.Cancel,
         };
     }
@@ -1756,7 +1736,7 @@ public sealed class MainForm : Form
     {
         ShowInTaskbar = true;
         WindowState = FormWindowState.Minimized;
-        Logs.App.Info("user chose minimize to taskbar while the tray icon is unavailable");
+        Logs.App.Info("close prompt: user chose minimize to taskbar");
         ShowStatus("windows.status.tray_minimized", Array.Empty<object?>(), false, 15000);
     }
 
@@ -1796,12 +1776,6 @@ public sealed class MainForm : Form
                 case CloseDecision.Exit:
                     Logs.App.Info("close prompt: user chose exit");
                     _exiting = true;
-                    Close();
-                    break;
-                case CloseDecision.RestartElevated:
-                    Logs.App.Info("close prompt: user chose elevated restart");
-                    _exiting = true;
-                    Program.RestartElevatedRequested = true;
                     Close();
                     break;
                 case CloseDecision.MinimizeToTray:
