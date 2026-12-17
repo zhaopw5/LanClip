@@ -9,7 +9,40 @@ LanClip 是一个 Windows 桌面端 + Android 客户端的个人局域网协同�
 
 > 说明：Android 端已构建出可安装的 APK 并通过 JVM 单测/静态审计，但本次开发环境没有连接手机或模拟器，**真机上的界面、相机扫码与系统剪贴板交互尚未实测**；Windows 端已做界面、API、真实剪贴板往返和发布版冒烟测试。详见文末「验证范围与已知限制」。
 
-## 0. 0.1.1 更新：托盘图标与「已在运行」卡死修复
+## 0. 0.1.2 更新：扫码竖屏去红线 / 托盘与关闭提示 / 界面卡顿
+
+> 详细更新记录见 [`CHANGELOG.md`](CHANGELOG.md)。0.1.1 的托盘注册、单实例唤起、语言列表修复保留；本节是最新修复。
+
+### 1) 扫描框：竖屏 + 去掉中间红色横线
+
+- zxing 默认 `CaptureActivity` 在清单里被声明为 `sensorLandscape`，且 `ViewfinderView` 默认会画一条滚动的**红色激光线**（颜色 `#ffcc0000`）。
+- 新增 [`PortraitCaptureActivity`](android/app/src/main/java/com/lanclip/app/PortraitCaptureActivity.java)：继承 `CaptureActivity`，在 `initializeContent()` 里调用 `getViewFinder().setLaserVisibility(false)` 关闭红线；清单里该 Activity 固定 `screenOrientation="portrait"`，配对页 `ScanOptions.setCaptureActivity(PortraitCaptureActivity.class)` 使用它。扫码框、遮罩和提示仍保留，仍只扫 QR。
+- **未真机验证**：本机没有手机/摄像头，只能确认编译、合并清单 portrait、`setLaserVisibility` 与自定义 Activity 进入 APK；实际竖屏取景与扫码请你安装后确认。
+
+### 2) 托盘与关闭：不再「没有图标 + 点 X 静默消失」
+
+- **为什么还没有托盘图标**：你这台机器的任务栏（`Shell_TrayWnd` 所属 `explorer.exe`）以管理员权限运行；Windows 会拒绝普通权限程序的托盘图标（`HKCU\Control Panel\NotifyIconSettings` 里也查不到 LanClip 条目）。这不是 `NotifyIcon` 没创建，普通权限下无法绕过。
+- 现在启动时若检测到权限不匹配，会弹出**「让托盘图标显示出来」**：点「**以管理员身份重启**」→ 在 UAC 窗口点「是」；重启后 LanClip 与任务栏同级，托盘图标才会真正出现（通常在 `^` 隐藏区，可拖出来固定）。点「暂不（继续使用）」则继续普通权限运行。也可以在任意时刻用「连接设置」→「以管理员身份重启」或右键 exe「以管理员身份运行」。
+- 点窗口右上角 X **不再静默**：会先弹出「关闭 LanClip」选择框：
+  - 托盘可用时：**最小化到托盘**（默认，继续同步并显示托盘气泡）/ **退出程序** / **取消**；
+  - 托盘不可用时（管理员任务栏 + 未提权）：**以管理员身份重启**（默认，UAC）/ **最小化到任务栏**（程序继续同步，任务栏按钮可恢复）/ **退出程序** / **取消**；
+  - 点「取消」或 Esc 会回到窗口；关闭对话框不会再像以前那样直接消失。右键托盘「退出」和设置页「退出 LanClip」仍是显式退出，不打扰。
+- 如果 UAC 被取消或提权失败：会明确提示「没有获得管理员权限，LanClip 已退出；再次双击可普通权限使用」，不会无声无息。
+
+### 3) 「特别卡、按钮没反应、X 也点不动」的根因与修复
+
+- **根因**：`RefreshConnectionUi()` 每 2 秒在 UI 线程同步调用 `NetworkAddresses.GetCandidates()` → `NetworkInterface.GetAllNetworkInterfaces()`。这台机器有 **61 个网络接口**（含 Wi-Fi Direct、Hyper-V、运营商过滤驱动等），一次枚举 200–400ms，Wi-Fi/热点切换触发 `NetworkAddressChanged` 时还会连发多次 → UI 线程周期性地被占住，点击/重绘/关闭都要排队，体感就是「特别卡、点不动」。
+- **修复**：网络枚举移到后台线程（`Task.Run`），完成后 `BeginInvoke` 回 UI 线程应用结果；至少间隔 1 秒节流；`AddressCombo_SelectedIndexChanged` 不再同步枚举；状态栏/二维码/提示条重复赋值做了变更判断；退出时对 Kestrel 停服最多等 1 秒后强制退出（0.1.1 已加）。
+- **实测**：同权限 `WM_NULL` 响应探测 8 秒内 **74 次、最大 1ms、0 次超过 200ms、0 次超时**；同时用真实 `SC_CLOSE` 验证了关闭提示：取消 → 窗口恢复可操作；退出程序 → 日志 `close prompt: user chose exit → main window closed → LanClip exit → process exit`；`最小化到任务栏` 与启动提权提示也逐项点过。
+- 新增诊断日志：`UI timer stalled for Nms`（UI 线程卡顿超过 1.5s 才写）、`network address enumeration took Nms off the UI thread`（>150ms 才写）、`form closing requested: reason=…`、`close prompt: …`。
+
+### 版本与产物（0.1.2）
+
+- Windows **0.1.2**（`0.1.2.0`）；Android **0.1.2 / versionCode 3**；协议 v1 不变。
+- Android APK：7,225,039 字节，SHA-256 `A5ECD84BB627F0994F715A03EAD036618CBB3BF85B81EABEF316743348CCCB88`；JVM 单测 **38/38**；`assets/` 仅 `zh.json`/`en.json`（各 **293 key**，与根 `locale/` 逐字节一致）；合并清单确认 `PortraitCaptureActivity` 的 `screenOrientation=portrait`。
+- **你现在该怎么做**：覆盖安装新 APK（横屏+红线问题）；Windows 端已经在运行并弹出了「让托盘图标显示出来」——直接点「**以管理员身份重启**」，在 UAC 里点「是」，托盘图标就会出现；如果暂时不想提权，点「暂不」，之后点 X 会弹出关闭选项，不再静默消失。
+
+## 0.1 0.1.1 更新：托盘图标与「已在运行」卡死修复
 
 **现象**：双击 exe 只弹出「LanClip 已经在运行」，任务栏/托盘里找不到图标；旧实例其实是一个隐藏窗口，没有出口。
 
@@ -58,12 +91,12 @@ LanClip 是一个 Windows 桌面端 + Android 客户端的个人局域网协同�
 |---|---|
 | 项目目录（唯一源码真相） | `C:\Users\zpw\Desktop\myApps\lanclip` |
 | Windows 直接运行 | [`dist\LanClip-win-x64\LanClip.exe`](dist/LanClip-win-x64/LanClip.exe)（整个 `LanClip-win-x64` 文件夹一起拷走，自包含 .NET 运行时） |
-| Android 安装包 | [`dist\LanClip-android.apk`](dist/LanClip-android.apk)（debug 签名，0.1.1 / versionCode 2，约 7.2 MB） |
+| Android 安装包 | [`dist\LanClip-android.apk`](dist/LanClip-android.apk)（debug 签名，0.1.2 / versionCode 3，约 7.2 MB） |
 | Windows 默认数据与日志 | `dist\LanClip-win-x64\data\logs\`（数据放在 exe 同目录；若该目录不可写，会退到 `%LOCALAPPDATA%\LanClip\data`，设置页会显示实际路径） |
 | 源码 | `windows/`（C# WinForms + 内嵌 Kestrel）、`android/`（Java 17 + Material 3）、`locale/`、`docs/`、`tests/`、`scripts/` |
 | 部署 / 重新构建 | [`deploy.ps1`](deploy.ps1)、[`scripts\build-windows.ps1`](scripts/build-windows.ps1)、[`android\scripts\build-android.ps1`](android/scripts/build-android.ps1) |
 
-Android APK SHA-256：`5DCC3F7788A7D460F3F8EC25F57EFEE5FF122A3B05E3884A6071EE4A60A3EBF7`（以 `Get-FileHash dist\LanClip-android.apk -Algorithm SHA256` 复核为准；0.1.1 / versionCode 2 语言列表修复版；APK 内 `zh.json`/`en.json` 与根 `locale/` 逐字节一致，各 279 key）。`F089994A…` 为 0.1.0 的旧哈希，已被本次构建替换。
+Android APK SHA-256：`A5ECD84BB627F0994F715A03EAD036618CBB3BF85B81EABEF316743348CCCB88`（以 `Get-FileHash dist\LanClip-android.apk -Algorithm SHA256` 复核为准；0.1.2 / versionCode 3 版；APK 内 `zh.json`/`en.json` 与根 `locale/` 逐字节一致，各 293 key）。`F089994A…`（0.1.0）、`5DCC3F77…`（0.1.1）均为历史哈希，已被本次构建替换。
 
 ## 2. 五分钟上手
 
@@ -238,8 +271,8 @@ Android APK SHA-256：`5DCC3F7788A7D460F3F8EC25F57EFEE5FF122A3B05E3884A6071EE4A6
 ### 已验证（本次）
 
 - Windows：最终发布版（自包含文件夹）实际启动；界面截图与交互（语言切换、设置保存/改名/换端口重启、日志窗口、清空历史确认、点击历史卡片复制、同步当前剪贴板）；真实 Windows 剪贴板文字/图片与 API 的双向往返；回环抑制、幂等、长轮询唤醒、错误码、ETag/304、限流等自动化测试；`tests/e2e_smoke.py` **31/31** 通过，独立 QA 的修复复测脚本 **17/17** 通过（含原生 Win32 剪贴板连续 6/6 捕获）。详见 `tests/e2e_smoke.py`、`tests/qa_reverify_fixes.py`、`tests/qa_report.md`。
-- 0.1.1 Windows 托盘/单实例修复：`--minimized` 隐藏启动后由第二次启动成功唤起窗口；窗口已可见时第二次启动安静退出并唤起窗口；`TaskbarCreated` 模拟消息触发托盘重建且进程保持正常；检测到管理员任务栏高于当前进程时，`--minimized` 不再隐藏而是显示窗口、关闭窗口走退出路径；重建发布后用户数据（12 条历史、settings、seq）完整保留。
-- Android（0.1.1）：`assembleDebug` + `testDebugUnitTest` 成功；**38 个 JVM 单测**（8 个测试类；新增「无 `_language_name` 的 JSON 被隐藏且不借用 zh 名称」「同名语言只列一次」；其余覆盖配对 URI 解析、locale 词条/占位符一致性与回退、日志滚动、图片尺寸算法、敏感标记判定、有界响应读取等）通过；`aapt2 dump badging` 确认 versionName=0.1.1 / versionCode=2；APK 内 `zh.json`/`en.json` 与根 `locale/` 逐字节一致（279 key，且 assets 内仅这两个 JSON）。真机 UI 未验证，见下。见 [`android/README.md`](android/README.md) 与 `tests/qa_report.md`。
+- 0.1.2 Windows 界面卡顿：61 个网络接口的同步枚举已移到后台并节流；独立实例上 8 秒内 74 次 `WM_NULL` 探测，最大响应 **1ms**、0 次 >200ms、0 次超时（修复前每 2 秒同步枚举 200–400ms）。启动时权限不匹配提示（「以管理员身份重启」/「暂不」）、关闭提示（以管理员身份重启/最小化到任务栏/退出/取消）均逐项点测通过；同权限 `SC_CLOSE` 实测：取消 → 窗口恢复，退出 → `close prompt: user chose exit → main window closed → LanClip exit → process exit`；`最小化到任务栏` 保持进程运行。关闭提示不阻塞 UI。
+- Android（0.1.2）：`assembleDebug` + `testDebugUnitTest` 成功；**38 个 JVM 单测**（8 个测试类）通过；`aapt2 dump badging` 确认 versionName=0.1.2 / versionCode=3；APK 内 `zh.json`/`en.json` 与根 `locale/` 逐字节一致（293 key，且 assets 内仅这两个 JSON）；合并清单确认 `PortraitCaptureActivity` 的 `screenOrientation=portrait`（=1）、theme 存在；dex 含 `PortraitCaptureActivity`、`setLaserVisibility`。扫码竖屏/去红线未能真机取景验证，见下。
 - 协议：`docs/PROTOCOL.md` 与 Windows 服务端实测、Android 源码/单测逐项对照（QA 审计）。
 - QA 发现并已修复/复测的问题：程序化写剪贴板后 2 秒内用户真实复制被忽略（改为内容指纹判回显）；原生 Win32 剪贴板瞬态空读导致漏捕获（120ms×4 重试）；`history.json` 损坏时 seq 回退（`seq.txt` 高水位持久化）；截断/损坏 PNG/JPEG 被接受（分块/CRC/zlib/EOI + 全像素解码校验）；重启后 clientId 幂等丢失（随 Clip 持久化）；中文响应 `\uXXXX` 膨胀与 Android 24 MiB 上限（服务端 UTF-8 + 客户端 40 MiB）；Android 未检查 `EXTRA_IS_SENSITIVE`（已加）。
 
@@ -257,7 +290,8 @@ Android APK SHA-256：`5DCC3F7788A7D460F3F8EC25F57EFEE5FF122A3B05E3884A6071EE4A6
 - Windows 端没有安装包/自动更新；删除文件夹（退出后）并删除 `data` 即可卸载；Android 卸载会清应用数据。
 - Android APK 为 debug 签名；正式长期使用建议后续做 release 签名与 R8，并补真机 CI/冒烟。
 - 开机自启只验证了「权限失败 → 设置页报错并写日志」，未能在本受限环境验证成功写入注册表并随登录启动；托盘的打开/同步/退出/双击与关闭窗口收起到托盘未逐项走查（代码已实现）；中文/英文以外的语言未实测。
-- 0.1.1 的「以管理员身份重启」按钮与 UAC 授权后的托盘图标未能在本次自动化环境里端到端点测（自动化启动被 UAC/SmartScreen 阻止）；已验证托盘图标在管理员权限进程里可正常注册（通过系统托盘溢出区探针），以及非管理员权限 + 管理员任务栏时的降级路径。若点击后没有出现 UAC，请改为：关闭 LanClip → 右键 `LanClip.exe` →「以管理员身份运行」。
+- 0.1.1/0.1.2 的「以管理员身份重启」与 UAC 授权后的托盘图标未能在本次自动化环境里端到端点测（自动化启动被 UAC/SmartScreen 阻止）；已验证托盘图标在管理员权限进程里可正常注册（通过系统托盘溢出区探针），以及非管理员权限 + 管理员任务栏时的提示、关闭选择与最小化降级路径。若点击后没有出现 UAC，请改为：关闭 LanClip → 右键 `LanClip.exe` →「以管理员身份运行」。
+- 0.1.2 扫码的竖屏取景、去掉红线后的实际画面与相机方向/对焦需真机确认（本机无手机/摄像头）；代码只做了编译、清单与 dex 静态核对。原本的扫码识别逻辑未改。
 - Android 0.1.1 的语言列表修复：已用 JVM 单测覆盖「额外 JSON 被隐藏 / 同名只列一次 / 未知 code 不再返回简体中文」，并确认新 APK 内只有 `zh.json`、`en.json` 两份 assets、与根 `locale/` 逐字节一致；**没有真机**，所以「覆盖安装后对话框只剩两项」需要你实际点开确认。若仍重复，请按上面说明发截图与 `language picker opened` 日志行。
 
 ## 8. 开发、构建与测试
@@ -363,4 +397,4 @@ lanclip/
 
 ---
 
-*LanClip 0.1.1（Windows）/ 0.1.1（Android） · 协议 v1 · 只走局域网，数据在你自己手里。*
+*LanClip 0.1.2（Windows）/ 0.1.2（Android） · 协议 v1 · 只走局域网，数据在你自己手里。*

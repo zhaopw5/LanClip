@@ -17,7 +17,7 @@ namespace LanClip.Core;
 /// <summary>LAN-only HTTP API (protocol v1) implemented with Kestrel minimal APIs.</summary>
 public sealed class ClipServer
 {
-    public const string AppVersion = "0.1.1";
+    public const string AppVersion = "0.1.2";
     public const int ProtocolVersion = 1;
     public const int MaxRequestBytes = 16 * 1024 * 1024;
     private const int IdempotencySeconds = 600;

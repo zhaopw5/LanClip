@@ -4,7 +4,7 @@ LanClip 的 Android 客户端：和同一局域网内（同一 Wi‑Fi / 热点�
 
 - 包名 / applicationId：`com.lanclip.app`
 - 应用名：LanClip
-- 版本：`0.1.1`（versionCode 2，语言列表修复），协议 v1
+- 版本：`0.1.2`（versionCode 3；扫码竖屏去红线 + 语言列表修复），协议 v1
 - `minSdk 26`，`targetSdk 36`，`compileSdk 37.1`
 - 技术栈：Java 17 + AndroidX AppCompat / Material 3 / RecyclerView / ExifInterface + 原生 `HttpURLConnection` + `org.json`；扫码用 `com.journeyapps:zxing-android-embedded:4.3.0`
 - 协议唯一约定：[`../docs/PROTOCOL.md`](../docs/PROTOCOL.md)
@@ -84,7 +84,7 @@ $env:ANDROID_SDK_ROOT = 'C:\Android\Sdk'
 ### 2.1 配对（`PairActivity`）
 
 - 启动页：已配对自动跳到主界面；未配对显示配对页。
-- **扫码**：扫描电脑端二维码 `lanclip://pair?host=&port=&code=&name=`。先申请 `CAMERA` 运行时权限（仅扫码需要；拒绝/无相机时回退手动并显示本地化提示），通过 zxing `ScanContract` 打开扫码界面，prompt 用 `android.pair.scan_hint`。扫码后回填地址与 6 位码并自动调用配对接口；二维码不合法显示 `android.pair.qr_invalid`。
+- **扫码**：扫描电脑端二维码 `lanclip://pair?host=&port=&code=&name=`。先申请 `CAMERA` 运行时权限（仅扫码需要；拒绝/无相机时回退手动并显示本地化提示），通过 zxing `ScanContract` 打开自定义 `PortraitCaptureActivity`（竖屏、关闭红色激光线），prompt 用 `android.pair.scan_hint`。扫码后回填地址与 6 位码并自动调用配对接口；二维码不合法显示 `android.pair.qr_invalid`。
 - **手动**：地址支持 `192.168.137.1:8765`、`192.168.137.1`（默认 8765）、`http://host:port/`、`[IPv6]:port`；配对码必须 6 位数字。校验失败显示 `android.pair.invalid_input`。
 - `POST /api/pair`，`deviceName` 取本地设备名（默认 `Build.MANUFACTURER + " " + Build.MODEL`，最多 48 字符），`platform=android`。
 - 校验响应 `protocol == 1`；成功后保存 `token / deviceId / serverName / host / port` 到 `SharedPreferences("lanclip_prefs")`，跳转主界面。**配对码与 token 不写日志**。
@@ -157,7 +157,7 @@ $env:ANDROID_SDK_ROOT = 'C:\Android\Sdk'
 - 根布局通过 `Ui.applyEdgeToEdge` 处理状态栏/导航栏/刘海/输入法 insets（适配 targetSdk 35+ 强制 edge-to-edge）；浅色状态栏图标。
 - 空状态、离线横幅、发送反馈条、错误文案、大按钮、可点按的复制按钮、新内容提示。
 - 未做深色主题（任务允许不必强求）；强制浅色。
-- 手机端 4 个页面锁定竖屏（避免横屏时操作区挤占历史列表；扫码页由 zxing 以 `sensorLandscape` 横向打开）；Android 16 在 `sw≥600dp` 大屏上可能忽略该锁定，平板上未做专门布局适配。
+- 手机端所有页面（含扫码页）锁定竖屏：扫码用 `PortraitCaptureActivity`（`screenOrientation="portrait"`）替代 zxing 默认的 `sensorLandscape` `CaptureActivity`；Android 16 在 `sw≥600dp` 大屏上可能忽略该锁定，平板上未做专门布局适配。
 
 ### 2.8 图片处理（`ImageProcessor` / `ImageMath`）
 
@@ -270,7 +270,15 @@ android/
 
 ## 8. 自测记录
 
-### 0.1.1（2026-12-17 17:42，当前交付版）语言列表去重
+### 0.1.2（2026-12-17 18:32，当前交付版）扫码竖屏去红线 + 语言去重收尾
+
+- **扫码**：新增 `PortraitCaptureActivity extends CaptureActivity`；`initializeContent()` 调 `getViewFinder().setLaserVisibility(false)` 关闭滚动红线；清单声明 `screenOrientation="portrait"` + `@style/zxing_CaptureTheme`；`PairActivity` 用 `ScanOptions.setCaptureActivity(PortraitCaptureActivity.class)`（仍只扫 QR，`setOrientationLocked(true)`）。取景框/遮罩/提示保留。
+- **构建**：`gradlew.bat assembleDebug testDebugUnitTest` → `BUILD SUCCESSFUL`；APK **7,225,039 字节**，SHA-256 `A5ECD84BB627F0994F715A03EAD036618CBB3BF85B81EABEF316743348CCCB88`；`versionCode=3`、`versionName=0.1.2`。
+- **测试**：8 个测试类、**38/38** 用例通过。
+- **静态核对**：合并清单 `PortraitCaptureActivity` 的 `screenOrientation=1`（portrait）、`theme` 存在、`exported=false`；dex 含 `PortraitCaptureActivity`、`setLaserVisibility`；`assets/` 仅 `zh.json`、`en.json`，各 **293 key**，与根 `locale/` 逐字节一致（en `9fc6aa82…`、zh `49d05a09…`）。
+- **未真机验证**：竖屏取景、去红线后的实际画面、相机方向与扫码识别需你在手机上确认；本机无手机/摄像头。扫码解码逻辑未改。
+
+### 0.1.1（2026-12-17 17:42）语言列表去重
 
 - **现象**：语言选择器里出现好几个「简体中文」。
 - **根因**：`languageName()` 对没有 `_language_name` 的任一 `*.json` 回退到 zh 的「简体中文」，选择器又列出 assets 中所有 `*.json`；旧构建里只要混入额外 JSON（残留/测试词典等）就会产生多个同名条目。
@@ -309,7 +317,7 @@ android/
 ### 未验证（没有真机/模拟器）
 
 - 全部 UI 的真实渲染、点击、滚动、键盘/insets 表现与无障碍朗读。
-- 扫码：相机权限流程、zxing `CaptureActivity` 在本机 Android 版本上的启动/取景/返回（库使用旧 Camera API；`CaptureActivity` 为横向 `sensorLandscape`，由库清单合并决定）。
+- 扫码：相机权限流程、`PortraitCaptureActivity` 在本机 Android 版本上的启动/竖屏取景/返回/去红线效果（基于 zxing 旧 Camera API；本机无真机验证）。
 - 长轮询真实网络时序：`wait=20` 挂起、`after/cursor` 推进、超时断开、断网退避、401 跳转、历史重置重载；本机未接 Windows 服务端做联调。
 - 剪贴板：文字写入/读取、Android 13+ 剪贴板 URI/Intent 形态、图片 URI 在第三方应用中的实际粘贴；各厂商 ROM 对剪贴板/URI 授权的差异。
 - 图片：EXIF 旋转、透明像素判定、PNG 保透明、JPEG 质量/体积、超大源图 OOM 降级；均只在 JVM 层验证纯算法，没有在 Android Bitmap 上跑集成测试。
@@ -322,7 +330,7 @@ android/
 - **设备名**：设置里改名只影响本机显示（识别「来自这台手机」）、下次配对时上报的 `deviceName` 与服务器返回的 `sourceName`；协议 v1 没有重命名已配对设备的接口，旧 clip 的 `sourceName` 仍为旧名（会显示为「来自 {旧名}」）。
 - 「来自这台手机」通过 `source == "phone"` 且 `sourceName` 与当前设备名（忽略大小写）相等判断；改名后旧内容可能显示成「来自 {旧名}」。
 - 自动复制（`android.settings.auto_copy*`）未实现；剪贴板历史不落盘（仅在内存，重进应用重新拉最新 50 条；服务端仍保留完整历史，可用 `after` 继续拉取）。
-- 扫码界面（取景框、取消/闪光灯等）由 zxing-android-embedded 提供，其自带按钮/提示来自库的本地化资源而非共享 `locale/*.json`；我们可控的扫描提示文案（prompt）来自 `android.pair.scan_hint`。zxing 的 `CaptureActivity` 继承 `android.app.Activity`，清单合并为 `sensorLandscape` 全屏扫码页。
+- 扫码界面（取景框/遮罩、取消/闪光灯等）基于 zxing-android-embedded；自定义 `PortraitCaptureActivity` 继承 `CaptureActivity`，固定 portrait 并关闭激光线；库自带按钮/提示仍来自库的本地化资源，我们可控的扫描提示文案来自 `android.pair.scan_hint`。
 - 图片缩略图在 `notifyDataSetChanged` 时可能短暂重绑（内存缓存命中后立即恢复）；没有使用图片加载库。
 - 单条超长文本卡片只显示前 12 行（复制完整）；不渲染 HTML/Markdown，按纯文本显示。
 - 分享只处理 `ACTION_SEND` 第一条内容；`ACTION_SEND_MULTIPLE` 不声明。

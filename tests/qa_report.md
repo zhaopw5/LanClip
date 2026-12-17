@@ -8,7 +8,7 @@
   - Android：APK `android\build\outputs\LanClip-android.apk`（**12:40:28 构建**，8,436,791 B，SHA-256 `0C9AB9C8F676A1114D0608C911F9463D7E8ADF914A4FC452DCC3807BE203C27A`，与 `app\build\outputs\apk\debug\app-debug.apk` 一致）；源码为 12:53 的快照（lead / android-dev 在审计期间持续修复）；无真机 / 模拟器。
 - 方式：黑盒 HTTP + 真实 Windows 剪贴板（WinForms `Clipboard` 与原生 Win32 两种写入器）+ 独立 scratch 实例的持久化/损坏/上限/轮转测试 + 对新 dist 构建的定点复测 + Android 源码/APK 静态审计 + JVM 单测结果核对 + README/PROTOCOL 对照。
 
-> **后续更新（2026-12-17 17:42，0.1.1）**：Android 语言选择器去重修复已合入（只列有 `_language_name` 的词典、同名去重、未知 code 不再显示简体中文）；新 APK `versionCode=2 / versionName=0.1.1`，7,216,752 B，SHA-256 `5DCC3F7788A7D460F3F8EC25F57EFEE5FF122A3B05E3884A6071EE4A60A3EBF7`，**38/38** JVM 单测通过，`assets/` 仅 `zh.json`/`en.json`（各 279 key，与根 `locale/` 逐字节一致）。Windows 0.1.1 另修托盘/单实例问题。本报告下文 Android 0.1.0 的 37 用例 / 275 key / `F089…` 哈希均为**历史记录**，当前交付以根 README、`CHANGELOG.md` 与 `android/README.md` 的 0.1.1 小节为准。
+> **后续更新（2026-12-17 18:32，0.1.2）**：Windows 0.1.2 把 61 个网络接口的枚举移出 UI 线程（修「特别卡/点不动」），启动时提供「以管理员身份重启」（UAC）以显示托盘图标，点 X 改为弹出「最小化到托盘/最小化到任务栏/退出/以管理员身份重启」选择框；Android 0.1.2 扫码页改为自定义竖屏 `PortraitCaptureActivity` 并关闭红色激光线。最新 APK `versionCode=3 / versionName=0.1.2`，7,225,039 B，SHA-256 `A5ECD84BB627F0994F715A03EAD036618CBB3BF85B81EABEF316743348CCCB88`，**38/38** JVM 单测通过，`assets/` 仅 `zh.json`/`en.json`（各 293 key，与根 `locale/` 逐字节一致）。本报告下文 Android 0.1.0 的 37 用例 / 275 key / `F089…` 哈希，以及 0.1.1 的 279 key / `5DCC…`，均为**历史记录**；当前交付以根 README、`CHANGELOG.md` 与 `android/README.md` 的 0.1.2 小节为准。
 
 > **最终状态补记（2026-12-17 12:58，最终事实）**
 >

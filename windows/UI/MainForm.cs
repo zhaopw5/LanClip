@@ -55,6 +55,11 @@ public sealed class MainForm : Form
     private string _devicesSignature = "";
     private string _addressesSignature = "";
     private readonly List<NetworkAddressEntry> _addressList = new();
+    private bool _addressRefreshInFlight;
+    private long _addressRefreshStartedAt;
+    private string _addressTooltipText = "\u0000";
+    private long _lastTickAt;
+    private bool _closePromptOpen;
     private int _onlineCount;
     private int _tickCount;
     private long _overrideUntil;
@@ -854,9 +859,9 @@ public sealed class MainForm : Form
     {
         if (IsDisposed) return;
         if (_statusLabel.Text != text) _statusLabel.Text = text;
-        _statusLabel.ForeColor = textColor;
-        _statusDot.DotColor = dotColor;
-        _statusLabel.AccessibleName = text;
+        if (_statusLabel.ForeColor != textColor) _statusLabel.ForeColor = textColor;
+        if (_statusDot.DotColor != dotColor) _statusDot.DotColor = dotColor;
+        if (_statusLabel.AccessibleName != text) _statusLabel.AccessibleName = text;
     }
 
     // --------------------------------------------------------------------- server lifecycle
@@ -947,6 +952,27 @@ public sealed class MainForm : Form
             if (TraySupport.IsTaskbarElevatedAboveCurrent())
             {
                 ShowStatus("windows.status.tray_elevated", Array.Empty<object?>(), false, 12000);
+                if (!_options.Minimized)
+                {
+                    // Explain the missing tray icon up front and offer the one action that makes it
+                    // appear (an elevated restart via UAC). Declining keeps the app fully usable.
+                    Logs.App.Info("tray icon cannot be shown because the taskbar is elevated; offering an elevated restart");
+                    var choice = ChoiceDialog.Show(
+                        this,
+                        L10n.T("windows.tray_prompt.title"),
+                        L10n.T("windows.tray_prompt.body"),
+                        new[] { L10n.T("windows.tray_prompt.restart"), L10n.T("windows.tray_prompt.later") },
+                        defaultIndex: 0,
+                        cancelIndex: 1);
+                    if (choice == 0)
+                    {
+                        Logs.App.Info("user chose elevated restart from the tray prompt");
+                        Program.RestartElevatedRequested = true;
+                        ExitApplication();
+                        return;
+                    }
+                    Logs.App.Info("user deferred the elevated restart; continuing without a tray icon");
+                }
             }
         };
         _trayInitTimer.Start();
@@ -1023,6 +1049,12 @@ public sealed class MainForm : Form
     private void OnTimerTick(object? sender, EventArgs e)
     {
         if (IsDisposed) return;
+        var now = Environment.TickCount64;
+        if (_lastTickAt > 0 && now - _lastTickAt > 1500)
+        {
+            Logs.App.Warn($"UI timer stalled for {now - _lastTickAt}ms");
+        }
+        _lastTickAt = now;
         _tickCount++;
         if (_overrideKey is not null && Environment.TickCount64 >= _overrideUntil)
         {
@@ -1039,8 +1071,9 @@ public sealed class MainForm : Form
         if (IsDisposed || !_uiReady) return;
         if (_addressesDirty || _tickCount % 4 == 0)
         {
-            _addressesDirty = false;
-            RefreshAddresses();
+            // Enumerating network interfaces can take hundreds of milliseconds (61 adapters on
+            // this machine, plus Wi-Fi Direct/hotspot churn). Never do it on the UI thread.
+            RequestAddressRefresh();
         }
 
         var views = _devices.GetViews(TimeSpan.FromSeconds(35));
@@ -1066,7 +1099,8 @@ public sealed class MainForm : Form
                 _shownCode = snapshot.Code;
                 _qrKey = "";
             }
-            _codeValue.Text = FormatPairingCode(_shownCode);
+            var formattedCode = FormatPairingCode(_shownCode);
+            if (_codeValue.Text != formattedCode) _codeValue.Text = formattedCode;
         }
         else
         {
@@ -1087,9 +1121,50 @@ public sealed class MainForm : Form
         return code.Length == 6 ? code[..3] + " " + code[3..] : code;
     }
 
-    private void RefreshAddresses()
+    /// <summary>Starts a background network-interface enumeration; results are applied on the UI thread.</summary>
+    private void RequestAddressRefresh()
     {
-        var list = NetworkAddresses.GetCandidates();
+        if (IsDisposed || _addressRefreshInFlight) return;
+        var now = Environment.TickCount64;
+        // Throttle bursts of NetworkAddressChanged events; the first refresh always runs.
+        if (_addressList.Count > 0 && now - _addressRefreshStartedAt < 1000) return;
+        _addressesDirty = false;
+        _addressRefreshInFlight = true;
+        _addressRefreshStartedAt = now;
+        Task.Run(() =>
+        {
+            List<NetworkAddressEntry> list;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                list = NetworkAddresses.GetCandidates();
+            }
+            catch (Exception ex)
+            {
+                Logs.App.Warn($"network address refresh failed: {ex.GetType().Name}: {ex.Message}");
+                list = new List<NetworkAddressEntry>();
+            }
+            sw.Stop();
+            if (sw.ElapsedMilliseconds > 150)
+            {
+                Logs.App.Info($"network address enumeration took {sw.ElapsedMilliseconds}ms off the UI thread");
+            }
+            try
+            {
+                BeginInvoke(new Action(() => ApplyAddresses(list)));
+            }
+            catch
+            {
+                _addressRefreshInFlight = false;
+                // The app may be shutting down.
+            }
+        });
+    }
+
+    private void ApplyAddresses(List<NetworkAddressEntry> list)
+    {
+        _addressRefreshInFlight = false;
+        if (IsDisposed) return;
         _addressList.Clear();
         _addressList.AddRange(list);
         var current = _selectedHost;
@@ -1137,7 +1212,10 @@ public sealed class MainForm : Form
     private void UpdateAddressTooltip(List<NetworkAddressEntry> list)
     {
         var entry = list.FirstOrDefault(a => a.Address == _selectedHost);
-        _toolTip.SetToolTip(_addressCombo, entry is null ? "" : $"{entry.AdapterName} — {entry.AdapterDescription}");
+        var text = entry is null ? "" : $"{entry.AdapterName} — {entry.AdapterDescription}";
+        if (text == _addressTooltipText) return;
+        _addressTooltipText = text;
+        _toolTip.SetToolTip(_addressCombo, text);
     }
 
     private void AddressCombo_SelectedIndexChanged(object? sender, EventArgs e)
@@ -1150,7 +1228,7 @@ public sealed class MainForm : Form
         _settingsStore.Current.SelectedHost = host;
         _settingsStore.SaveCurrent();
         _qrKey = "";
-        UpdateAddressTooltip(NetworkAddresses.GetCandidates());
+        UpdateAddressTooltip(_addressList);
         RefreshConnectionUi();
     }
 
@@ -1609,26 +1687,139 @@ public sealed class MainForm : Form
         Close();
     }
 
+    private enum CloseDecision
+    {
+        Cancel,
+        MinimizeToTray,
+        MinimizeToTaskbar,
+        Exit,
+        RestartElevated,
+    }
+
+    private CloseDecision PromptCloseDecision()
+    {
+        // Closing from the taskbar while minimized should still show a visible prompt.
+        if (!Visible || WindowState == FormWindowState.Minimized)
+        {
+            ShowInTaskbar = true;
+            WindowState = FormWindowState.Normal;
+            Show();
+            Activate();
+        }
+
+        var trayUsable = _tray is not null && !TraySupport.IsTaskbarElevatedAboveCurrent();
+        if (trayUsable)
+        {
+            var index = ChoiceDialog.Show(
+                this,
+                L10n.T("windows.close.title"),
+                L10n.T("windows.close.body_tray"),
+                new[]
+                {
+                    L10n.T("windows.close.minimize_tray"),
+                    L10n.T("windows.close.exit"),
+                    L10n.T("windows.close.cancel"),
+                },
+                defaultIndex: 0,
+                cancelIndex: 2);
+            return index switch
+            {
+                0 => CloseDecision.MinimizeToTray,
+                1 => CloseDecision.Exit,
+                _ => CloseDecision.Cancel,
+            };
+        }
+
+        var choice = ChoiceDialog.Show(
+            this,
+            L10n.T("windows.close.title"),
+            L10n.T("windows.close.body_no_tray"),
+            new[]
+            {
+                L10n.T("windows.close.restart_admin"),
+                L10n.T("windows.close.minimize_taskbar"),
+                L10n.T("windows.close.exit"),
+                L10n.T("windows.close.cancel"),
+            },
+            defaultIndex: 0,
+            cancelIndex: 3);
+        return choice switch
+        {
+            0 => CloseDecision.RestartElevated,
+            1 => CloseDecision.MinimizeToTaskbar,
+            2 => CloseDecision.Exit,
+            _ => CloseDecision.Cancel,
+        };
+    }
+
+    private void MinimizeToTaskbar()
+    {
+        ShowInTaskbar = true;
+        WindowState = FormWindowState.Minimized;
+        Logs.App.Info("user chose minimize to taskbar while the tray icon is unavailable");
+        ShowStatus("windows.status.tray_minimized", Array.Empty<object?>(), false, 15000);
+    }
+
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
+        Logs.App.Info($"form closing requested: reason={e.CloseReason}, exiting={_exiting}");
         if (e.CloseReason == CloseReason.UserClosing && !_exiting)
         {
-            var trayUsable = _tray is not null && !TraySupport.IsTaskbarElevatedAboveCurrent();
-            if (!trayUsable)
+            // Cancel the close first and ask afterwards on the normal message loop. Showing a
+            // modal choice dialog from inside FormClosing can make WinForms finish the close before
+            // the user answers, which looked like "X silently closes the app".
+            e.Cancel = true;
+            if (_closePromptOpen) return;
+            _closePromptOpen = true;
+            try
             {
-                // No usable tray icon means hiding the window would strand the user; exit cleanly instead.
-                Logs.App.Warn("tray icon is unavailable (elevated taskbar or tray setup failed); closing the window exits LanClip");
-                _exiting = true;
+                BeginInvoke(new Action(HandleClosePrompt));
             }
-            else
+            catch
             {
-                e.Cancel = true;
-                HideToTray(showBalloon: true);
-                return;
+                _closePromptOpen = false;
             }
+            return;
         }
         _timer.Stop();
         base.OnFormClosing(e);
+    }
+
+    private void HandleClosePrompt()
+    {
+        try
+        {
+            if (IsDisposed || _exiting) return;
+            var decision = PromptCloseDecision();
+            switch (decision)
+            {
+                case CloseDecision.Exit:
+                    Logs.App.Info("close prompt: user chose exit");
+                    _exiting = true;
+                    Close();
+                    break;
+                case CloseDecision.RestartElevated:
+                    Logs.App.Info("close prompt: user chose elevated restart");
+                    _exiting = true;
+                    Program.RestartElevatedRequested = true;
+                    Close();
+                    break;
+                case CloseDecision.MinimizeToTray:
+                    Logs.App.Info("close prompt: user chose minimize to tray");
+                    HideToTray(showBalloon: true);
+                    break;
+                case CloseDecision.MinimizeToTaskbar:
+                    MinimizeToTaskbar();
+                    break;
+                default:
+                    Logs.App.Info("close prompt: cancelled");
+                    break;
+            }
+        }
+        finally
+        {
+            _closePromptOpen = false;
+        }
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)

@@ -1,5 +1,25 @@
 # LanClip 更新记录
 
+## 0.1.2（扫码竖屏去红线 / 托盘与关闭提示 / UI 卡顿 / 语言去重收尾）
+
+### Android：扫码界面
+
+- 新增 `PortraitCaptureActivity extends CaptureActivity`：`initializeContent()` 里对 `getViewFinder().setLaserVisibility(false)`，去掉 viewfinder 中间的红色激光横线（默认 `#ffcc0000`）。
+- 清单把该 Activity 固定为 `screenOrientation="portrait"`；`PairActivity` 通过 `ScanOptions.setCaptureActivity(PortraitCaptureActivity.class)` 使用它（仍 `setOrientationLocked(true)`、只扫 QR、保留提示/取景框/遮罩）。
+- 版本 Android 0.1.2 / versionCode 3；38/38 JVM 单测通过；APK 7,225,039 B，SHA-256 `A5ECD84BB627F0994F715A03EAD036618CBB3BF85B81EABEF316743348CCCB88`；assets 仅 `zh.json`/`en.json`（各 293 key，与根 `locale/` 逐字节一致）；合并清单确认 portrait；**未真机验证取景/扫码**。
+
+### Windows：托盘、关闭与卡顿
+
+- **卡顿根因**：`RefreshConnectionUi()` 每 2 秒在 UI 线程同步 `NetworkInterface.GetAllNetworkInterfaces()`；本机 61 个网络接口，单次 200–400ms，Wi-Fi Direct/热点切换触发 `NetworkAddressChanged` 时还可能连发 → UI 线程周期性假死（点不动、X 点不动）。
+  - 修复：网络枚举移到 `Task.Run`，完成后 `BeginInvoke` 回 UI；≥1 秒节流；地址下拉选择不再同步枚举；状态/二维码/提示条避免重复赋值；网络 tooltip 缓存；新增 `UI timer stalled for Nms`、`network address enumeration took Nms off the UI thread`、`form closing requested`、`close prompt` 日志。
+  - 实测（独立实例）：8 秒 74 次 `WM_NULL` 探测 **max 1ms / 0 次 >200ms / 0 次 timeout**；真实 `SC_CLOSE` 测试关闭提示：取消 → 窗口恢复；退出 → 干净退出；最小化到任务栏 → 进程保持、服务继续。
+- **托盘图标仍然没有的根本原因**：这台机器的任务栏 Explorer 是管理员/高完整性，LanClip 以普通权限启动，Windows 直接拒绝普通权限程序的托盘图标（`NotifyIconSettings` 无 LanClip 条目）。普通权限下无法绕过；需要管理员权限。
+  - 启动时若检测到权限不匹配，弹「让托盘图标显示出来」：**以管理员身份重启**（UAC → 是；与任务栏同级后托盘图标可用，通常在 `^` 隐藏区）/ **暂不（继续使用）**。
+  - 点 X 不再静默：托盘可用时「最小化到托盘 / 退出程序 / 取消」；不可用时「以管理员身份重启 / 最小化到任务栏 / 退出程序 / 取消」。取消/Esc 返回窗口；大按钮纵向排列、支持 Enter/Esc。
+  - 若 UAC 被取消/失败：弹提示「没有获得管理员权限，LanClip 已退出」，不会无声消失。
+- 保留 0.1.1 的延迟注册托盘（窗口显示后 350ms）、`TaskbarCreated` 重建、单实例事件唤起、停服最多等 1 秒并强制退出。
+- 版本 Windows 0.1.2（`0.1.2.0`）；`dist\LanClip-win-x64\data` 保留（12 条历史、1 台已配对设备、settings/seq）；**提权后的真实托盘显示与 UAC 交互仍需你在桌面点一次确认**（自动化无法点 UAC）。
+
 ## 0.1.1（Windows 托盘/单实例 + Android 语言列表去重）
 
 针对反馈「双击 exe 提示 LanClip 已经在运行，但系统托盘找不到图标」：

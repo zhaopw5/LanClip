@@ -197,6 +197,7 @@ public class PairActivity extends BaseActivity {
             options.setBeepEnabled(false);
             options.setOrientationLocked(true);
             options.setBarcodeImageEnabled(false);
+            options.setCaptureActivity(PortraitCaptureActivity.class);
             scanLauncher.launch(options);
         } catch (RuntimeException e) {
             LogStore.appError("could not launch QR scanner", e);

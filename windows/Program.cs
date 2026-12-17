@@ -131,6 +131,14 @@ internal static class Program
             if (!TryRelaunchElevated(args))
             {
                 Logs.App.Warn("elevated restart was cancelled or unavailable; LanClip has exited and can be started manually");
+                try
+                {
+                    AppDialog.ShowInfo(null, L10n.T("windows.tray_prompt.title"), L10n.T("windows.error.elevate_cancelled"));
+                }
+                catch
+                {
+                    // Best effort; the log already has the details.
+                }
             }
         }
 
