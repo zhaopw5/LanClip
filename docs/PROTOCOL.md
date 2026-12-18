@@ -1,6 +1,6 @@
 # LanClip 局域网剪贴板协议 v1
 
-本文档是 Windows 桌面端和 Android 客户端之间的**唯一协议约定**。Windows 桌面端版本 `0.1.3`、Android 客户端版本 `0.1.3`，协议号均为 `1`。双方只强制校验 `protocol`，`version` 仅用于展示/排障；示例中的 `version` 以 Windows 端为准。
+本文档是 Windows 桌面端和 Android 客户端之间的**唯一协议约定**。Windows 桌面端版本 `0.1.4`、Android 客户端版本 `0.1.4`，协议号均为 `1`。双方只强制校验 `protocol`，`version` 仅用于展示/排障；示例中的 `version` 以 Windows 端为准。
 
 - 传输：局域网内明文 HTTP/1.1，默认端口 `8765`。
 - 编码：请求与响应除图片下载外均为 `application/json; charset=utf-8`。

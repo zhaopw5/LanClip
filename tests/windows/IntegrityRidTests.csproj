@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\windows\Core\IntegrityRid.cs" Link="IntegrityRid.cs" />
+    <Compile Include="..\..\windows\Core\AppPaths.cs" Link="AppPaths.cs" />
   </ItemGroup>
 </Project>

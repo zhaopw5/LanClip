@@ -1,6 +1,8 @@
 # Windows 托盘问题：最终结果与交付（0.1.3，2026-12-17 22:00）
 
 > 阶段 4 验收/交付记录。阶段 1 的 A/B 原始结果见 [`windows-tray-ab-results.md`](windows-tray-ab-results.md)；旧解释的勘误见 [`HANDOFF.md`](../HANDOFF.md) 开头。**托盘根因已确认并通过普通权限安装解决，不再需要管理员/UAC，也没有修改 myApps 的 ACL。**
+>
+> **Phase 05（2026-12-18，0.1.4 源码/隔离构建，未部署）**：远程复审的回滚安全、OutputDir 归属、自定义 DataDir 一致、原生托盘注册确认/恢复与测试修复见 [`windows-tray-phase05.md`](windows-tray-phase05.md)。本页 §2 的已安装 0.1.3 状态仍是生产现状；0.1.4 未安装。
 
 ## 1. 根因（已由 A/B 验证）
 

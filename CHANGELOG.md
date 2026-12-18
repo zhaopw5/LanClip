@@ -1,5 +1,25 @@
 # LanClip 更新记录
 
+## 0.1.4（Phase 05：复审发现的回滚安全、路径一致、托盘真实确认与测试修复）
+
+> **待发布/未部署**：本轮只构建隔离验证产物与 Android APK；正式安装版/真实数据仍为 0.1.3，未读写、未替换。详见 `docs/windows-tray-phase05.md`。
+
+### 修复
+
+- **P1-01 build 回滚**：`build-windows.ps1` 在数据移回旧备份失败时不再递归删除仍含 `data` 的新树；改为改名为 `*.rollback-preserved-*`（改名失败则原地保留）、恢复旧程序，并输出 `USER DATA LOCATION` / `RECOVERY`。故障注入 B5 验证 `history.json` 与 `media` 哨兵未删。
+- **P1-02 OutputDir 归属**：非空 `-OutputDir` 只有确认属 LanClip 构建（`LanClip.exe`+`LanClip.dll`+`deps/runtimeconfig`+README/CHANGELOG/allow-firewall 之一）才替换；无关目录/假 exe 目录在构建前拒绝，哨兵文件不动（B1/B2）。
+- **P2-01 自定义 DataDir 一致**：`lanclip-installed.flag` format=2 写 `data-dir=<绝对路径>`；`AppPaths.ResolveInstalledDataDir` 读取（旧/无效/相对路径回退 `%LOCALAPPDATA%\LanClip\data`）；双击、快捷方式、自启、`-Rollback` 报告都一致；显式 `--data-dir` 最高优先。
+- **P2-02 托盘真实注册确认**：新增原生 `TrayIconHost`（不再用 WinForms `NotifyIcon`）；`Shell_NotifyIconW(NIM_ADD)` + `Shell_NotifyIconGetRect`（S_OK + rect）确认注册。仅 `Confirmed` 才允许隐藏到托盘/关闭框托盘选项/`--minimized` 隐藏；失败或未确认时关闭框无托盘选项、`--minimized` 保留任务栏按钮、`HideToTray` 拒绝隐藏；TaskbarCreated 重建失败/未确认且窗口隐藏时自动恢复主窗口并提示。原生气球、左键恢复、右键菜单（打开/同步/日志/退出）实现。
+- **P3-01 测试断言**：修复 `test-install-migration.ps1` 断言整体括号，检查全部复合 `Assert`；新增 T0 负向控制（故意哈希篡改被检出、故意 false 断言计入失败）；新增 T9 安装器数据保留注入、B5 build 注入。
+- **附加审计**：安装器回滚不再递归删除用户数据/安装树，改为隔离保留（`data.failed-*`、`LanClip.failed-install-*`、staging 保留并报告）；新增自定义目录父子重叠拒绝（SourceDir/InstallDir/DataDir/LegacyDataDir/BackupRoot；允许便携 `SourceDir\data`），T7a–e 覆盖；用户级记忆 §8 回读确认。
+
+### 验证（隔离目录/模拟数据/空闲端口）
+
+- RID + marker 单测 **27/27**；build 安全 **23/23**（B0–B5）；安装/迁移/路径/回滚 **50/50**（T0–T9，另有 1 条预期 FAIL 负向控制）；原生托盘注册/恢复 **40/40**（T1–T6，含 TaskbarCreated 失败/未确认/成功、初始失败、`--minimized` 两种、左键恢复与右键菜单退出）。
+- Windows 0.1.4（0.1.4.0）隔离产物：`%LOCALAPPDATA%\LanClipTrayAB\phase05\artifact\LanClip.exe`，SHA-256 `A0EE0F741464B3D066A77EEE78BC817B8E191B6589B0604D28F1061AE2408D6E`（未安装）。
+- Android 0.1.4 / versionCode 5：38/38 JVM；APK **7,217,628 B**，SHA-256 `2FA693C8B03E2E065AE0487C190D1FFB2471532B571530C9A51F975581F4FCAC`，assets 286 key；位于 `android\build\outputs\LanClip-android.apk`，未复制到 `dist`。
+- **待验证**：真实鼠标点击托盘/右键菜单（UIA 确认图标；回调与菜单通过 PostMessage+UIA 验证）、真实 Explorer 重启（只模拟 TaskbarCreated）、Android 真机、0.1.4 部署/安装版。
+
 ## 0.1.3（Windows 托盘根因修复：Low 标签继承，不是管理员问题）
 
 ### 根因（推翻 0.1.2 的错误解释）

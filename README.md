@@ -11,6 +11,20 @@ LanClip 是一个 Windows 桌面端 + Android 客户端的个人局域网协同�
 
 > 交接文档（2026-12-17）：[`HANDOFF.md`](HANDOFF.md) — 记录尚未解决的 Windows 托盘问题、已做的完整性实验、当前状态与下一步建议。
 
+## 0. 0.1.4 更新（Phase 05 复审修复，**源码/隔离验证已构建，尚未部署**）
+
+> ⚠️ **本轮没有安装、没有替换正式实例，也没有读写真实用户数据**。已安装生产版仍是 **0.1.3**（`C:\Users\zpw\AppData\Local\Programs\LanClip\LanClip.exe`、数据 `%LOCALAPPDATA%\LanClip\data`）。0.1.4 只构建了隔离验证产物（`%LOCALAPPDATA%\LanClipTrayAB\phase05\artifact\LanClip.exe`）与 Android APK（`android\build\outputs\LanClip-android.apk`），等复审后再部署。完整说明见 [`docs\windows-tray-phase05.md`](docs/windows-tray-phase05.md)。
+
+- **P1-01 build 回滚**：数据移回旧备份失败时**不再递归删除仍含 `data` 的新树**；保留新树并报告 `USER DATA LOCATION` 与恢复步骤（移回失败时改名为 `*.rollback-preserved-*` 并恢复旧程序；改名也失败则原地保留）。故障注入 B5 验证哨兵 `history.json`/`media` 未删。
+- **P1-02 OutputDir 归属**：非空 `-OutputDir` 只有确认是 LanClip 构建产物（`LanClip.exe`+`LanClip.dll`+`deps/runtimeconfig`+README/CHANGELOG/allow-firewall 之一）才允许替换；无关目录/假 exe 目录在构建前拒绝，哨兵 SHA-256 不变（B1/B2）。
+- **P2-01 自定义 DataDir**：`lanclip-installed.flag`（format=2）记录 `data-dir=<绝对路径>`；`AppPaths.ResolveInstalledDataDir` 读取它（旧 marker/无效/相对路径回退 `%LOCALAPPDATA%\LanClip\data`）；双击、快捷方式、Run 自启、安装器 `-Rollback` 报告均一致；显式 `--data-dir` 仍优先。单测 27/27（含 5 个 marker 检查）；隔离安装 T8 **不带 `--data-dir`** 启动确认日志落在自定义 DataDir。
+- **P2-02 托盘真实注册确认**：用原生 `TrayIconHost` 替换 WinForms `NotifyIcon`；`Shell_NotifyIconW(NIM_ADD)` 布尔值 + **`Shell_NotifyIconGetRect`（S_OK + rect）** 才记为 `Confirmed`；`Confirmed` 才允许隐藏/关闭框托盘选项/`--minimized` 隐藏。失败/未确认：关闭框无托盘选项、`--minimized` 留任务栏按钮；TaskbarCreated 重建失败且窗口隐藏时自动恢复主窗口并显示提示；`HideToTray` 未确认时拒绝隐藏。原生气球/左键/右键菜单路径已实现。
+- **P3-01 测试**：修复 `test-install-migration.ps1` 第 71 行缺少整体括号（并检查所有 `Assert` 复合条件）；新增 T0 反向控制（故意篡改哈希被检出、故意 `Assert $false` 能被计为失败）；新增 T9 安装器回滚数据保留注入、B5 build 回滚注入。
+- **附加审计**：安装器回滚改为隔离/保留用户数据（`data.failed-*`、`LanClip.failed-install-*`、staging 保留），不再递归删除含数据目录；自定义目录父子重叠校验（SourceDir/InstallDir/DataDir/LegacyDataDir/BackupRoot；唯一允许便携 `SourceDir\data`），T7a–e 覆盖；用户级记忆 §8 已回读确认（见 `docs\windows-tray-phase05.md` §6）。
+- **0.1.4 验证**（全部隔离）：RID+marker 单测 **27/27**；build 安全/故障注入 **23/23**（B0–B5）；安装/迁移/路径/回滚 **50/50**（T0–T9，另有 1 条预期 FAIL 负向控制）；原生托盘 **40/40**（T1–T6：确认、TaskbarCreated 失败/未确认/成功、初始失败、`--minimized` 两种、左键恢复与右键菜单退出）。Android 0.1.4 / versionCode 5：38/38，APK 7,217,628 B，SHA-256 `2FA693C8B03E2E065AE0487C190D1FFB2471532B571530C9A51F975581F4FCAC`，assets 各 286 key。
+- **仍待验证**：真实鼠标点击托盘图标/右键菜单（UIA 已确认图标；回调/菜单通过 `PostMessage` + UIA 验证）；**真实 Explorer 重启**（只模拟 `TaskbarCreated`，需用户同意；真实重启后的 NIM_ADD 分支未走通，失败/未确认已故障注入覆盖）；Android 真机；0.1.4 尚未部署/未实测安装版。
+- **版本**：Windows 0.1.4（`0.1.4.0`）；Android 0.1.4 / versionCode 5；协议 v1。历史 0.1.3 的安装/数据路径与 0.1.2 误判勘误见下文。
+
 ## 0. 0.1.3 更新（当前版本）：Windows 托盘根因已修复——安装到普通目录即可，不需要管理员
 
 > 旧说明把 Windows 完整性 RID 写错，曾错误归因于「管理员任务栏、必须提权」。正确基准：**4096 = Low，8192 = Medium，12288 = High**。`myApps` 目录带 Low 标签，`lanclip\dist\...\LanClip.exe` 继承 Low；Explorer、任务栏、`standUp` 与当前终端都是 Medium。根因与 A/B 证据见 [`docs/windows-tray-ab-results.md`](docs/windows-tray-ab-results.md)，最终交付/回滚见 [`docs/windows-tray-resolution.md`](docs/windows-tray-resolution.md)，HANDOFF 开头有勘误。
@@ -32,12 +46,12 @@ LanClip 是一个 Windows 桌面端 + Android 客户端的个人局域网协同�
 | 项目目录（唯一源码真相） | `C:\Users\zpw\Desktop\myApps\lanclip` |
 | Windows 日常运行（已安装） | [`%LOCALAPPDATA%\Programs\LanClip\LanClip.exe`](C:/Users/zpw/AppData/Local/Programs/LanClip/LanClip.exe)（0.1.3，Medium，普通权限；数据在 `%LOCALAPPDATA%\LanClip\data`） |
 | Windows 构建产物/便携/回滚 | [`dist\LanClip-win-x64\LanClip.exe`](dist/LanClip-win-x64/LanClip.exe)（自包含 .NET 运行时；在 myApps Low 树下运行仍是 Low、**没有托盘**，仅作构建产物与回滚；旧数据在此目录 `data`） |
-| Android 安装包 | [`dist\LanClip-android.apk`](dist/LanClip-android.apk)（debug 签名，0.1.3 / versionCode 4，约 7.2 MB） |
+| Android 安装包（最新 0.1.4，待发布） | [`android\build\outputs\LanClip-android.apk`](android/build/outputs/LanClip-android.apk)（0.1.4 / versionCode 5，约 7.2 MB）；`dist\LanClip-android.apk` 仍是 0.1.3，本轮未发布/未覆盖 |
 | Windows 当前数据与日志 | `C:\Users\zpw\AppData\Local\LanClip\data\logs\`（安装版默认；旧便携数据仍在 `dist\LanClip-win-x64\data\logs\`；设置页显示实际路径） |
 | 源码 | `windows/`（C# WinForms + 内嵌 Kestrel）、`android/`（Java 17 + Material 3）、`locale/`、`docs/`、`tests/`、`scripts/` |
 | 部署 / 重新构建 | [`deploy.ps1`](deploy.ps1)、[`scripts\build-windows.ps1`](scripts/build-windows.ps1)、[`android\scripts\build-android.ps1`](android/scripts/build-android.ps1) |
 
-Android APK SHA-256：`A2D4F5919D3EF65AB7F5CA0F0C295BB28752A79AF54319A5D78891C19F066FA0`（以 `Get-FileHash dist\LanClip-android.apk -Algorithm SHA256` 复核为准；0.1.3 / versionCode 4 版；APK 内 `zh.json`/`en.json` 与根 `locale/` 逐字节一致，各 285 key）。`F089994A…`（0.1.0）、`5DCC3F77…`（0.1.1）、`A5ECD84B…`（0.1.2）均为历史哈希，已被本次构建替换。
+Android APK SHA-256（0.1.4 新构建）：`2FA693C8B03E2E065AE0487C190D1FFB2471532B571530C9A51F975581F4FCAC`（`android\build\outputs\LanClip-android.apk`；0.1.4 / versionCode 5；assets 286 key 与根 `locale/` 对齐）。`A5ECD84B…`（0.1.2）、`A2D4F591…`（0.1.3，当前 `dist\` 旧包）为历史哈希；本轮未部署到 `dist`/生产。
 
 ## 2. 五分钟上手
 
@@ -338,4 +352,4 @@ lanclip/
 
 ---
 
-*LanClip 0.1.3（Windows）/ 0.1.3（Android） · 协议 v1 · 只走局域网，数据在你自己手里。*
+*LanClip 0.1.4 源码（Windows/Android；生产已安装仍 0.1.3，待复审后部署） · 协议 v1 · 只走局域网，数据在你自己手里。*

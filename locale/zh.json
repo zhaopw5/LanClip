@@ -129,7 +129,7 @@
   "windows.settings.quit": "退出 LanClip",
   "windows.close.title": "关闭 LanClip",
   "windows.close.body_tray": "要让 LanClip 继续在后台同步剪贴板吗？\n\n· 最小化到任务栏（默认）：保留任务栏按钮，手机可继续同步；\n· 最小化到托盘：窗口收起；托盘图标是否可见由 Windows 决定，再次双击 LanClip.exe 可恢复；\n· 退出程序：停止服务，手机将断开连接。",
-  "windows.close.body_no_tray": "当前程序完整性级别低于系统任务栏（或无法确认），Windows 可能拒绝托盘图标。\n\n· 最小化到任务栏：保留任务栏按钮，手机可继续同步；\n· 退出程序：停止服务，手机将断开连接。",
+  "windows.close.body_no_tray": "托盘图标注册失败或未获系统确认，关闭时不会提供“最小化到托盘”。\n\n· 最小化到任务栏：保留任务栏按钮，手机可继续同步；\n· 退出程序：停止服务，手机将断开连接。",
   "windows.close.minimize_tray": "最小化到托盘",
   "windows.close.minimize_taskbar": "最小化到任务栏",
   "windows.close.exit": "退出程序",
@@ -283,5 +283,6 @@
   "android.cd.back": "返回",
   "android.cd.language": "切换界面语言",
   "android.cd.refresh": "刷新历史",
-  "windows.status.tray_unavailable": "托盘图标可能不可用（程序完整性级别低于任务栏或无法确认）；关闭时可选择最小化到任务栏"
+  "windows.status.tray_unavailable": "托盘图标注册失败或未获系统确认；窗口会保留任务栏入口，关闭时可选择最小化到任务栏",
+  "windows.status.tray_recovered": "托盘图标注册失败，已恢复主窗口；可继续使用，或退出后重新启动"
 }

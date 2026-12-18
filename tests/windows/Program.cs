@@ -55,6 +55,32 @@ var missing = new TrayIntegrityReport(true, 8192, false, -1, 0, "TaskbarWindowMi
 Check("Taskbar missing: unknown taskbar PID preserved, not sufficient",
     !missing.IsKnown && missing.TaskbarPid == 0 && missing.Status == "TaskbarWindowMissing" && !missing.PermissionSufficient);
 
+// Installed-marker data-dir resolution (installer custom -DataDir must apply to double-click,
+// shortcuts and autostart; legacy/invalid markers fall back to %LOCALAPPDATA%\LanClip\data).
+// The test executable inherits the Low label from the project tree, so use its own isolated
+// directory (writable at the same integrity) instead of LocalAppData/Temp.
+var markerRoot = Path.Combine(AppContext.BaseDirectory, "marker-tests-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(markerRoot);
+try
+{
+    var fallback = Path.Combine(markerRoot, "fallback-data");
+    var custom = Path.Combine(markerRoot, "custom-data");
+    var marker2 = Path.Combine(markerRoot, "lanclip-installed.flag");
+    File.WriteAllText(marker2, $"format=2\ninstalled-at=20261218-000000\nsource=C:\\build\ndata-dir={custom}\n");
+    Check("Installed marker data-dir is used (custom DataDir)", AppPaths.ResolveInstalledDataDir(marker2, fallback) == custom);
+    File.WriteAllText(marker2, "installed-at=20261217-000000\nsource=C:\\old-build\n");
+    Check("Legacy installed marker (no data-dir) falls back", AppPaths.ResolveInstalledDataDir(marker2, fallback) == fallback);
+    File.WriteAllText(marker2, "format=2\ndata-dir=relative\\data\n");
+    Check("Relative data-dir is rejected and falls back", AppPaths.ResolveInstalledDataDir(marker2, fallback) == fallback);
+    File.WriteAllText(marker2, "format=2\ndata-dir=\n");
+    Check("Empty data-dir is rejected and falls back", AppPaths.ResolveInstalledDataDir(marker2, fallback) == fallback);
+    Check("Missing marker falls back", AppPaths.ResolveInstalledDataDir(Path.Combine(markerRoot, "missing.flag"), fallback) == fallback);
+}
+finally
+{
+    try { Directory.Delete(markerRoot, recursive: true); } catch { }
+}
+
 Console.WriteLine();
 if (failures.Count > 0)
 {

@@ -6,6 +6,8 @@
 
 > **阶段 4 最终状态（2026-12-17 22:00，0.1.3）**：托盘问题已通过**普通权限安装到 `%LOCALAPPDATA%\\Programs\\LanClip`** 解决（进程 Medium 8192、无 UAC、UIA 溢出区可见 `LanClip · 局域网剪贴板`）；数据已迁移到 `%LOCALAPPDATA%\\LanClip\\data`（20 历史/2 设备/4 媒体，迁移前备份与旧数据一致）；旧 `dist\\...\\data` 与 0.1.2 便携程序归档保留作回滚。已移除管理员/UAC 入口。完整结果、验证、待验证与回滚见 [`docs/windows-tray-resolution.md`](docs/windows-tray-resolution.md)。下方 §1–§8 为 21:20 的历史交接；凡与阶段 4 冲突处，以本勘误和阶段 4 文档为准。
 
+> **Phase 05（2026-12-18 18:50，0.1.4 源码/隔离构建）**：远程复审的 P1-01（build 回滚禁止删除仍含数据的目录）、P1-02（OutputDir 归属校验）、P2-01（自定义 DataDir 与安装版默认路径统一，marker format=2）、P2-02（原生 TrayIconHost + Shell_NotifyIconGetRect 真实注册确认与失败恢复）、P3-01（断言括号/负向测试）及安装器回滚/目录重叠/长期记忆三项检查均已修复/验证；全部用隔离测试目录，**未部署、未读写真实数据、未操作正式实例**。0.1.4 隔离产物与 Android APK 已构建；生产仍是 0.1.3。详见 [`docs/windows-tray-phase05.md`](docs/windows-tray-phase05.md)。
+
 > 用户已要求停止继续排查，先交接给下一位工程师分析。**Windows 托盘图标问题尚未解决**；0.1.2 目前是「解释 + 降级 + 提权重启入口」方案，根因仍未闭环。下面把已确认的事实、做过的实验、当前代码状态和下一步建议全部列清楚。
 
 ## 0. 一分钟摘要

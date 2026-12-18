@@ -129,7 +129,7 @@
   "windows.settings.quit": "Quit LanClip",
   "windows.close.title": "Close LanClip",
   "windows.close.body_tray": "Keep LanClip syncing in the background?\n\n· Minimize to taskbar (default): keeps a taskbar button and keeps syncing;\n· Minimize to tray: hides the window; whether the tray icon is visible depends on Windows — double-click LanClip.exe again to restore;\n· Quit: stop the service and disconnect the phone.",
-  "windows.close.body_no_tray": "This process's integrity level is below the taskbar's (or could not be confirmed), so Windows may reject the tray icon.\n\n· Minimize to taskbar: keeps a taskbar button and keeps syncing;\n· Quit: stop the service and disconnect the phone.",
+  "windows.close.body_no_tray": "Tray icon registration failed or could not be confirmed, so closing will not offer “Minimize to tray”.\n\n· Minimize to taskbar: keeps a taskbar button and keeps syncing;\n· Quit: stop the service and disconnect the phone.",
   "windows.close.minimize_tray": "Minimize to tray",
   "windows.close.minimize_taskbar": "Minimize to taskbar",
   "windows.close.exit": "Quit LanClip",
@@ -283,5 +283,6 @@
   "android.cd.back": "Back",
   "android.cd.language": "Switch language",
   "android.cd.refresh": "Refresh history",
-  "windows.status.tray_unavailable": "Tray icon may be unavailable (process integrity is below the taskbar or unknown); closing offers minimize to taskbar"
+  "windows.status.tray_unavailable": "Tray icon registration failed or could not be confirmed; the taskbar entry is kept and closing offers minimize to taskbar",
+  "windows.status.tray_recovered": "Tray icon registration failed; the main window was restored. You can keep using it, or quit and restart."
 }

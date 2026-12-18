@@ -57,14 +57,52 @@ public sealed class AppPaths
     public static bool IsInstalledLayout =>
         File.Exists(Path.Combine(AppContext.BaseDirectory, InstalledMarkerFileName));
 
-    /// <summary>Default data for an installed copy: %LOCALAPPDATA%\LanClip\data (unlabeled / Medium).</summary>
+    /// <summary>
+    /// Default data for an installed copy. New installer markers contain "data-dir=<absolute path>"
+    /// so the installer's DataDir (default or custom) is also what double-click, shortcuts and the
+    /// Run-key autostart use. Legacy markers without that line fall back to %LOCALAPPDATA%\LanClip\data.
+    /// </summary>
     public static string InstalledDataDir =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LanClip", "data");
+        ResolveInstalledDataDir(
+            Path.Combine(AppContext.BaseDirectory, InstalledMarkerFileName),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LanClip", "data"));
+
+    /// <summary>
+    /// Reads "data-dir=..." from an installed marker. Only a fully-qualified path is accepted;
+    /// missing/invalid/relative values fall back so a damaged marker cannot silently redirect data
+    /// to a relative path. Pure helper (testable without touching the real installed layout).
+    /// </summary>
+    public static string ResolveInstalledDataDir(string markerPath, string fallback)
+    {
+        try
+        {
+            if (File.Exists(markerPath))
+            {
+                foreach (var raw in File.ReadLines(markerPath))
+                {
+                    var line = raw.Trim();
+                    if (!line.StartsWith("data-dir=", StringComparison.OrdinalIgnoreCase)) continue;
+                    var candidate = line.Substring("data-dir=".Length).Trim().Trim('"');
+                    if (candidate.Length > 0 && Path.IsPathFullyQualified(candidate))
+                    {
+                        return Path.GetFullPath(candidate).TrimEnd('\\');
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Damaged/unreadable marker: use the standard LocalAppData location.
+        }
+        return fallback;
+    }
 
     /// <summary>
     /// Explicit --data-dir always wins. Otherwise:
-    /// - an installed copy (lanclip-installed.flag beside LanClip.exe) uses %LOCALAPPDATA%\LanClip\data,
-    ///   so double-click, shortcuts and the Run-key autostart all resolve the same Medium-labeled data;
+    /// - an installed copy (lanclip-installed.flag beside LanClip.exe) uses the "data-dir=" recorded
+    ///   by scripts\install-windows.ps1 (default %LOCALAPPDATA%\LanClip\data), so double-click,
+    ///   shortcuts and the Run-key autostart all resolve the same Medium-labeled data, including a
+    ///   custom installer -DataDir;
     /// - a portable copy (e.g. dist\LanClip-win-x64 or a test directory) keeps data in "data" beside
     ///   LanClip.exe, preserving the portable layout (falls back to LocalAppData if not writable).
     /// </summary>

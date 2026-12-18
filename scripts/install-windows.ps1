@@ -22,7 +22,6 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 if (-not $SourceDir) { $SourceDir = Join-Path $root 'dist\LanClip-win-x64' }
 if (-not $InstallDir) { $InstallDir = Join-Path $env:LOCALAPPDATA 'Programs\LanClip' }
-if (-not $DataDir) { $DataDir = Join-Path $env:LOCALAPPDATA 'LanClip\data' }
 if (-not $LegacyDataDir) { $LegacyDataDir = Join-Path $root 'dist\LanClip-win-x64\data' }
 if (-not $BackupRoot) { $BackupRoot = Join-Path $env:LOCALAPPDATA 'LanClip\backups' }
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -73,6 +72,35 @@ function Remove-VerifiedTemp {
     Remove-Item -LiteralPath $resolved -Recurse -Force
 }
 
+function Read-InstalledDataDir {
+    # New markers contain "data-dir=<absolute path>" so a custom -DataDir is also used by
+    # double-click, shortcuts and the Run-key autostart (no --data-dir needed). A legacy marker
+    # without that line returns $null, and the caller falls back to %LOCALAPPDATA%\LanClip\data.
+    param([string]$InstallDirectory)
+    try {
+        $marker = Join-Path $InstallDirectory 'lanclip-installed.flag'
+        if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { return $null }
+        foreach ($raw in [IO.File]::ReadAllLines($marker)) {
+            $line = $raw.Trim()
+            if ($line.StartsWith('data-dir=', [StringComparison]::OrdinalIgnoreCase)) {
+                $candidate = $line.Substring('data-dir='.Length).Trim().Trim('"')
+                if ($candidate.Length -gt 0 -and [IO.Path]::IsPathFullyQualified($candidate)) {
+                    return [IO.Path]::GetFullPath($candidate).TrimEnd('\')
+                }
+            }
+        }
+    }
+    catch { }
+    return $null
+}
+
+function Test-IsSameOrInside {
+    param([string]$Child, [string]$ParentPath)
+    $c = [IO.Path]::GetFullPath($Child).TrimEnd('\')
+    $p = [IO.Path]::GetFullPath($ParentPath).TrimEnd('\')
+    return ($c.Equals($p, [StringComparison]::OrdinalIgnoreCase)) -or $c.StartsWith($p + '\', [StringComparison]::OrdinalIgnoreCase)
+}
+
 function Invoke-Rollback {
     $installParent = Split-Path -Parent $InstallDir
     $installLeaf = Split-Path -Leaf $InstallDir
@@ -107,19 +135,49 @@ if ($Rollback) {
     exit 0
 }
 
+if (-not $DataDir) {
+    $markerDataDir = Read-InstalledDataDir -InstallDirectory ([IO.Path]::GetFullPath($InstallDir).TrimEnd('\'))
+    if ($markerDataDir) { $DataDir = $markerDataDir }
+    else { $DataDir = Join-Path $env:LOCALAPPDATA 'LanClip\data' }
+}
+
 $sourceFull = (Resolve-Path -LiteralPath $SourceDir).Path.TrimEnd('\')
 $sourceExe = Join-Path $sourceFull 'LanClip.exe'
 if (-not (Test-Path -LiteralPath $sourceExe)) { throw "Source build not found: $sourceExe (run scripts\build-windows.ps1 or deploy.ps1 first)" }
 $installFull = [IO.Path]::GetFullPath($InstallDir).TrimEnd('\')
 $dataFull = [IO.Path]::GetFullPath($DataDir).TrimEnd('\')
 $legacyFull = [IO.Path]::GetFullPath($LegacyDataDir).TrimEnd('\')
+$backupFull = [IO.Path]::GetFullPath($BackupRoot).TrimEnd('\')
 $installParent = Split-Path -Parent $installFull
 $installLeaf = Split-Path -Leaf $installFull
 $dataParent = Split-Path -Parent $dataFull
 
-if ($installFull -eq $sourceFull) { throw "InstallDir must differ from SourceDir (to keep the portable build as rollback)." }
-if ($dataFull -eq $installFull -or $dataFull.StartsWith($installFull + '\')) { throw "DataDir must not be inside InstallDir; use a separate %LOCALAPPDATA% data path." }
-if ($MigrateData -and ($legacyFull -eq $dataFull)) { throw "LegacyDataDir and DataDir are the same; nothing to migrate." }
+# ----- Preflight: no parent/child overlap between managed directories -----
+# A custom directory arrangement must not let one step delete/replace another step's input.
+$overlapChecks = @(
+    @($sourceFull, $installFull, 'SourceDir', 'InstallDir'),
+    @($sourceFull, $dataFull, 'SourceDir', 'DataDir'),
+    @($installFull, $dataFull, 'InstallDir', 'DataDir'),
+    @($installFull, $legacyFull, 'InstallDir', 'LegacyDataDir'),
+    @($dataFull, $legacyFull, 'DataDir', 'LegacyDataDir'),
+    @($backupFull, $sourceFull, 'BackupRoot', 'SourceDir'),
+    @($backupFull, $installFull, 'BackupRoot', 'InstallDir'),
+    @($backupFull, $dataFull, 'BackupRoot', 'DataDir'),
+    @($backupFull, $legacyFull, 'BackupRoot', 'LegacyDataDir')
+)
+foreach ($pair in $overlapChecks) {
+    $a = $pair[0]; $b = $pair[1]; $an = $pair[2]; $bn = $pair[3]
+    if ((Test-IsSameOrInside $a $b) -or (Test-IsSameOrInside $b $a)) {
+        throw "$an and $bn must not overlap (equal, parent, or child): $a <-> $b. Nothing was changed."
+    }
+}
+# The portable layout intentionally has data inside the source build directory: SourceDir\data.
+# Only that exact relationship is allowed; other SourceDir/LegacyDataDir overlaps are rejected.
+$legacyUnderSource = Test-IsSameOrInside $legacyFull $sourceFull
+$sourceUnderLegacy = Test-IsSameOrInside $sourceFull $legacyFull
+if (($legacyUnderSource -or $sourceUnderLegacy) -and -not ($legacyFull.Equals((Join-Path $sourceFull 'data'), [StringComparison]::OrdinalIgnoreCase))) {
+    throw "SourceDir and LegacyDataDir may overlap only as SourceDir\data (portable build); got: $sourceFull <-> $legacyFull. Nothing was changed."
+}
 
 # ----- Preflight: existing install may only be replaced if it is a previous LanClip install -----
 $installExists = Test-Path -LiteralPath $installFull
@@ -131,7 +189,6 @@ if ($installExists) {
 }
 
 # ----- Preflight: data migration target/source -----
-$dataTargetHasFiles = $false
 if ($MigrateData) {
     if (-not (Test-Path -LiteralPath $legacyFull -PathType Container)) { throw "Legacy data directory not found: $legacyFull" }
     $legacyFiles = @(Get-ChildItem -LiteralPath $legacyFull -Recurse -File -Force)
@@ -142,13 +199,12 @@ if ($MigrateData) {
         if ($existingDataFiles.Count -gt 0) {
             throw "Target data already contains $($existingDataFiles.Count) file(s): $dataFull. Refusing to overwrite; move it aside or pass -DataDir <new path>."
         }
-        $dataTargetHasFiles = $false
     }
 }
 
 if (-not (Test-Path -LiteralPath $installParent)) { New-Item -ItemType Directory -Force -Path $installParent | Out-Null }
 if (-not (Test-Path -LiteralPath $dataParent)) { New-Item -ItemType Directory -Force -Path $dataParent | Out-Null }
-if (-not (Test-Path -LiteralPath $BackupRoot)) { New-Item -ItemType Directory -Force -Path $BackupRoot | Out-Null }
+if (-not (Test-Path -LiteralPath $backupFull)) { New-Item -ItemType Directory -Force -Path $backupFull | Out-Null }
 
 $appStage = Join-Path $installParent ('.' + $installLeaf + '.staging-' + $stamp + '-' + $guid)
 $dataStage = Join-Path $dataParent ('.' + (Split-Path -Leaf $dataFull) + '.staging-' + $stamp + '-' + $guid)
@@ -157,6 +213,7 @@ $dataBackup = $null
 $appMoved = $false
 $oldInstallMoved = $false
 $dataMoved = $false
+$preserveDataStage = $false
 
 try {
     # 1) Stage & verify the app (no data directory, no inherited marker).
@@ -165,14 +222,17 @@ try {
     $appManifest = @(Get-TreeManifest -Root $appStage)
     Compare-Manifests -A $sourceManifest -B $appManifest -Label 'App staging'
     $marker = Join-Path $appStage 'lanclip-installed.flag'
-    Set-Content -LiteralPath $marker -Value ("installed-at=$stamp`nsource={0}`n" -f $sourceFull) -Encoding UTF8
+    # format=2 records the resolved data directory so double-click, shortcuts and the Run-key
+    # autostart all resolve the same directory even when a custom -DataDir was installed.
+    $markerText = "format=2`ninstalled-at=$stamp`nsource=$sourceFull`ndata-dir=$dataFull`n"
+    [IO.File]::WriteAllText($marker, $markerText, (New-Object System.Text.UTF8Encoding($false)))
     $appFiles = @(Get-ChildItem -LiteralPath $appStage -Recurse -File -Force)
     Write-Host "Staged app: $appStage ($($appFiles.Count) files; exe SHA-256 $((Get-FileHash -LiteralPath (Join-Path $appStage 'LanClip.exe') -Algorithm SHA256).Hash))"
 
     # 2) Stage & verify data BEFORE touching the live install or data.
     if ($MigrateData) {
         $sourceDataManifest = @(Get-TreeManifest -Root $legacyFull)
-        $dataBackup = Join-Path $BackupRoot ('data-' + $stamp + '-' + $guid)
+        $dataBackup = Join-Path $backupFull ('data-' + $stamp + '-' + $guid)
         Copy-Tree -From $legacyFull -To $dataBackup
         $backupManifest = @(Get-TreeManifest -Root $dataBackup)
         Compare-Manifests -A $sourceDataManifest -B $backupManifest -Label 'Data backup'
@@ -201,9 +261,24 @@ try {
         if (-not (Test-Path -LiteralPath (Join-Path $installFull 'lanclip-installed.flag'))) { throw 'Installed marker missing' }
     }
     catch {
-        if ($appMoved -and (Test-Path -LiteralPath $installFull)) { try { Remove-Item -LiteralPath $installFull -Recurse -Force -ErrorAction SilentlyContinue } catch { } }
-        if ($oldInstallMoved -and $installBackup -and (Test-Path -LiteralPath $installBackup)) { try { Move-Item -LiteralPath $installBackup -Destination $installFull -ErrorAction SilentlyContinue } catch { } }
-        throw
+        $err = $_.Exception.Message
+        $notes = @()
+        $failedInstall = Join-Path $installParent ($installLeaf + '.failed-install-' + $stamp + '-' + $guid)
+        if ($appMoved -and (Test-Path -LiteralPath $installFull)) {
+            # Never recursively delete the new install tree; quarantine it and report its location.
+            try { Move-Item -LiteralPath $installFull -Destination $failedInstall -ErrorAction Stop; $notes += "New program copy preserved at: $failedInstall" }
+            catch { $notes += "New program copy remains at: $installFull (not deleted)" }
+        }
+        if ($oldInstallMoved -and $installBackup -and (Test-Path -LiteralPath $installBackup)) {
+            if (-not (Test-Path -LiteralPath $installFull)) {
+                try { Move-Item -LiteralPath $installBackup -Destination $installFull -ErrorAction Stop; $notes += "Old install restored at: $installFull" }
+                catch { $notes += "Old install backup remains at: $installBackup" }
+            }
+            else { $notes += "Old install backup remains at: $installBackup" }
+        }
+        $report = "App install failed: $err. " + ($notes -join ' ')
+        Write-Host $report
+        throw $report
     }
 
     # 4) Commit data. On failure, roll back the app swap so the old install + old data stay usable.
@@ -212,19 +287,58 @@ try {
             if (Test-Path -LiteralPath $dataFull) {
                 $remaining = @(Get-ChildItem -LiteralPath $dataFull -Recurse -File -Force -ErrorAction SilentlyContinue)
                 if ($remaining.Count -gt 0) { throw "Target data became non-empty during migration: $dataFull" }
+                # $remaining.Count is 0 here: this only removes an empty target directory (no files).
                 Remove-Item -LiteralPath $dataFull -Recurse -Force -ErrorAction Stop
             }
             Move-Item -LiteralPath $dataStage -Destination $dataFull -ErrorAction Stop
             $dataMoved = $true
+            if ($env:LANCLIP_TEST_FAIL_AFTER_DATA_MOVE -eq '1') { throw 'injected failure after data moved (test hook)' }
             $installedDataManifest = @(Get-TreeManifest -Root $dataFull)
             Compare-Manifests -A $sourceDataManifest -B $installedDataManifest -Label 'Installed data'
         }
         catch {
-            if ($dataMoved -and (Test-Path -LiteralPath $dataFull)) { try { Remove-Item -LiteralPath $dataFull -Recurse -Force -ErrorAction SilentlyContinue } catch { } }
-            if ($dataStage -and (Test-Path -LiteralPath $dataStage)) { try { Remove-Item -LiteralPath $dataStage -Recurse -Force -ErrorAction SilentlyContinue } catch { } }
-            if ($appMoved -and (Test-Path -LiteralPath $installFull)) { try { Remove-Item -LiteralPath $installFull -Recurse -Force -ErrorAction SilentlyContinue } catch { } }
-            if ($oldInstallMoved -and $installBackup -and (Test-Path -LiteralPath $installBackup)) { try { Move-Item -LiteralPath $installBackup -Destination $installFull -ErrorAction SilentlyContinue } catch { } }
-            throw
+            $err = $_.Exception.Message
+            $notes = @()
+            # User data is NEVER recursively deleted on rollback. Quarantine the migrated data and
+            # any staging copy, keep the source + verified backup untouched, and report exact paths.
+            if ($dataMoved -and (Test-Path -LiteralPath $dataFull)) {
+                $quarantineData = Join-Path $dataParent ((Split-Path -Leaf $dataFull) + '.failed-' + $stamp + '-' + $guid)
+                try {
+                    Move-Item -LiteralPath $dataFull -Destination $quarantineData -ErrorAction Stop
+                    $notes += "Migrated user data preserved (not deleted) at: $quarantineData"
+                }
+                catch {
+                    $notes += "Migrated user data remains (not deleted) at: $dataFull"
+                }
+            }
+            if ($dataStage -and (Test-Path -LiteralPath $dataStage)) {
+                $quarantineStage = Join-Path $dataParent ('.' + (Split-Path -Leaf $dataFull) + '.staging-failed-' + $stamp + '-' + $guid)
+                try {
+                    Move-Item -LiteralPath $dataStage -Destination $quarantineStage -ErrorAction Stop
+                    $notes += "Data staging copy preserved at: $quarantineStage"
+                    $dataStage = $null
+                }
+                catch {
+                    $preserveDataStage = $true
+                    $notes += "Data staging copy remains at: $dataStage (not deleted)"
+                }
+            }
+            # Roll back the program swap without recursively deleting the installed tree.
+            $failedInstall = Join-Path $installParent ($installLeaf + '.failed-install-' + $stamp + '-' + $guid)
+            if ($appMoved -and (Test-Path -LiteralPath $installFull)) {
+                try { Move-Item -LiteralPath $installFull -Destination $failedInstall -ErrorAction Stop; $notes += "New program copy preserved at: $failedInstall" }
+                catch { $notes += "New program copy remains at: $installFull (not deleted)" }
+            }
+            if ($oldInstallMoved -and $installBackup -and (Test-Path -LiteralPath $installBackup)) {
+                if (-not (Test-Path -LiteralPath $installFull)) {
+                    try { Move-Item -LiteralPath $installBackup -Destination $installFull -ErrorAction Stop; $notes += "Old install restored at: $installFull" }
+                    catch { $notes += "Old install backup remains at: $installBackup" }
+                }
+                else { $notes += "Old install backup remains at: $installBackup" }
+            }
+            $report = "Data migration failed: $err. " + ($notes -join ' ') + " Legacy data remains at: $legacyFull" + ($(if ($dataBackup) { "; verified backup: $dataBackup" } else { '' }))
+            Write-Host $report
+            throw $report
         }
     }
 
@@ -239,6 +353,7 @@ try {
     } else {
         Write-Host '  Data migration: skipped (-MigrateData not given). Existing target data was not changed.'
     }
+    Write-Host ("  Data path recorded for double-click/shortcuts/autostart: {0}" -f $marker)
     if ($installBackup) {
         Write-Host ("  Previous program backup (for -Rollback): {0}" -f $installBackup)
     }
@@ -254,11 +369,20 @@ try {
     Write-Host 'Rollback program files:  .\scripts\install-windows.ps1 -Rollback'
     Write-Host 'Rollback data:           the legacy data/build above is untouched; data backups are under the backup path.'
 }
+catch {
+    # Any unexpected failure outside the handlers above: preserve (do not delete) a data staging
+    # copy that may contain user data, and report where it is.
+    if ($dataStage -and (Test-Path -LiteralPath $dataStage)) {
+        $preserveDataStage = $true
+        Write-Warning "Install failed before data commit; data staging copy preserved at: $dataStage (not deleted)"
+    }
+    throw
+}
 finally {
     if ($appStage -and (Test-Path -LiteralPath $appStage)) {
         try { Remove-VerifiedTemp -Path $appStage -ExpectedParent $installParent -NamePrefix ('.' + $installLeaf + '.staging-') } catch { Write-Warning "staging cleanup: $($_.Exception.Message)" }
     }
-    if ($dataStage -and (Test-Path -LiteralPath $dataStage)) {
+    if (-not $preserveDataStage -and $dataStage -and (Test-Path -LiteralPath $dataStage)) {
         try { Remove-VerifiedTemp -Path $dataStage -ExpectedParent $dataParent -NamePrefix ('.' + (Split-Path -Leaf $dataFull) + '.staging-') } catch { Write-Warning "data staging cleanup: $($_.Exception.Message)" }
     }
 }

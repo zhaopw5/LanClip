@@ -26,6 +26,9 @@ public sealed class MainForm : Form
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint RegisterWindowMessage(string lpString);
 
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
     private static readonly int TaskbarCreatedMessage = unchecked((int)RegisterWindowMessage("TaskbarCreated"));
 
     private readonly LaunchOptions _options;
@@ -108,7 +111,7 @@ public sealed class MainForm : Form
     private LinkLabel _clearLink = null!;
     private FlowLayoutPanel _historyScroll = null!;
     private EmptyState _emptyState = null!;
-    private NotifyIcon? _tray;
+    private TrayIconHost? _trayHost;
     private ContextMenuStrip? _trayMenu;
     private RegisteredWaitHandle? _showWait;
     private System.Windows.Forms.Timer? _trayInitTimer;
@@ -521,47 +524,61 @@ public sealed class MainForm : Form
 
     private void BuildTray()
     {
-        _tray = new NotifyIcon
+        if (_trayHost is null)
         {
-            Icon = _trayIcon,
-            Visible = true,
-        };
-        _tray.MouseClick += (_, e) =>
-        {
-            if (e.Button == MouseButtons.Left) ShowFromTray();
-        };
-        _tray.DoubleClick += (_, _) => ShowFromTray();
+            _trayHost = new TrayIconHost(Handle, _trayIcon, L10n.T("windows.tray_tooltip"));
+        }
         BuildTrayMenu();
-        // WinForms NotifyIcon does not expose the Shell_NotifyIcon(NIM_ADD) result or the icon's
-        // runtime id, so we can only record that the object was created. Do not claim the system
-        // accepted it or that the user can see it until that is independently observed.
-        Logs.App.Info("tray icon object created after main window was shown; system registration unconfirmed; user visibility unverified");
+        var confirmed = _trayHost.Register();
+        Logs.App.Info($"tray icon registration attempt finished: objectCreated=True; systemRegistration={_trayHost.State}; nimAddReturned={_trayHost.LastAddReturned}; getRectHr=0x{_trayHost.LastHResult:X8}; userVisibility=unverified; detail={_trayHost.LastDetail}");
+        if (!confirmed)
+        {
+            Logs.App.Warn("tray icon is not confirmed by the shell; minimize-to-tray option will stay unavailable and the window will remain recoverable from the taskbar");
+        }
     }
 
     private void RecreateTrayIcon()
     {
         try
         {
-            if (_tray is not null)
+            if (_trayHost is null)
             {
-                _tray.Visible = false;
-                _tray.Dispose();
-                _tray = null;
+                BuildTray();
             }
-            _trayMenu?.Dispose();
-            _trayMenu = null;
-            BuildTray();
-            Logs.App.Info("tray icon object recreated after taskbar recreation; system registration unconfirmed; user visibility unverified");
+            else
+            {
+                _trayHost.Register();
+            }
+            var confirmed = _trayHost?.IsConfirmed == true;
+            Logs.App.Info($"tray icon re-registration after taskbar recreation: state={_trayHost?.State}; nimAddReturned={_trayHost?.LastAddReturned}; getRectHr=0x{_trayHost?.LastHResult ?? 0:X8}; detail={_trayHost?.LastDetail}");
+            if (!confirmed)
+            {
+                if (!Visible || !ShowInTaskbar)
+                {
+                    Logs.App.Warn("taskbar was recreated and tray registration failed while the window was hidden; restoring the main window and taskbar entry");
+                    ShowFromTray();
+                }
+                else
+                {
+                    Logs.App.Warn("taskbar was recreated and tray registration failed; keeping the existing taskbar entry; close dialog will not offer minimize-to-tray");
+                }
+                ShowStatus("windows.status.tray_recovered", Array.Empty<object?>(), true, 12000);
+            }
         }
         catch (Exception ex)
         {
             Logs.App.Error($"tray icon re-registration failed: {ex.GetType().Name}: {ex.Message}");
+            if (!Visible || !ShowInTaskbar)
+            {
+                Logs.App.Warn("tray re-registration exception while hidden; restoring main window and taskbar entry");
+                ShowFromTray();
+            }
+            ShowStatus("windows.status.tray_recovered", Array.Empty<object?>(), true, 12000);
         }
     }
 
     private void BuildTrayMenu()
     {
-        if (_tray is null) return;
         var menu = new ContextMenuStrip { Font = Theme.FontSmall };
         var open = new ToolStripMenuItem(L10n.T("windows.tray.open"));
         open.Click += (_, _) => ShowFromTray();
@@ -581,10 +598,40 @@ public sealed class MainForm : Form
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(quit);
         var old = _trayMenu;
-        _tray.ContextMenuStrip = menu;
         _trayMenu = menu;
         old?.Dispose();
-        _tray.Text = L10n.T("windows.tray_tooltip");
+        _trayHost?.SetTooltip(L10n.T("windows.tray_tooltip"));
+    }
+
+    private void ShowTrayMenu()
+    {
+        if (_trayHost?.IsConfirmed != true) return;
+        try
+        {
+            if (_trayMenu is null) BuildTrayMenu();
+            SetForegroundWindow(Handle);
+            _trayMenu?.Show(Cursor.Position);
+        }
+        catch (Exception ex)
+        {
+            Logs.App.Warn($"show tray menu failed: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    private void OnTrayCallback(Message m)
+    {
+        var ev = (int)((long)m.LParam & 0xFFFF);
+        switch (ev)
+        {
+            case 0x0202: // WM_LBUTTONUP
+            case 0x0203: // WM_LBUTTONDBLCLK
+                if (_trayHost?.IsConfirmed == true) ShowFromTray();
+                break;
+            case 0x0205: // WM_RBUTTONUP
+            case 0x007B: // WM_CONTEXTMENU
+                ShowTrayMenu();
+                break;
+        }
     }
 
     // --------------------------------------------------------------------- layout
@@ -898,63 +945,75 @@ public sealed class MainForm : Form
         var initialIntegrity = TraySupport.Query();
         Logs.App.Info($"tray integrity at startup: {initialIntegrity.Summary}");
 
-        // NotifyIcon must be created after the form is actually shown and the message loop has
-        // started. Creating it in the constructor or directly inside OnShown silently produced no
-        // icon on Windows 11; a short delayed registration is reliable. This is what made the tray
-        // icon "disappear" and left the window hidden with no way back.
+        // The native tray host is created after the form is shown and the message loop has started.
+        // Registration is confirmed with Shell_NotifyIconGetRect; only a confirmed icon allows
+        // hiding to the tray or offering minimize-to-tray in the close dialog.
         _trayInitTimer = new System.Windows.Forms.Timer { Interval = 350 };
         _trayInitTimer.Tick += (_, _) =>
         {
             _trayInitTimer?.Stop();
             _trayInitTimer?.Dispose();
             _trayInitTimer = null;
-            var trayOk = false;
+            var trayConfirmed = false;
+            var trayState = "NotAttempted";
+            bool? nimAddReturned = null;
+            var getRectHr = 0;
             try
             {
-                if (_tray is null)
-                {
-                    BuildTray();
-                }
-                trayOk = _tray is not null;
+                if (_trayHost is null) BuildTray();
+                trayConfirmed = _trayHost?.IsConfirmed == true;
+                trayState = _trayHost?.State ?? "Failed";
+                nimAddReturned = _trayHost?.LastAddReturned;
+                getRectHr = _trayHost?.LastHResult ?? 0;
             }
             catch (Exception ex)
             {
                 Logs.App.Error($"tray icon setup failed: {ex.GetType().Name}: {ex.Message}");
+                trayState = "Exception";
                 try
                 {
-                    if (_tray is not null)
-                    {
-                        _tray.Visible = false;
-                        _tray.Dispose();
-                        _tray = null;
-                    }
+                    _trayHost?.Dispose();
+                    _trayHost = null;
+                    _trayMenu?.Dispose();
+                    _trayMenu = null;
                 }
                 catch
                 {
-                    // Best effort; closing then exits instead of hiding without a tray icon.
+                    // Best effort; fall back to a taskbar entry when no tray icon is confirmed.
                 }
             }
 
-            Logs.App.Info($"tray initialization finished: objectCreated={trayOk}; systemRegistration=unconfirmed; userVisibility=unverified");
+            Logs.App.Info($"tray initialization finished: objectCreated={_trayHost is not null}; systemRegistration={trayState}; nimAddReturned={nimAddReturned}; getRectHr=0x{getRectHr:X8}; userVisibility=unverified");
             var integrity = TraySupport.Query();
             Logs.App.Info($"tray integrity after init: {integrity.Summary}");
 
             if (_options.Minimized)
             {
-                // WinForms cannot confirm the system accepted the tray icon. Keep a taskbar button
-                // so --minimized / autostart always leaves a recoverable entry; the tray icon (if
-                // Windows accepted it) is still available as usual.
-                Logs.App.Info("starting minimized: keeping a taskbar button (tray registration cannot be confirmed)");
-                Opacity = 1;
-                ShowInTaskbar = true;
-                WindowState = FormWindowState.Minimized;
-                if (!Visible) Show();
+                if (trayConfirmed)
+                {
+                    Logs.App.Info("starting minimized: tray registration confirmed; hiding to tray");
+                    HideToTray(showBalloon: false);
+                }
+                else
+                {
+                    // Registration failed or could not be confirmed: keep a taskbar button so
+                    // --minimized / autostart can never strand the window behind a missing icon.
+                    Logs.App.Info("starting minimized: tray registration not confirmed; keeping a taskbar button (recoverable)");
+                    Opacity = 1;
+                    ShowInTaskbar = true;
+                    WindowState = FormWindowState.Minimized;
+                    if (!Visible) Show();
+                }
             }
 
-            if (!integrity.PermissionSufficient)
+            if (!trayConfirmed)
             {
-                Logs.App.Warn("tray policy check: application integrity is below the taskbar or unknown; Windows may reject the tray icon; keeping the taskbar entry and close choices available");
+                Logs.App.Warn("tray registration is not confirmed; keeping taskbar entry and close-to-taskbar option available");
                 ShowStatus("windows.status.tray_unavailable", Array.Empty<object?>(), false, 12000);
+            }
+            else if (!integrity.PermissionSufficient)
+            {
+                Logs.App.Warn("tray registration reported confirmed although integrity query is below/unknown; keeping diagnostics visible");
             }
         };
         _trayInitTimer.Start();
@@ -988,12 +1047,12 @@ public sealed class MainForm : Form
                     {
                         if (IsDisposed) return;
                         if (Visible) AppDialog.ShowInfo(this, L10n.T("windows.error.title"), message);
-                        else _tray?.ShowBalloonTip(5000, L10n.T("windows.error.title"), message, ToolTipIcon.Error);
+                        else _trayHost?.ShowBalloon(L10n.T("windows.error.title"), message, ToolTipIcon.Error);
                     }));
                 }
                 else
                 {
-                    _tray?.ShowBalloonTip(5000, L10n.T("windows.error.title"), message, ToolTipIcon.Error);
+                    _trayHost?.ShowBalloon(L10n.T("windows.error.title"), message, ToolTipIcon.Error);
                 }
             }
             catch
@@ -1377,14 +1436,14 @@ public sealed class MainForm : Form
         {
             var name = string.IsNullOrWhiteSpace(clip.SourceName) ? L10n.T("common.unknown") : clip.SourceName;
             ShowStatus("windows.status.clip_from_phone", new object?[] { name, kind }, false, 5000);
-            if (!Visible) _tray?.ShowBalloonTip(2600, L10n.T("app.name"), L10n.F("windows.status.clip_from_phone", name, kind), ToolTipIcon.Info);
+            if (!Visible) _trayHost?.ShowBalloon(L10n.T("app.name"), L10n.F("windows.status.clip_from_phone", name, kind), ToolTipIcon.Info);
         }
         else
         {
             if (_onlineCount > 0)
             {
                 ShowStatus("windows.status.clip_from_pc", new object?[] { kind }, false, 3500);
-                if (!Visible) _tray?.ShowBalloonTip(2200, L10n.T("app.name"), L10n.F("windows.status.clip_from_pc", kind), ToolTipIcon.Info);
+                if (!Visible) _trayHost?.ShowBalloon(L10n.T("app.name"), L10n.F("windows.status.clip_from_pc", kind), ToolTipIcon.Info);
             }
             else
             {
@@ -1423,7 +1482,7 @@ public sealed class MainForm : Form
         ShowStatus(notice.Key, notice.Args, notice.IsError, notice.IsError ? 7500 : 4500);
         if (notice.IsError && !Visible)
         {
-            try { _tray?.ShowBalloonTip(4000, L10n.T("app.name"), L10n.F(notice.Key, notice.Args), ToolTipIcon.Warning); } catch { /* best effort */ }
+            try { _trayHost?.ShowBalloon(L10n.T("app.name"), L10n.F(notice.Key, notice.Args), ToolTipIcon.Warning); } catch { /* best effort */ }
         }
     }
 
@@ -1641,6 +1700,13 @@ public sealed class MainForm : Form
 
     private void HideToTray(bool showBalloon)
     {
+        if (_trayHost?.IsConfirmed != true)
+        {
+            // Never hide without an actual, shell-confirmed icon; restore a recoverable window.
+            Logs.App.Warn("refusing to hide window: tray registration is not confirmed; showing main window instead");
+            ShowFromTray();
+            return;
+        }
         Hide();
         ShowInTaskbar = false;
         Logs.App.Info("window hidden to tray");
@@ -1649,7 +1715,7 @@ public sealed class MainForm : Form
             _balloonShown = true;
             try
             {
-                _tray?.ShowBalloonTip(3200, L10n.T("windows.tray.balloon_title"), L10n.T("windows.tray.balloon_text"), ToolTipIcon.Info);
+                _trayHost?.ShowBalloon(L10n.T("windows.tray.balloon_title"), L10n.T("windows.tray.balloon_text"), ToolTipIcon.Info);
             }
             catch
             {
@@ -1683,8 +1749,11 @@ public sealed class MainForm : Form
             Activate();
         }
 
+        // Minimize-to-tray is offered only when the shell-confirmed registration exists; a
+        // permission comparison or a non-null object is not enough.
+        var trayOptionAvailable = _trayHost?.IsConfirmed == true;
         var integrity = TraySupport.Query();
-        var trayOptionAvailable = _tray is not null && integrity.PermissionSufficient;
+        Logs.App.Info($"close prompt: trayOptionAvailable={trayOptionAvailable}; trayState={_trayHost?.State ?? "none"}; nimAddReturned={_trayHost?.LastAddReturned}; getRectHr=0x{_trayHost?.LastHResult ?? 0:X8}; integrity={integrity.Summary}");
         if (trayOptionAvailable)
         {
             // "Minimize to taskbar" is the default and always leaves a visible taskbar entry.
@@ -1831,12 +1900,8 @@ public sealed class MainForm : Form
         _qrData = null;
         try
         {
-            if (_tray is not null)
-            {
-                _tray.Visible = false;
-                _tray.Dispose();
-                _tray = null;
-            }
+            _trayHost?.Dispose();
+            _trayHost = null;
             _trayMenu?.Dispose();
             _trayMenu = null;
             _trayIcon.Dispose();
@@ -1892,6 +1957,8 @@ public sealed class MainForm : Form
             {
                 RemoveClipboardFormatListener(Handle);
                 Logs.Clipboard.Info("clipboard format listener removed");
+                _trayHost?.Dispose();
+                Logs.App.Info("tray icon removed on handle destroy");
             }
         }
         catch (Exception ex)
@@ -1917,7 +1984,20 @@ public sealed class MainForm : Form
         if (TaskbarCreatedMessage != 0 && m.Msg == TaskbarCreatedMessage && _uiReady && !IsDisposed)
         {
             Logs.App.Info("taskbar recreated (Explorer restarted); re-registering tray icon");
-            RecreateTrayIcon();
+            // Run the Shell_NotifyIcon re-registration after returning from WndProc (posted to the
+            // normal message loop) so it is not executed re-entrantly inside the broadcast handler.
+            try
+            {
+                BeginInvoke(new Action(RecreateTrayIcon));
+            }
+            catch
+            {
+                RecreateTrayIcon();
+            }
+        }
+        if (m.Msg == TrayIconHost.CallbackMessage && !IsDisposed)
+        {
+            OnTrayCallback(m);
         }
         base.WndProc(ref m);
     }

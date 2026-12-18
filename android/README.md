@@ -4,7 +4,7 @@ LanClip 的 Android 客户端：和同一局域网内（同一 Wi‑Fi / 热点�
 
 - 包名 / applicationId：`com.lanclip.app`
 - 应用名：LanClip
-- 版本：`0.1.3`（versionCode 4；locale 对齐 + 扫码竖屏去红线/语言列表修复保留），协议 v1
+- 版本：`0.1.4`（versionCode 5；Phase 05 重新对齐 286-key locale；扫码竖屏去红线/语言列表修复保留），协议 v1
 - `minSdk 26`，`targetSdk 36`，`compileSdk 37.1`
 - 技术栈：Java 17 + AndroidX AppCompat / Material 3 / RecyclerView / ExifInterface + 原生 `HttpURLConnection` + `org.json`；扫码用 `com.journeyapps:zxing-android-embedded:4.3.0`
 - 协议唯一约定：[`../docs/PROTOCOL.md`](../docs/PROTOCOL.md)
@@ -270,7 +270,13 @@ android/
 
 ## 8. 自测记录
 
-### 0.1.3（2026-12-17 22:00，当前交付版）locale 对齐重建
+### 0.1.4（2026-12-18 18:50，Phase 05 隔离构建；**未发布到 dist/生产**）
+
+- Phase 05 的 Windows 侧改动新增/更新 3 个状态与关闭提示词条（根 `locale/` 285 → **286 key**），Android 源码/逻辑未改，重新构建对齐；**未真机验证**。
+- `assembleDebug + testDebugUnitTest` 通过；8 个测试类、**38/38** 用例通过；`aapt2`：`versionCode=5 / versionName=0.1.4`；APK **7,217,628 字节**，SHA-256 `2FA693C8B03E2E065AE0487C190D1FFB2471532B571530C9A51F975581F4FCAC`；`assets/` 仅 `zh.json`（20,153 B）/`en.json`（20,083 B），各 **286 key**，与根 `locale/` 对齐。
+- 产物位于 `android\build\outputs\LanClip-android.apk`；本轮未复制到 `dist`（`dist\LanClip-android.apk` 仍为 0.1.3 旧包）。待复审/授权后再发布。
+
+### 0.1.3（2026-12-17 22:00，上一发布版）locale 对齐重建
 
 - 仅共享 `locale/` 改为 285 key（移除了 Windows 专用的管理员/UAC 提示文案；扫码与语言逻辑未改），因此重建 Android 对齐。
 - `assembleDebug + testDebugUnitTest` 通过；8 个测试类、**38/38** 用例通过；APK **7,217,544 字节**，SHA-256 `A2D4F5919D3EF65AB7F5CA0F0C295BB28752A79AF54319A5D78891C19F066FA0`，`versionCode=4 / versionName=0.1.3`；`assets/` 仅 `zh.json`（20,041 B）/ `en.json`（19,948 B），各 285 key，与根 `locale/` 逐字节一致。
