@@ -39,6 +39,9 @@ CANDIDATES = {
     "a-linked": "A · 双屏牵桥 / Linked Screens",
     "b-flow": "B · 对流结 / Counterflow",
     "c-modules": "C · 三叶集 / Trio Hub",
+    "d-pair": "D · 搭档 / Screen Pair",
+    "e-cutflow": "E · 切流 / Cutflow",
+    "f-screenlink": "F · 双屏一线 / Screen Link",
 }
 SIZES_MASTER = [48, 64, 256, 512]
 SIZES_SMALL = [16, 24, 32]
@@ -129,6 +132,8 @@ def render_batch(items, width: int, height: int, tag: str):
 def main():
     t0 = time.time()
     gap = 16
+    n = len(CANDIDATES)
+    sprite_w = lambda size: n * size + (n - 1) * gap
 
     # ---- 1. app tiles, default ink field: 16/24/32 optical masters, 48/64/256/512 from the 512 master
     for size in SIZES_SMALL:
@@ -137,7 +142,7 @@ def main():
             items.append(dict(svg_path=os.path.join(ROOT, "small", f"{name}-{size}.svg"),
                               x=i * (size + gap), y=0, size=size,
                               out=os.path.join(PNG_DIR, f"{name}-{size}.png")))
-        render_batch(items, 3 * size + 2 * gap, size, f"app-{size}")
+        render_batch(items, sprite_w(size), size, f"app-{size}")
 
     for size in SIZES_MASTER:
         items = []
@@ -145,7 +150,7 @@ def main():
             items.append(dict(svg_path=os.path.join(ROOT, f"icon-{name}.svg"),
                               x=i * (size + gap), y=0, size=size,
                               out=os.path.join(PNG_DIR, f"{name}-{size}.png")))
-        render_batch(items, 3 * size + 2 * gap, size, f"app-{size}")
+        render_batch(items, sprite_w(size), size, f"app-{size}")
 
     # ---- 2. paper-field inverse tiles
     for size in SIZES_LIGHT:
@@ -154,7 +159,7 @@ def main():
             items.append(dict(svg_path=os.path.join(ROOT, f"icon-{name}-light.svg"),
                               x=i * (size + gap), y=0, size=size,
                               out=os.path.join(PNG_DIR, f"{name}-light-{size}.png")))
-        render_batch(items, 3 * size + 2 * gap, size, f"light-{size}")
+        render_batch(items, sprite_w(size), size, f"light-{size}")
 
     # ---- 3. monochrome tray glyphs (ink on light surfaces, paper on dark surfaces)
     for color_key, color in (("ink", INK), ("paper", PAPER)):

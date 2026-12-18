@@ -12,6 +12,8 @@
 
 > **Phase 05-R（2026-12-18 21:00 后，0.1.4 源码修复，未部署）**：远程复审的 P1-01 托盘 HWND 失效（已复现 MainForm 句柄重建/陈旧注册；改为独立 `TrayMessageWindow` + 真实 Shell 交互验证）、P1-02 空目录删除（仅真正空目录非递归删除；读失败/非空/并发保留）、P2-01 回滚路径（marker 先解析；PS5.1/PS7 共享解析器 17/17；malformed 报错；T10 实际启动验证）已修复。**未改界面/未发布/未安装；生产仍是 0.1.3 旧界面；真实 Explorer 重启仍待验证。** 详见 [`docs/windows-tray-phase05r.md`](docs/windows-tray-phase05r.md)。
 
+> **Phase 06-R（2026-12-18 21:30 后，仅设计修订，未实施、未开始 07）**：按远程复审修订设计：架构保留模块化单体，改为 `LegacyClipboardHost`(HTTP 8765) + `SecureTransferHost`(HTTPS 8766) 两个独立宿主/故障隔离；Android 峰值空间公式；剪贴板未来迁 HTTPS 仅 post-12；TTL 统一 10min/离线规则/Android 单电脑/不持久化离线历史/401 只清文件凭据/Phase 07 占位；UI 16 屏（精简原 12 屏 + W7/A7 发送等待三态 + W8/A8 占位，辅助文字 −31~49%）；图标 A–C 保留 + D/E/F 新增，**新推荐 F「双屏一线」**并已用于全部界面 + A–F in-context。**未改生产代码/资源/数据、未生成/部署 EXE/APK；旧 EXE/APK 仍是旧界面。** 评审入口：[`docs/roadmap/06-design-review.md`](docs/roadmap/06-design-review.md)。
+
 > 用户已要求停止继续排查，先交接给下一位工程师分析。**Windows 托盘图标问题尚未解决**；0.1.2 目前是「解释 + 降级 + 提权重启入口」方案，根因仍未闭环。下面把已确认的事实、做过的实验、当前代码状态和下一步建议全部列清楚。
 
 ## 0. 一分钟摘要

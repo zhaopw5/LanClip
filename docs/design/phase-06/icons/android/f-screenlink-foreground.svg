@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06-R Candidate F · 双屏一线 / Screen Link — Android adaptive icon FOREGROUND layer.
+  108×108 dp canvas. The mark is centred by its minimum enclosing circle (measured MEC:
+  centre (283.6, 245.0), radius 206.62 in 512-unit mark space) and scaled so that circle has
+  radius 32 dp (< 33 dp safe zone; the whole mark sits inside it).
+  Same 512-unit coordinates as icon-*.svg — edit the mark here when the master changes.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" role="img" aria-label="LanClip adaptive icon foreground">
+
+  <g id="mark" transform="translate(10.078 16.056) scale(0.15487)">
+  <g id="monitor">
+    <rect x="88" y="148" width="244" height="164" rx="38" fill="#F7F2E9"/>
+    <rect x="124" y="188" width="122" height="26" rx="13" fill="#13282D"/>
+    <rect x="124" y="228" width="74" height="26" rx="13" fill="#13282D"/>
+  </g>
+  <g id="monitor-stand" fill="#F7F2E9">
+    <rect x="192" y="312" width="36" height="30"/>
+    <rect x="152" y="336" width="116" height="26" rx="13"/>
+  </g>
+  <g id="phone">
+    <rect x="358" y="108" width="98" height="274" rx="34" fill="#F7F2E9"/>
+    <rect x="390" y="128" width="34" height="10" rx="5" fill="#13282D"/>
+    <rect x="376" y="180" width="62" height="24" rx="12" fill="#13282D"/>
+  </g>
+  <path id="link" d="M 280 250 L 390 250" fill="none" stroke="#E4573B" stroke-width="42" stroke-linecap="round"/>
+  </g>
+</svg>

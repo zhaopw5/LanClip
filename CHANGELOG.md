@@ -1,5 +1,14 @@
 # LanClip 更新记录
 
+## 设计评审修订（Phase 06-R，0.1.4 设计稿；未实施、未发布）
+
+> 仅设计文档/原型/图标候选；不改生产代码/资源/图标/包名/路径；未生成或部署 EXE/APK；未开始 Phase 07。评审入口：`docs/roadmap/06-design-review.md`。
+
+- **架构**：保留模块化单体；8765 与 8766 改为**两个独立宿主**（`LegacyClipboardHost` HTTP 8765 v1 剪贴板 / `SecureTransferHost` HTTPS 8766 文件；`HostSupervisor` 分别启停/健康/重启/端口回滚；一个绑定失败不拖垮另一个）；Android 峰值磁盘 `暂存 S + 最终 S`，目标卷 `ΣS + Smax + 64 MiB` / 应用卷 `Smax + 64 MiB`，UI 显示「需预留空间」；剪贴板迁 HTTPS 列为 post-12 后续路线；TTL 两方向 10min、PC→手机离线可发等待/手机→PC 离线不可发无队列、Android 单电脑、不新增离线历史持久化、文件 401 只清文件凭据不清剪贴板、Phase 07 文件占位；五态口径与测试门更新。
+- **UI（16 屏）**：原 12 屏精简（总字数 −49.3%、小字 −57.8%；16 屏合计较旧 12 屏 −31.3%）+ **W7/A7 发送等待三态**（等待接受 / 正在发送 / 等待对方保存；都不是成功）+ **W8/A8 文件未启用占位**；删除解释性侧栏/步骤卡/嵌套卡片，放大主信息与主操作；总览板更新为 8 屏/板（Windows 2880×4519、Android 1840×2371）；全部界面使用推荐图标 F，另交付 A–F `icon-in-context.png`；`verify.py` 114 PASS / 0 FAIL（纯静态）。
+- **图标（A–F）**：A 双屏牵桥/B 对流结/C 三叶集保留；新增 D 搭档（极简电脑+手机）、E 切流（负空间双向箭头）、F 双屏一线（改良 A：去拱桥、加屏幕特征、朱砂横线；**新推荐**）；72 SVG/90 PNG；六套对比图 1800×2180、in-context 1800×840；verify 全绿（六套 36/36 任务栏实像素 1:1）。图标最终待用户确认，阶段 11 才改生产资源。
+- **未改**：生产源码/资源/安装目录/数据路径/签名；未部署；旧 EXE/APK 仍是旧界面，不作为新界面交付物。
+
 ## 0.1.4-R（Phase 05-R：复审修复，源码未部署、未发布）
 
 - **P1-01 托盘 HWND**：复现 MainForm 句柄因 `ShowInTaskbar` 每次隐藏/恢复重建（10/10 次；旧句柄 `IsWindow=False`，`GetRect` 仍可能 S_OK 的陈旧注册）。`TrayIconHost` 改用独立隐藏顶层消息窗口 `TrayMessageWindow`（`WS_EX_TOOLWINDOW`，无任务栏/Alt+Tab），图标/回调/TaskbarCreated 全部绑定稳定 HWND；`MainForm` 不再以自身句柄处理托盘回调。10 次隐藏/恢复、`--minimized` 启动恢复、隐藏 TaskbarCreated 中托盘 HWND 不变且外部 `GetRect=S_OK`；隐藏后用真实托盘图标 UIA 激活恢复窗口、真实鼠标右键菜单退出；真实 Explorer 重启仍未验证。

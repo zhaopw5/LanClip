@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LanClip · Signal Paper 信号纸 · Phase 06 设计总览</title>
+<title>LanClip · Signal Paper 信号纸 · Phase 06-R 设计总览</title>
 <style>
 /*__FRAMES_CSS__*/
 /*__SHELL_CSS__*/
@@ -11,12 +11,15 @@
 </head>
 <body class="ov">
 <header class="ov-top">
-  <div class="ov-brand"><svg class="mark" width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="#E4573B"/><path d="M11.4 25.2c3.9 0 5-10.6 8.9-10.6s4.8 10.6 8.4 10.6" stroke="#FFFDF8" stroke-width="2.7" fill="none" stroke-linecap="round"/><circle cx="11.4" cy="25.2" r="3" fill="#FFFDF8"/><circle cx="28.7" cy="25.2" r="3" fill="#FFFDF8"/><circle cx="20.2" cy="14.7" r="2" fill="#E4573B" stroke="#FFFDF8" stroke-width="1.8"/></svg><span>LanClip</span><small>Phase 06 · UI 设计总览</small></div>
+  <div class="ov-brand"><span class="ov-brand-ic"><!--__BRAND_ICON__--></span><span>LanClip</span><small>Phase 06-R · UI 设计总览</small></div>
   <nav class="ov-links" aria-label="页面导航">
     <a href="#boards">总览板</a>
     <a href="#inbox">收件箱故事</a>
-    <a href="#windows">Windows 6 屏</a>
-    <a href="#android">Android 6 屏</a>
+    <a href="#pending">发送三态</a>
+    <a href="#placeholder">未启用占位</a>
+    <a href="#icons">图标应用</a>
+    <a href="#windows">Windows 8 屏</a>
+    <a href="#android">Android 8 屏</a>
     <a href="#tokens">设计语言</a>
     <a class="is-primary" href="ui-prototype.html">打开可交互原型 →</a>
   </nav>
@@ -24,51 +27,52 @@
 <main class="ov-wrap">
   <section class="ov-hero">
     <div>
-      <div class="ov-kicker"><i></i>PHASE 06 · UI DESIGN REVIEW · 设计评审稿</div>
+      <div class="ov-kicker"><i></i>PHASE 06-R · UI DESIGN REVIEW · 复审修订稿 · v1.1</div>
       <h1>Signal Paper <em>/</em> 信号纸</h1>
-      <p>LanClip 从「局域网剪贴板」走向「局域网协作台」：共享剪贴板是一号模块，隔空传文件是二号模块，未来还能继续加。视觉上回到一张暖色的纸——深墨侧栏负责去向，朱红只给最重要的动作，青绿说明连接与已保存。文件有单独的收件箱与轨道，<b>永远不会混进剪贴板历史</b>。</p>
+      <p>LanClip 从「局域网剪贴板」走向「局域网协作台」：共享剪贴板是一号模块，隔空传文件是二号模块，未来还能继续加。这一版按复审意见<b>大幅删减辅助说明文字与解释性侧栏</b>——画面只留必要的提示与安全句，把流程和状态转移写进设计文档；同时新增 <b>发送等待三态</b> 与 <b>文件模块未启用占位</b>，并把应用图标换成当前推荐候选 <b>F「双屏一线」</b>。</p>
     </div>
     <div class="ov-meta">
       <span class="ver">DESIGN ONLY · 未改生产代码</span>
-      <span>12 个状态</span>
+      <span>16 个状态（8 + 8）</span>
       <span>Windows 1360 × 860</span>
       <span>Android 393 × 852</span>
+      <span>应用图标：F 双屏一线（推荐，待确认）</span>
       <span>离线 HTML · 无 CDN</span>
     </div>
   </section>
 
   <section class="ov-sec" id="boards">
     <div class="ov-sec-head">
-      <div class="ov-sec-title"><span class="ov-sec-no">01</span><h2>两张总览板</h2></div>
-      <div class="ov-sec-sub">下面是导出的 PNG 总览（Windows 2880px 宽、Android 1480px 宽，均为 1:1 原始像素，点开可看大图）；左侧逐屏原型可切换、缩放与下载单屏 PNG。</div>
+      <div class="ov-sec-title"><span class="ov-sec-no">01</span><h2>两张 8 屏总览板</h2></div>
+      <div class="ov-sec-sub">下面是导出的 PNG 总览：Windows 2880px 宽（2 列 × 4 行）、Android 1840px 宽（4 列 × 2 行），均为 1:1 原始像素，点开可看大图。左侧逐屏原型可切换、缩放与下载单屏 PNG。</div>
     </div>
     <div class="ov-board-wrap">
-      <a class="ov-board-link" href="windows-board.png" target="_blank" rel="noopener"><img src="windows-board.png" alt="Windows 六个界面状态总览板：已连接剪贴板、未连接设备配对、选择设备、待接收、传输中、部分失败" loading="lazy"></a>
-      <div class="ov-board-cap"><b>windows-board.png</b> · 2880 × 3466（1:1 嵌入 6 个 1360×860 画面，每屏下方带说明与编号标注）· <a href="windows-board.png" target="_blank" rel="noopener">单独打开 PNG ↗</a></div>
+      <a class="ov-board-link" href="windows-board.png" target="_blank" rel="noopener"><img src="windows-board.png" alt="Windows 八个界面状态总览板：W1 已连接剪贴板、W2 未连接设备配对、W3 选择设备、W4 待接收、W5 传输中、W6 部分失败、W7 发送等待三态、W8 文件传输未启用占位"></a>
+      <div class="ov-board-cap"><b>windows-board.png</b> · 2880 × 4519（1:1 嵌入 8 个 1360×860 画面，每屏下方带说明与编号标注）· <a href="windows-board.png" target="_blank" rel="noopener">单独打开 PNG ↗</a></div>
     </div>
     <div class="ov-board-wrap android">
-      <a class="ov-board-link" href="android-board.png" target="_blank" rel="noopener"><img src="android-board.png" alt="Android 六个界面状态总览板：已连接剪贴板、未连接、选择设备、待接收、传输中、部分失败" loading="lazy"></a>
-      <div class="ov-board-cap"><b>android-board.png</b> · 1480 × 2348（1:1 嵌入 6 个 393×852 画面，每屏下方带说明与编号标注）· <a href="android-board.png" target="_blank" rel="noopener">单独打开 PNG ↗</a></div>
+      <a class="ov-board-link" href="android-board.png" target="_blank" rel="noopener"><img src="android-board.png" alt="Android 八个界面状态总览板：A1 已连接剪贴板、A2 未连接离线空态、A3 选择设备、A4 待接收、A5 传输中、A6 部分失败、A7 发送等待三态、A8 文件传输未启用占位"></a>
+      <div class="ov-board-cap"><b>android-board.png</b> · 1840 × 2371（1:1 嵌入 8 个 393×852 画面，4 列 × 2 行，每屏下方带说明与编号标注）· <a href="android-board.png" target="_blank" rel="noopener">单独打开 PNG ↗</a></div>
     </div>
   </section>
 
   <section class="ov-sec" id="inbox">
     <div class="ov-sec-head">
       <div class="ov-sec-title"><span class="ov-sec-no">02</span><h2>收到的文件，在剪贴板页怎么被看见</h2></div>
-      <div class="ov-sec-sub">这是本次信息架构的关键：剪贴板是默认首屏，但文件不能住在剪贴板里。我们用四个入口让「有文件在等我 / 有文件已收到」被看见，同时守住「文件不进历史」。</div>
+      <div class="ov-sec-sub">剪贴板是默认首屏，但文件不能住在剪贴板里。四个入口让「有文件在等我 / 有文件已收到」被看见，同时守住「文件不进历史」；相比上一版只保留必要的一句标签，不再堆解释卡。</div>
     </div>
     <div class="ov-story">
       <div class="ov-story-card">
         <h3>Windows · W1 顶部的收件箱条与最近文件</h3>
         <p>在「剪贴板历史」之上单独设一条收件箱带：左边是待确认邀请，右边是最近保存的文件。它只借用首屏的注意力，不借用历史的数据结构。</p>
-        <a href="windows-states/w1-connected-clipboard.png" target="_blank" rel="noopener"><img src="windows-states/w1-connected-clipboard.png" alt="W1 Windows 剪贴板页：顶部收件箱条显示手机A 想发送 2 个文件 6.0 MB，右侧最近文件合同扫描.pdf 已保存，下方历史只有文字与图片" loading="lazy"></a>
-        <div class="ov-story-cap">W1 · 画面顶部是收件箱条与最近文件；下方历史卡片的类型只有「文字」与「图片」。可对照 <a href="ui-prototype.html#w1" style="color:var(--vermilion-ink);font-weight:600">交互原型 W1 →</a></div>
+        <a href="windows-states/w1-connected-clipboard.png" target="_blank" rel="noopener"><img src="windows-states/w1-connected-clipboard.png" alt="W1 Windows 剪贴板页：顶部收件箱条显示手机A 想发送 2 个文件 6.0 MB，右侧最近文件合同扫描.pdf 已保存，下方历史只有文字与图片"></a>
+        <div class="ov-story-cap">W1 · 顶部是收件箱条与最近文件；历史标题旁只留一句「文件不会进入历史」。<a href="ui-prototype.html#w1" style="color:var(--vermilion-ink);font-weight:600">交互原型 W1 →</a></div>
       </div>
       <div class="ov-story-card">
         <h3>Android · A1 顶部收件箱、底部最近文件</h3>
-        <p>手机屏幕更窄：邀请用一条带「查看 / 拒绝」的收件箱卡放在最上；最近文件放在历史列表之后、底部导航之前，滚动一屏就能看到。</p>
-        <a href="android-states/a1-connected-clipboard.png" target="_blank" rel="noopener"><img class="shot-phone" src="android-states/a1-connected-clipboard.png" alt="A1 Android 剪贴板页：顶部 ZPW-PC 想发送 2 个文件 6.0 MB 的收件箱条，底部有最近文件合同扫描.pdf 与文件角标 1" loading="lazy"></a>
-        <div class="ov-story-cap">A1 · 收件箱条在历史之上；「最近文件」在历史之后；底栏「文件」带角标 1。</div>
+        <p>手机屏幕更窄：邀请用一条带「查看 / 拒绝」的收件箱卡放在最上；最近文件放在历史之后、底部导航之前。历史标题旁用「不含文件」短标签提示边界。</p>
+        <a href="android-states/a1-connected-clipboard.png" target="_blank" rel="noopener"><img class="shot-phone" src="android-states/a1-connected-clipboard.png" alt="A1 Android 剪贴板页：顶部 ZPW-PC 想发送 2 个文件 6.0 MB 的收件箱条，底部有最近文件合同扫描.pdf 与文件角标 1"></a>
+        <div class="ov-story-cap">A1 · 收件箱在历史之上；「最近文件」在历史之后；底栏「文件」角标 1。</div>
       </div>
     </div>
     <div class="ov-story-bottom">
@@ -81,118 +85,191 @@
       <div class="ov-story-rules">
         <h3>四条必须守住的规则</h3>
         <ul class="ov-roles">
-          <li><i>1</i><div><b>收件箱条只出现在剪贴板页顶部。</b>视图不滚动、不随历史列表移动；处理（接收 / 拒绝）后两处同步消失。</div></li>
-          <li><i>2</i><div><b>「最近文件」是文件记录的只读摘要。</b>显示文件名、已保存状态、大小、时间；「打开所在位置」直接定位到保存目录，不打开文件内容。</div></li>
+          <li><i>1</i><div><b>收件箱条只出现在剪贴板页顶部。</b>不随历史滚动；接收 / 拒绝后两处同步消失。</div></li>
+          <li><i>2</i><div><b>「最近文件」是文件记录的只读摘要。</b>只显示已成功保存的最近一项；失败、进行中、待确认不出现；「打开所在位置」只定位，不自动打开内容。</div></li>
           <li><i>3</i><div><b>角标只数「待处理邀请」。</b>侧栏「文件传输」与 Android 底栏「文件」都如此；进行中的传输不算角标，用页面内进度呈现。</div></li>
-          <li><i>4</i><div><b>文件永不进入剪贴板历史。</b>复制文字/图片不产生文件记录；清空历史也不删除已收到的文件；传文件不改变剪贴板 seq 与会话。</div></li>
+          <li><i>4</i><div><b>文件永不进入剪贴板历史。</b>文件不写 <code>history.json</code> / <code>media/</code>，不影响 seq；清空历史不删除已收到的文件。</div></li>
         </ul>
       </div>
     </div>
   </section>
 
+  <section class="ov-sec" id="pending">
+    <div class="ov-sec-head">
+      <div class="ov-sec-title"><span class="ov-sec-no">03</span><h2>新增 · 发送等待三态（W7 / A7）</h2></div>
+      <div class="ov-sec-sub">发送方在同一屏看清三种进行中状态：① 等待对方接受（邀请已发出，不显示进度、不称已发送）② 正在发送（字节进度 / 速度，可取消）③ 等待对方保存（字节已传完，等待对方校验落盘；不是成功，不显示已保存）。三者都不是成功。</div>
+    </div>
+    <div class="ov-duo">
+      <div class="ov-shot-card">
+        <a href="windows-states/w7-sender-pending.png" target="_blank" rel="noopener"><img src="windows-states/w7-sender-pending.png" alt="W7 Windows 发送等待三态：等待对方接受 09:42、正在发送 46%、等待对方保存 6.5/6.5 MB"></a>
+        <h3>W7 · Windows 发送队列（同一批次：2 个文件 · 6.5 MB）</h3>
+        <p>① 等待对方接受：10 分钟倒计时；离线手机也可等待，上线后 10 分钟内可接受；[取消邀请]。② 正在发送：46% · 3.0/6.5 MB · 8.4 MB/s；[取消发送]。③ 等待对方保存：6.5/6.5 MB 已传完；「已发送 ≠ 已保存」；[取消] / [继续等待]。</p>
+      </div>
+      <div class="ov-shot-card android">
+        <a href="android-states/a7-sender-pending.png" target="_blank" rel="noopener"><img src="android-states/a7-sender-pending.png" alt="A7 Android 发送等待三态：等待对方接受 09:42、正在发送 68%、等待对方保存 18.4/18.4 MB"></a>
+        <h3>A7 · Android 发送队列（设计稿.zip · 18.4 MB）</h3>
+        <p>与 W7 同一套语义与文案：等待接受 → 正在发送 → 等待对方保存 →（saved 回执）已保存。拒绝 / 过期 / 取消显示未发送或已取消；回执丢失保持「等待确认」并查询原任务，不重发第二份。</p>
+      </div>
+    </div>
+    <div class="ov-flow">
+      <div class="ov-flow-step"><i>1</i><b>等待接受</b><span>可离线等待 · 可取消邀请</span></div><em>→</em>
+      <div class="ov-flow-step"><i>2</i><b>正在发送</b><span>字节进度 + 速度 · 可取消</span></div><em>→</em>
+      <div class="ov-flow-step"><i>3</i><b>等待对方保存</b><span>已发送 ≠ 已保存 · 可取消/继续等待</span></div><em>→</em>
+      <div class="ov-flow-step ov-flow-ok"><i>✓</i><b>已保存</b><span>对方确认写入后才显示</span></div>
+    </div>
+  </section>
+
+  <section class="ov-sec" id="placeholder">
+    <div class="ov-sec-head">
+      <div class="ov-sec-title"><span class="ov-sec-no">04</span><h2>新增 · 文件模块未启用占位（W8 / A8）</h2></div>
+      <div class="ov-sec-sub">Phase 07 传输默认关闭：文件页与入口可见，但只显示统一占位——没有任何选择文件、发送、接收操作；说明「文件传输将在后续版本启用，剪贴板不受影响」。同一占位也用于对端旧版本 / 需升级的未就绪态。</div>
+    </div>
+    <div class="ov-duo">
+      <div class="ov-shot-card">
+        <a href="windows-states/w8-transfer-disabled.png" target="_blank" rel="noopener"><img src="windows-states/w8-transfer-disabled.png" alt="W8 Windows 文件传输未启用占位：无选择文件按钮；剪贴板照常可用；文件端口 8766 未启用"></a>
+        <h3>W8 · 文件传输未启用（Windows）</h3>
+        <p>侧栏「文件传输」带「未启用」；页面无任何文件操作。能力行显示：剪贴板已启用 / 文件传输未启用 / 手机A、手机B 仅剪贴板 / 文件端口 8766 未启用。设备页同样显示文件能力「未启用 / 仅剪贴板 / 需升级」。</p>
+      </div>
+      <div class="ov-shot-card android">
+        <a href="android-states/a8-transfer-disabled.png" target="_blank" rel="noopener"><img src="android-states/a8-transfer-disabled.png" alt="A8 Android 文件传输未启用占位：无选文件按钮；剪贴板照常；当前电脑 ZPW-PC 仅剪贴板"></a>
+        <h3>A8 · 文件传输未启用（Android）</h3>
+        <p>底栏「文件」仍可见并可达；只显示占位与能力行（剪贴板已启用 / 文件传输未启用 / 当前电脑仅剪贴板）。没有选文件、发送、接收、收件箱或角标；剪贴板配对与同步照常。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="ov-sec" id="icons">
+    <div class="ov-sec-head">
+      <div class="ov-sec-title"><span class="ov-sec-no">05</span><h2>候选图标在界面中的应用</h2></div>
+      <div class="ov-sec-sub">Phase 06-R 最终推荐为 <b>F「双屏一线 / Screen Link」</b>（保留 A 的「两台设备 + 一道连接」，把拱桥改为朱砂横向圆头连线；左侧显示器带底座与内容线、右侧手机带听筒槽，降低耳机 / 挂锁联想）。16 屏统一使用 F：深色面板用反白稿 <code>icon-f-screenlink-light.svg</code>，浅底用默认稿 <code>icon-f-screenlink.svg</code>。__ICON_FALLBACK_NOTE__</div>
+    </div>
+    <a class="ov-icon-context" href="../icons/icon-in-context.png" target="_blank" rel="noopener"><img src="../icons/icon-in-context.png" alt="六套候选图标 A–F 在真实界面环境中的并排对比：Windows 浅/深标题栏、侧栏、任务栏与 Android 顶栏、启动图标"></a>
+    <div class="ov-icon-notes">
+      <div class="ov-icon-note"><div class="k">IN-CONTEXT SHEET · 图标设计师交付</div><b>A–F 六套放进同一套界面环境</b><span>Windows 标题栏 / 侧栏 / 任务栏（浅色 + 深色）与 Android 顶栏 / 启动图标（圆形 + 圆角方形）；F 为当前推荐，A–C 为初轮保留，D/E 为新增候选。评审图：<a href="../icons/icon-in-context.png" target="_blank" rel="noopener">icon-in-context.png</a>（1800×840） · <a href="../icons/icon-in-context.html" target="_blank" rel="noopener">HTML 源</a>。</span></div>
+      <div class="ov-icon-note"><div class="k">IN THESE 16 SCREENS · 本稿实际使用</div><b>__ICON_ID__ · __ICON_LABEL__</b><span>文件：<code>__ICON_FILE__</code> 与反白稿 <code>icon-f-screenlink-light.svg</code>（深墨侧栏 / 标题栏 / 深色卡）。16 张单屏与两张总览板内的应用图标均为 F；本稿不修改生产图标资源，定稿前旧资源保留。</span></div>
+      <div class="ov-icon-note"><div class="k">DECISION · 状态</div><b>推荐 F，最终待用户确认</b><span>F 的 16px 光学校正、D/E/F 全套素材与六套对比图由图标交付物给出；完整论证见 <a href="../../../roadmap/06-icon-candidates.md" target="_blank" rel="noopener">06-icon-candidates.md</a> 与 <a href="../icons/README.md" target="_blank" rel="noopener">icons/README.md</a>。若确认改为其它候选，只需替换界面图标引用并重导 PNG。</span></div>
+    </div>
+  </section>
+
   <section class="ov-sec" id="windows">
     <div class="ov-sec-head">
-      <div class="ov-sec-title"><span class="ov-sec-no">03</span><h2>Windows · 六个状态</h2></div>
-      <div class="ov-sec-sub">1360 × 860 桌面窗口。深色侧栏 + 暖纸内容区；W1 默认落在剪贴板；W3 是在文件页上覆盖的居中确认面板；W4–W6 是文件模块的接收、进行与结果。</div>
+      <div class="ov-sec-title"><span class="ov-sec-no">06</span><h2>Windows · 八个状态</h2></div>
+      <div class="ov-sec-sub">1360 × 860 桌面窗口。深墨侧栏 + 暖纸内容区；W1 默认落在剪贴板；W3 是文件页上的居中确认面板；W4–W8 是文件模块的接收、进行、结果、发送等待与未启用占位。</div>
     </div>
     <div class="ov-grid-win">
       <a class="ov-card" href="windows-states/w1-connected-clipboard.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="windows-states/w1-connected-clipboard.png" alt="W1 已连接 剪贴板" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W1</span><h3>已连接 · 剪贴板</h3></span><p>首屏。收件箱条（邀请 + 最近文件）在顶，历史只有文字与图片；右栏是快捷发送、已配对设备与规则提示。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="windows-states/w1-connected-clipboard.png" alt="W1 已连接 剪贴板"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W1</span><h3>已连接 · 剪贴板</h3></span><p>首开。收件箱条 + 最近文件在顶部；历史只有文字与图片；[发送当前剪贴板] 是唯一主操作。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="windows-states/w2-disconnected-devices.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="windows-states/w2-disconnected-devices.png" alt="W2 未连接 设备与配对" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W2</span><h3>未连接 · 设备 / 配对</h3></span><p>未连接状态条 + 扫码配对卡 + 离线设备逐个重试 + 历史仍在本机；旁边直接给出连接诊断与排查三步。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="windows-states/w2-disconnected-devices.png" alt="W2 未连接 设备与配对"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W2</span><h3>未连接 · 设备 / 配对</h3></span><p>扫码 + 配对码；离线设备逐个重试；文件能力「未启用」；历史仍在本机可用。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="windows-states/w3-select-device.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="windows-states/w3-select-device.png" alt="W3 选择设备 发送文件" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W3</span><h3>选择设备 · 发送文件（覆盖面板）</h3></span><p>在文件页上覆盖 700px 居中面板：文件清单可更改；手机A 在线已选、手机B 离线不可选；明确「对方确认并保存后才算成功」。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="windows-states/w3-select-device.png" alt="W3 选择设备 发送文件"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W3</span><h3>选择设备 · 发送文件（覆盖面板）</h3></span><p>离线手机也可发；邀请 10 分钟有效；确认并保存才算成功；[更改文件]、[取消]、[发送邀请]。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="windows-states/w4-receive-invite.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="windows-states/w4-receive-invite.png" alt="W4 待接收 来自手机A 的邀请" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W4</span><h3>待接收 · 邀请确认</h3></span><p>3 个文件 · 22.6 MB；保存位置 下载\LanClip\ 可更改；确认前不传正文；倒计时、接收、拒绝与「两处入口」说明。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="windows-states/w4-receive-invite.png" alt="W4 待接收 来自手机A 的邀请"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W4</span><h3>待接收 · 邀请确认</h3></span><p>3 个文件 · 22.6 MB；保存位置 下载\LanClip\ 可更改；确认前不传正文；TTL 10 分钟。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="windows-states/w5-transferring.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="windows-states/w5-transferring.png" alt="W5 传输中 接收队列" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W5</span><h3>传输中 · 接收队列</h3></span><p>总体 94% + 速度 / ETA；设计稿.zip 与说明.txt 已保存，现场照片.jpg 66% 接收中；剪贴板同步继续的提示条与取消入口。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="windows-states/w5-transferring.png" alt="W5 传输中 接收队列"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W5</span><h3>传输中 · 接收队列</h3></span><p>94% 总进度 + 逐文件状态 + 速度 / ETA + 取消；剪贴板同步照常，文件不进历史。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="windows-states/w6-partial-failure.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="windows-states/w6-partial-failure.png" alt="W6 部分失败 传输中断" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W6</span><h3>部分失败 · 传输结果</h3></span><p>已保存 2/3；现场照片.jpg 网络中断未写入；只重试失败项、首版从 0 开始；右栏解释「发送方只认已保存，回执丢失不重发」。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="windows-states/w6-partial-failure.png" alt="W6 部分失败 传输中断"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W6</span><h3>部分失败 · 传输结果</h3></span><p>已保存 2/3；现场照片.jpg 网络中断未写入；只重试失败项、从 0 开始；发送方只认已保存。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+      </a>
+      <a class="ov-card" href="windows-states/w7-sender-pending.png" target="_blank" rel="noopener">
+        <span class="ov-card-img"><img src="windows-states/w7-sender-pending.png" alt="W7 发送等待 三种进行中状态"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W7</span><h3>发送等待 · 三种进行中状态</h3></span><p>等待接受 → 正在发送 → 等待保存；等待接受可取消邀请，发送中可取消，等待保存可取消 / 继续等待。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+      </a>
+      <a class="ov-card" href="windows-states/w8-transfer-disabled.png" target="_blank" rel="noopener">
+        <span class="ov-card-img"><img src="windows-states/w8-transfer-disabled.png" alt="W8 文件传输未启用 占位"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W8</span><h3>文件传输未启用 · 占位</h3></span><p>Phase 07 默认关闭：入口可见、只显示统一占位、无文件操作；剪贴板照常；文件端口 8766 未启用。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
     </div>
   </section>
 
   <section class="ov-sec" id="android">
     <div class="ov-sec-head">
-      <div class="ov-sec-title"><span class="ov-sec-no">04</span><h2>Android · 六个状态</h2></div>
-      <div class="ov-sec-sub">393 × 852 手机画面（含状态栏、底部三栏与手势条）。A3 / A4 是步骤页：隐藏底栏、底部固定操作栏，避免误触；A5 / A6 回到「文件」标签。</div>
+      <div class="ov-sec-title"><span class="ov-sec-no">07</span><h2>Android · 八个状态</h2></div>
+      <div class="ov-sec-sub">393 × 852 手机画面（含状态栏、底栏与手势条）。A3/A4 为全屏步骤页：隐藏底栏、底部固定操作栏；A5–A8 在「文件」标签。只连接当前这一台电脑；换电脑 = 断开并重新扫码；A2 不再展示本地历史。</div>
     </div>
     <div class="ov-grid-and">
       <a class="ov-card" href="android-states/a1-connected-clipboard.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="android-states/a1-connected-clipboard.png" alt="A1 已连接 剪贴板" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A1</span><h3>已连接 · 剪贴板</h3></span><p>收件箱条、历史卡片、最近文件与底栏角标同屏。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="android-states/a1-connected-clipboard.png" alt="A1 已连接 剪贴板"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A1</span><h3>已连接 · 剪贴板</h3></span><p>收件箱在顶、历史居中、最近文件在下；底栏「文件」角标 1；历史「不含文件」。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="android-states/a2-disconnected.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="android-states/a2-disconnected.png" alt="A2 未连接" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A2</span><h3>未连接</h3></span><p>扫码连接 / 手动输入；ZPW-PC 离线可重试；本地历史照常可用。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="android-states/a2-disconnected.png" alt="A2 未连接 离线空态"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A2</span><h3>未连接 · 离线空态</h3></span><p>扫码 / 手动输入；ZPW-PC 离线可重试；离线不展示本地历史；一次只连接一台电脑。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="android-states/a3-select-device.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="android-states/a3-select-device.png" alt="A3 选择设备 发送文件" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A3</span><h3>选择设备 · 发送文件</h3></span><p>步骤页：设计稿.zip 18.4 MB；ZPW-PC 在线已选、ZPW-Laptop 离线置灰。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="android-states/a3-select-device.png" alt="A3 选择设备 发送文件"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A3</span><h3>选择设备 · 发送文件</h3></span><p>只列当前电脑 ZPW-PC；设计稿.zip 18.4 MB；电脑离线不能发送、不排队；TTL 10 分钟。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="android-states/a4-receive-invite.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="android-states/a4-receive-invite.png" alt="A4 待接收 来自 ZPW-PC 的邀请" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A4</span><h3>待接收 · 来自电脑</h3></span><p>2 个文件 · 6.0 MB；保存位置 下载/LanClip；接受后才下载正文 + 前台提醒。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="android-states/a4-receive-invite.png" alt="A4 待接收 来自 ZPW-PC 的邀请"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A4</span><h3>待接收 · 来自电脑</h3></span><p>2 个文件 · 6.0 MB；保存位置 下载/LanClip；接受后才下载正文；保持前台。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="android-states/a5-transferring.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="android-states/a5-transferring.png" alt="A5 传输中 接收队列" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A5</span><h3>传输中 · 接收队列</h3></span><p>85% · 5.1/6.0 MB；原图已保存、合同.pdf 50%；前台提醒与取消传输。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="android-states/a5-transferring.png" alt="A5 传输中 接收队列"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A5</span><h3>传输中 · 接收队列</h3></span><p>85% · 5.1/6.0 MB；原图已保存、合同.pdf 50%；一处通栏 [取消传输]；前台提醒。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="android-states/a6-partial-failure.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="android-states/a6-partial-failure.png" alt="A6 部分失败 传输中断" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A6</span><h3>部分失败 · 传输中断</h3></span><p>已保存 1/2；合同.pdf 失败未写入；仅重试失败项、首版从 0 开始、不重复写。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="android-states/a6-partial-failure.png" alt="A6 部分失败 传输中断"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A6</span><h3>部分失败 · 传输中断</h3></span><p>已保存 1/2；合同.pdf 失败未写入；重试只补失败项、从 0 开始；原图不重复写入。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+      </a>
+      <a class="ov-card" href="android-states/a7-sender-pending.png" target="_blank" rel="noopener">
+        <span class="ov-card-img"><img src="android-states/a7-sender-pending.png" alt="A7 发送等待 三种进行中状态"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A7</span><h3>发送等待 · 三种进行中状态</h3></span><p>等待接受 09:42 → 正在发送 68% → 等待对方保存 18.4/18.4 MB；不显示已保存，不把已发送当成功。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+      </a>
+      <a class="ov-card" href="android-states/a8-transfer-disabled.png" target="_blank" rel="noopener">
+        <span class="ov-card-img"><img src="android-states/a8-transfer-disabled.png" alt="A8 文件传输未启用 占位"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A8</span><h3>文件传输未启用 · 占位</h3></span><p>底栏「文件」可达但无任何文件操作；剪贴板照常；当前电脑 ZPW-PC 仅剪贴板。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
     </div>
   </section>
 
   <section class="ov-sec" id="tokens">
     <div class="ov-sec-head">
-      <div class="ov-sec-title"><span class="ov-sec-no">05</span><h2>设计语言 · Signal Paper</h2></div>
-      <div class="ov-sec-sub">暖纸底、深墨字、朱红主操作、青绿连接态。卡片用 1px 发丝线与极浅投影，圆角 10–16px；不用玻璃拟态、不用紫色渐变、不用重阴影。朱红只给「现在就要做的事」。</div>
+      <div class="ov-sec-title"><span class="ov-sec-no">08</span><h2>设计语言 · Signal Paper</h2></div>
+      <div class="ov-sec-sub">暖纸底、深墨字、朱红主操作、青绿连接态。卡片用 1px 发丝线与极浅投影，圆角 10–16px；不用玻璃拟态、不用紫色渐变、不用重阴影。06-R 更扁平：删去解释性侧栏与嵌套步骤卡，放大文件名、大小、状态、百分比与主按钮，把留白还给纸面。</div>
     </div>
     <div class="ov-tokens">
       <div class="ov-token"><span class="ov-swatch" style="background:#F6F2EA"></span><div><b>暖纸 · Paper</b><span>#F6F2EA</span></div></div>
       <div class="ov-token"><span class="ov-swatch" style="background:#FFFDF8"></span><div><b>卡片 · Card</b><span>#FFFDF8</span></div></div>
       <div class="ov-token"><span class="ov-swatch" style="background:#16262B"></span><div><b>墨 · Ink</b><span>#16262B</span></div></div>
       <div class="ov-token"><span class="ov-swatch" style="background:#10272C"></span><div><b>深墨 · Sidebar</b><span>#10272C</span></div></div>
-      <div class="ov-token"><span class="ov-swatch" style="background:#E4573B"></span><div><b>朱红 · Primary</b><span>#E4573B</span></div></div>
+      <div class="ov-token"><span class="ov-swatch" style="background:#E4573B"></span><div><b>朱红 · Primary（图形/强调）</b><span>#E4573B</span></div></div>
+      <div class="ov-token"><span class="ov-swatch" style="background:#C9482F"></span><div><b>朱红 · 主按钮</b><span>#C9482F</span></div></div>
       <div class="ov-token"><span class="ov-swatch" style="background:#1B7F78"></span><div><b>青绿 · Secondary</b><span>#1B7F78</span></div></div>
-      <div class="ov-token"><span class="ov-swatch" style="background:#2E8B62"></span><div><b>成功 · Success</b><span>#2E8B62</span></div></div>
+      <div class="ov-token"><span class="ov-swatch" style="background:#2E8B62"></span><div><b>成功 · Success（图标）</b><span>#2E8B62</span></div></div>
       <div class="ov-token"><span class="ov-swatch" style="background:#B8731A"></span><div><b>等待 · Warning</b><span>#B8731A</span></div></div>
       <div class="ov-token"><span class="ov-swatch" style="background:#C03D32"></span><div><b>失败 · Danger</b><span>#C03D32</span></div></div>
       <div class="ov-token"><span class="ov-swatch" style="background:#E4DCD0"></span><div><b>发丝线 · Border</b><span>#E4DCD0</span></div></div>
-      <div class="ov-token"><span class="ov-swatch" style="background:#6C787B"></span><div><b>次要文字 · Muted</b><span>#6C787B</span></div></div>
-      <div class="ov-token"><span class="ov-swatch" style="background:#FBE5DD"></span><div><b>朱红浅底 · Soft</b><span>#FBE5DD</span></div></div>
+      <div class="ov-token"><span class="ov-swatch" style="background:#5E6B6E"></span><div><b>次要文字 · Muted Ink</b><span>#5E6B6E</span></div></div>
     </div>
     <div class="ov-type">
       <div class="ov-type-card">
         <div class="t-k">TYPOGRAPHY / 字体</div>
         <div class="ov-type-h">把协作，放在一张安静的纸上。</div>
-        <div class="ov-type-sub">中文标题 Noto Sans SC（本机离线；缺失时回退 Microsoft YaHei UI）· 西文与数字 Segoe UI Variable · 正文 Microsoft YaHei UI / Segoe UI Variable Text · 路径与配对码等宽 Consolas / Cascadia Mono。正文 13–14px、行高 1.6；说明 10–11.5px；不加载任何 Web 字体。</div>
+        <div class="ov-type-sub">中文标题 Noto Sans SC（本机离线；缺失时回退 Microsoft YaHei UI）· 西文与数字 Segoe UI Variable · 正文 Microsoft YaHei UI / Segoe UI Variable Text · 路径与配对码等宽 Consolas / Cascadia Mono。正文 13–15px、行高 1.6；微标签只留给非必要信息；不加载任何 Web 字体。</div>
       </div>
       <div class="ov-type-card">
         <div class="t-k">COMPONENT / 组件语气</div>
-        <div class="ov-type-row"><span class="pill pill-on"><span class="pill-dot"></span>手机A 已连接</span><span class="pill pill-warn"><span class="pill-dot"></span>未连接设备</span><span class="chip chip-on">在线</span><span class="chip chip-off">离线</span><span class="chip chip-warn">等待确认</span></div>
-        <div class="ov-type-row"><span class="btn btn-primary">发送邀请</span><span class="btn btn-secondary">取消</span><span class="btn btn-secondary btn-sm">拒绝</span><span class="soft-chip">支持多选</span><span class="count-chip">8 条</span></div>
+        <div class="ov-type-row"><span class="pill pill-on"><span class="pill-dot"></span>手机A 已连接</span><span class="pill pill-warn"><span class="pill-dot"></span>未连接设备</span><span class="chip chip-on">在线</span><span class="chip chip-off">离线</span><span class="state-badge state-live">发送中</span><span class="state-badge state-wait">待保存</span></div>
+        <div class="ov-type-row"><span class="btn btn-primary">接收</span><span class="btn btn-secondary">取消传输</span><span class="btn btn-primary">重试失败项</span><span class="btn btn-secondary btn-sm">拒绝</span><span class="soft-chip">支持多选</span><span class="count-chip">8 条</span></div>
         <div class="ov-type-row"><span class="ftile ft-pdf">PDF</span><span class="ftile ft-jpg">JPG</span><span class="ftile ft-zip">ZIP</span><span class="ftile ft-txt">TXT</span><span class="type-chip type-text">文字</span><span class="type-chip type-image">图片</span></div>
-        <div class="ov-type-sub" style="margin-top:10px">状态从不只靠颜色区分：已保存带 ✓ 与文字，失败带警示图标与原因，等待带时钟与倒计时，离线项保留但置灰不可选。正文文字、按钮、状态标签的目标对比度 ≥ 4.5:1；可点击目标在 Windows 上 ≥ 30–36px 高，在 Android 上 ≥ 44–48dp。</div>
+        <div class="ov-type-sub" style="margin-top:10px">状态从不只靠颜色区分：已保存带 ✓ 与文字，失败带警示图标与原因，等待带时钟与倒计时，离线项置灰并写明「离线 / 仅剪贴板」。正文与按钮目标对比度 ≥ 4.5:1；触控目标：Android 主操作 46–48dp、整行可点；Windows 主按钮 36–48px、紧凑按钮 ≥ 28px 热区。</div>
       </div>
     </div>
   </section>
 
   <div class="ov-foot">
-    <span>LanClip · Phase 06 · Signal Paper / 信号纸 · 设计评审稿 v1.0 · 2026-12-18 · 本目录所有 HTML 与 PNG 均为设计原型，不包含可用的配对凭据（二维码为示例图案、配对码为占位符），未改动生产代码、资源、包名、应用名或图标。</span>
+    <span>LanClip · Phase 06-R · Signal Paper / 信号纸 · 设计评审稿 v1.1 · 2026-12-18 · 本目录所有 HTML 与 PNG 均为设计原型，不包含可用的配对凭据（二维码为示例图案、配对码为占位符），未改动生产代码、资源、包名、应用名或图标。应用图标暂用推荐候选 F「双屏一线」，最终待用户确认。</span>
     <span><a href="ui-prototype.html">交互原型</a> · <a href="windows-board.png">Windows 总览板</a> · <a href="android-board.png">Android 总览板</a> · <a href="../../../roadmap/06-ui-prototypes.md">设计说明</a></span>
   </div>
 </main>

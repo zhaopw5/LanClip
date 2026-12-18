@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06-R Candidate D · 搭档 / Screen Pair — Android 13+ themed / monochrome layer.
+  Single white fill + stroke (the launcher tints it); same transform as the foreground layer.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" role="img" aria-label="LanClip adaptive monochrome layer">
+
+  <g id="mark-mono" transform="translate(13.584 12.954) scale(0.15757)">
+  <defs>
+    <mask id="d-mono-halo" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="#FFFFFF"/>
+      <rect x="296" y="142" width="160" height="272" rx="60" fill="#000000"/>
+    </mask>
+  </defs>
+  <g id="monitor-and-stand" fill="#FFFFFF" mask="url(#d-mono-halo)">
+    <rect x="84" y="126" width="288" height="170" rx="40"/>
+    <rect x="192" y="296" width="36" height="32"/>
+    <rect x="148" y="328" width="124" height="26" rx="13"/>
+  </g>
+  <rect x="322" y="168" width="108" height="222" rx="34" fill="#FFFFFF"/>
+  </g>
+</svg>

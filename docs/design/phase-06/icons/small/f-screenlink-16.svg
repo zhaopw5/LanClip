@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06-R candidate F 双屏一线 / Screen Link — 16 px optical master.
+  Monitor (with content bars + stand), phone (with a content bar), straight vermilion link.
+  Hand-tuned on a 16-unit grid; export at 16×16 only (1:1).
+  Colors: ink #13282D · paper #F7F2E9 · vermilion #E4573B.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" role="img" aria-label="LanClip icon F · Screen Link · 16 px">
+  <g id="tile"><rect width="16" height="16" rx="3.6" fill="#13282D"/></g>
+  <g id="monitor">
+    <rect x="2" y="3.8" width="8" height="5.2" rx="1.8" fill="#F7F2E9"/>
+    <rect x="3.4" y="5" width="3.6" height="1" rx="0.5" fill="#13282D"/>
+    <rect x="3.4" y="6.9" width="2.2" height="1" rx="0.5" fill="#13282D"/>
+  </g>
+  <g id="monitor-stand" fill="#F7F2E9">
+    <rect x="5.4" y="9" width="1.2" height="1.2"/>
+    <rect x="3.8" y="10" width="4.4" height="1.2" rx="0.6"/>
+  </g>
+  <g id="phone">
+    <rect x="10.9" y="3" width="3.3" height="9.1" rx="1.6" fill="#F7F2E9"/>
+    <rect x="12" y="4" width="1.1" height="0.6" rx="0.3" fill="#13282D"/>
+    <rect x="11.5" y="5.2" width="2.2" height="1.1" rx="0.55" fill="#13282D"/>
+  </g>
+  <g id="link"><path d="M 7.6 8.2 L 12.1 8.2" fill="none" stroke="#E4573B" stroke-width="1.9" stroke-linecap="round"/></g>
+</svg>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06-R candidate D 搭档 / Screen Pair — monochrome tray glyph, 32 px.
+  One colour via currentColor; masked halo separates the overlapping phone from the monitor.
+  Export at 32×32 (1:1).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="LanClip tray glyph D · Screen Pair · 32 px">
+  <defs>
+    <mask id="d32-halo" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+      <rect width="32" height="32" fill="#FFFFFF"/>
+      <rect x="18.6" y="9.1" width="9.8" height="16.8" rx="3.8" fill="#000000"/>
+    </mask>
+  </defs>
+  <g fill="currentColor" mask="url(#d32-halo)">
+    <rect x="5" y="8" width="18" height="10.6" rx="2.8"/>
+    <rect x="12.4" y="18.6" width="2.2" height="1.9"/>
+    <rect x="9.6" y="20.3" width="8.2" height="1.9" rx="0.95"/>
+  </g>
+  <rect x="20" y="10.5" width="6.8" height="13.8" rx="2.4" fill="currentColor"/>
+</svg>

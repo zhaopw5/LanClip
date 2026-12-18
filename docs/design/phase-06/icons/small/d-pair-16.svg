@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06-R candidate D 搭档 / Screen Pair — 16 px optical master.
+  Monitor (content bars + stand) overlapped by a vermilion phone in front.
+  Hand-tuned on a 16-unit grid; export at 16×16 only (1:1).
+  Colors: ink #13282D · paper #F7F2E9 · vermilion #E4573B.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" role="img" aria-label="LanClip icon D · Screen Pair · 16 px">
+  <g id="tile"><rect width="16" height="16" rx="3.6" fill="#13282D"/></g>
+  <g id="monitor">
+    <rect x="2" y="3.8" width="9" height="5.4" rx="2.2" fill="#F7F2E9"/>
+    <rect x="3.4" y="4.9" width="4.2" height="1" rx="0.5" fill="#13282D"/>
+    <rect x="3.4" y="6.7" width="2.6" height="1" rx="0.5" fill="#13282D"/>
+  </g>
+  <g id="monitor-stand" fill="#F7F2E9">
+    <rect x="5.8" y="9.2" width="1.2" height="1.2"/>
+    <rect x="4" y="10.3" width="5" height="1.2" rx="0.6"/>
+  </g>
+  <g id="phone">
+    <rect x="10.2" y="5" width="3.8" height="8.2" rx="1.8" fill="#E4573B"/>
+    <rect x="11.6" y="6.1" width="1.2" height="0.55" rx="0.275" fill="#13282D"/>
+    <rect x="10.9" y="7.4" width="2.4" height="1.2" rx="0.6" fill="#F7F2E9"/>
+  </g>
+</svg>

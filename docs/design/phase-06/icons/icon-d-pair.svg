@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06-R icon candidate D — 搭档 / Screen Pair（极简电脑 + 手机）
+  The most literal dual-device mark: a warm-paper monitor (stand + two ink content lines)
+  with a vermilion phone overlapping its right side in front (ink speaker slot + paper
+  content line). No bridge, no arch — just the two devices together.
+  Default tile: ink #13282D; paper #F7F2E9; vermilion #E4573B; ink details.
+  512-unit master. Editable groups: #tile, #monitor, #monitor-stand, #phone.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">LanClip 图标候选 D · 搭档 / Screen Pair</title>
+  <desc id="desc">深墨圆角底上，一台带底座的暖纸显示器与一部叠在它右前方的朱砂色手机：显示器有两条深墨内容短线，手机有听筒槽和一条纸色内容线。</desc>
+
+  <g id="tile">
+    <rect width="512" height="512" rx="116" fill="#13282D"/>
+  </g>
+
+  <!-- Monitor behind: rounded screen with two ink content lines, stand stem + base. -->
+  <g id="monitor">
+    <rect x="84" y="126" width="288" height="170" rx="40" fill="#F7F2E9"/>
+    <rect x="118" y="160" width="148" height="26" rx="13" fill="#13282D"/>
+    <rect x="118" y="200" width="92" height="26" rx="13" fill="#13282D"/>
+  </g>
+  <g id="monitor-stand" fill="#F7F2E9">
+    <rect x="192" y="296" width="36" height="32"/>
+    <rect x="148" y="328" width="124" height="26" rx="13"/>
+  </g>
+
+  <!-- Vermilion phone in front-right: overlaps the monitor's right edge; ink speaker slot + paper content line. -->
+  <g id="phone">
+    <rect x="322" y="168" width="108" height="222" rx="34" fill="#E4573B"/>
+    <rect x="356" y="186" width="40" height="10" rx="5" fill="#13282D"/>
+    <rect x="342" y="226" width="68" height="24" rx="12" fill="#F7F2E9"/>
+  </g>
+</svg>

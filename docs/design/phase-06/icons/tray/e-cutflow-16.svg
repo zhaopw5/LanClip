@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06-R candidate E 切流 / Cutflow — monochrome tray glyph, 16 px.
+  One colour via currentColor; no tile. Two capsules whose opposing arrows are true
+  negative-space cuts (mask), so the arrow holes show the tray surface. Export at 16×16 (1:1).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" role="img" aria-label="LanClip tray glyph E · Cutflow · 16 px">
+  <defs>
+    <mask id="e16-tray-top" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16">
+      <rect width="16" height="16" fill="#FFFFFF"/>
+      <g fill="#000000" stroke="#000000">
+        <rect x="4" y="3.7" width="4.3" height="2" rx="1" stroke="none"/>
+        <path d="M 8.2 2.75 L 11.6 4.7 L 8.2 6.65 Z" stroke-width="0.7" stroke-linejoin="round"/>
+      </g>
+    </mask>
+    <mask id="e16-tray-bottom" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16">
+      <rect width="16" height="16" fill="#FFFFFF"/>
+      <g fill="#000000" stroke="#000000">
+        <rect x="7.7" y="10.3" width="4.3" height="2" rx="1" stroke="none"/>
+        <path d="M 7.8 9.35 L 4.4 11.3 L 7.8 13.25 Z" stroke-width="0.7" stroke-linejoin="round"/>
+      </g>
+    </mask>
+  </defs>
+  <rect x="2" y="2" width="12" height="5.4" rx="2.7" fill="currentColor" mask="url(#e16-tray-top)"/>
+  <rect x="2" y="8.6" width="12" height="5.4" rx="2.7" fill="currentColor" mask="url(#e16-tray-bottom)"/>
+</svg>

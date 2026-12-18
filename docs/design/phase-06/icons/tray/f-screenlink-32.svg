@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06-R candidate F 双屏一线 / Screen Link — monochrome tray glyph, 32 px.
+  Single colour via currentColor; no tile. Export at 32×32 (1:1).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="LanClip tray glyph F · Screen Link · 32 px">
+  <g fill="currentColor">
+    <rect x="5" y="9" width="15.2" height="9.6" rx="2.6"/>
+    <rect x="11.4" y="18.6" width="2" height="2"/>
+    <rect x="8.8" y="20.4" width="7.2" height="1.8" rx="0.9"/>
+    <rect x="22.4" y="6.8" width="5.8" height="17.2" rx="2.3"/>
+  </g>
+  <path d="M 17.6 15.4 L 24.6 15.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

@@ -11,14 +11,14 @@ LanClip 是一个 Windows 桌面端 + Android 客户端的个人局域网协同�
 
 > 交接文档（2026-12-17）：[`HANDOFF.md`](HANDOFF.md) — 记录尚未解决的 Windows 托盘问题、已做的完整性实验、当前状态与下一步建议。
 
-## Phase 06 设计评审（未实施，待审阅）
+## Phase 06-R 设计评审修订（未实施、未开始 07；不交付新 EXE/APK）
 
-远程计划分支 `plan/device-transfer`（`636dbea`）已合并（`964d4be`）。下一阶段把 LanClip 从「共享剪贴板」扩展为**通用局域网设备协作**：剪贴板是独立模块，新增**隔空传送文件**为第二模块；先打通 Windows↔Android 双向文件传输、保留旧剪贴板/设备/数据/安装路径，再逐步扩展。**本轮只交付设计，不改生产代码/资源/图标/包名/安装与数据路径，也未开始 Phase 07。** 请先审阅：
+远程计划分支 `plan/device-transfer`（`636dbea`）已合并（`964d4be`）。下一阶段把 LanClip 从「共享剪贴板」扩展为**通用局域网设备协作**：剪贴板独立模块 + **隔空传送文件**第二模块。**本轮只交付设计修订，不改生产代码/资源/图标/包名/安装与数据路径，未开始 Phase 07；旧的 0.1.3/0.1.4 EXE/APK 仍是旧界面，不是本设计的可运行交付物。** 请先审阅：
 
-- 入口与待确认事项：[docs/roadmap/06-design-review.md](docs/roadmap/06-design-review.md)
-- 架构设计：[docs/roadmap/06-architecture.md](docs/roadmap/06-architecture.md)
-- 界面原型（12 屏 + HTML）：[docs/roadmap/06-ui-prototypes.md](docs/roadmap/06-ui-prototypes.md) · [Windows 总览](docs/design/phase-06/ui/windows-board.png) · [Android 总览](docs/design/phase-06/ui/android-board.png)
-- 三套原创图标候选：[docs/roadmap/06-icon-candidates.md](docs/roadmap/06-icon-candidates.md) · [并排对比图](docs/design/phase-06/icons/icon-candidates-comparison.png)
+- 入口与待确认事项（**先看**）：[docs/roadmap/06-design-review.md](docs/roadmap/06-design-review.md)
+- 架构修订：[docs/roadmap/06-architecture.md](docs/roadmap/06-architecture.md)（双独立宿主 8765/8766 故障隔离；Android 峰值空间；TTL 10min/离线/单电脑/离线缓存/401/占位；剪贴板未来迁 HTTPS 仅 post-12）
+- 界面原型（**16 屏** = 原 12 屏精简 + W7/A7 发送等待三态 + W8/A8 文件未启用占位）：[docs/roadmap/06-ui-prototypes.md](docs/roadmap/06-ui-prototypes.md) · [Windows 总览](docs/design/phase-06/ui/windows-board.png) · [Android 总览](docs/design/phase-06/ui/android-board.png)
+- 图标候选（**A–C 原三套保留 + D 搭档 / E 切流 / F 双屏一线**，**新推荐 F**）：[docs/roadmap/06-icon-candidates.md](docs/roadmap/06-icon-candidates.md) · [六套对比图](docs/design/phase-06/icons/icon-candidates-comparison-6.png) · [界面语境图 A–F](docs/design/phase-06/icons/icon-in-context.png)
 - 计划原文：[docs/roadmap/06-12-checklist.md](docs/roadmap/06-12-checklist.md) · [transfer-contract.md](docs/roadmap/transfer-contract.md)
 
 ## Phase 05-R 复审修复（0.1.4 源码，未部署；不改界面）
@@ -32,7 +32,7 @@ LanClip 是一个 Windows 桌面端 + Android 客户端的个人局域网协同�
 
 ## 0. 0.1.4 更新（Phase 05 复审修复，**源码/隔离验证已构建，尚未部署**）
 
-> ⚠️ **本轮没有安装、没有替换正式实例，也没有读写真实用户数据**。已安装生产版仍是 **0.1.3**（`C:\Users\zpw\AppData\Local\Programs\LanClip\LanClip.exe`、数据 `%LOCALAPPDATA%\LanClip\data`）。0.1.4 只构建了隔离验证产物（`%LOCALAPPDATA%\LanClipTrayAB\phase05\artifact\LanClip.exe`）与 Android APK（`android\build\outputs\LanClip-android.apk`），等复审后再部署。完整说明见 [`docs\windows-tray-phase05.md`](docs/windows-tray-phase05.md)。
+> ⚠️ **没有安装、没有替换正式实例，也没有读写真实用户数据**。已安装生产版仍是 **0.1.3**（`C:\Users\zpw\AppData\Local\Programs\LanClip\LanClip.exe`、数据 `%LOCALAPPDATA%\LanClip\data`）。0.1.4 的隔离构建（`%LOCALAPPDATA%\LanClipTrayAB\phase05\artifact\LanClip.exe`）与 Android APK（`android\build\outputs\LanClip-android.apk`）**仍是旧界面/旧图标，不是 Phase 06 设计稿的可运行版本**；05-R 的修复也只验证、未部署。完整说明见 [`docs\windows-tray-phase05.md`](docs/windows-tray-phase05.md)、[`docs\windows-tray-phase05r.md`](docs/windows-tray-phase05r.md)。
 
 - **P1-01 build 回滚**：数据移回旧备份失败时**不再递归删除仍含 `data` 的新树**；保留新树并报告 `USER DATA LOCATION` 与恢复步骤（移回失败时改名为 `*.rollback-preserved-*` 并恢复旧程序；改名也失败则原地保留）。故障注入 B5 验证哨兵 `history.json`/`media` 未删。
 - **P1-02 OutputDir 归属**：非空 `-OutputDir` 只有确认是 LanClip 构建产物（`LanClip.exe`+`LanClip.dll`+`deps/runtimeconfig`+README/CHANGELOG/allow-firewall 之一）才允许替换；无关目录/假 exe 目录在构建前拒绝，哨兵 SHA-256 不变（B1/B2）。

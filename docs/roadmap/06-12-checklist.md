@@ -12,12 +12,21 @@
 
 ## 06｜先交互设计和技术方案
 
-> **状态（2026-12-18，Phase 06 设计交付，待用户审阅）**：以下 4 项交付物已完成并随 Phase 06 文档提交；**审阅通过前不启动 07**。评审入口：[06-design-review.md](06-design-review.md)；架构 [06-architecture.md](06-architecture.md)；界面 [06-ui-prototypes.md](06-ui-prototypes.md)；图标 [06-icon-candidates.md](06-icon-candidates.md)。本阶段未改生产代码/资源/安装数据。
+> **状态（2026-12-18，Phase 06 初轮 + 06-R 复审修订完成，待用户审阅）**：以下 4 项交付物已完成；**审阅通过前不启动 07**。阶段 05-R 代码修复见 [`docs/windows-tray-phase05r.md`](../windows-tray-phase05r.md)（独立提交 `13cba01`，不改界面）。评审入口：[06-design-review.md](06-design-review.md)；架构修订 [06-architecture.md](06-architecture.md)；界面修订 [06-ui-prototypes.md](06-ui-prototypes.md)；图标 [06-icon-candidates.md](06-icon-candidates.md)。本阶段未改生产代码/资源/安装数据。
 
 - [x] 从阶段05结束后的代码梳理设备、配对、鉴权、网络、数据目录、剪贴板、日志和界面依赖。列出保留、提取、新增的类和对应风险。确认旧安装、自启动和配对如何兼容。（交付：[06-architecture.md](06-architecture.md) §1–§2、§5）
-- [x] 交付Windows与Android可查看的界面原型，覆盖已连接、未连接、选择设备、待接收、传输中、部分失败。把接收文件从剪贴板页面也能看见的方式画清楚。（交付：[06-ui-prototypes.md](06-ui-prototypes.md)、`docs/design/phase-06/ui/` 12 屏 + 总览板 + 可交互 HTML）
-- [x] 交付三套原创应用图标候选，分别尝试双设备互联、双向流动、模块组合。提供一张并排对比图，包含Windows 16/24/32像素实际尺寸、深浅任务栏及Android圆形和圆角方形预览。图形不依赖剪贴板、文件夹、字母细节或既有品牌标志。（交付：[06-icon-candidates.md](06-icon-candidates.md)、`docs/design/phase-06/icons/icon-candidates-comparison.png`）
-- [x] 给出推荐方案与取舍。产品名暂用LanClip，可提备选名。图标定稿前保留旧资源，不改包名、签名、配对URI、安装目录或数据路径。此阶段只做方案和原型，无需动生产代码。（交付：[06-design-review.md](06-design-review.md) §2–§3，待用户审阅/选择）
+- [x] 交付Windows与Android可查看的界面原型，覆盖已连接、未连接、选择设备、待接收、传输中、部分失败。把接收文件从剪贴板页面也能看见的方式画清楚。（交付：[06-ui-prototypes.md](06-ui-prototypes.md)、`docs/design/phase-06/ui/` **16 屏** = 原 W1–W6/A1–A6 精简 + **W7/A7 发送等待三态** + **W8/A8 文件未启用占位**；8 屏总览板 + 可交互 HTML；辅助文案较初版删减 31%–49%。06-R 复审修订）
+- [x] 交付三套原创应用图标候选，分别尝试双设备互联、双向流动、模块组合。提供一张并排对比图，包含Windows 16/24/32像素实际尺寸、深浅任务栏及Android圆形和圆角方形预览。图形不依赖剪贴板、文件夹、字母细节或既有品牌标志。（交付：[06-icon-candidates.md](06-icon-candidates.md)、`docs/design/phase-06/icons/`：**A–C 原三套保留 + D 搭档/E 切流/F 双屏一线新增**，共六套；六套对比图 `icon-candidates-comparison-6.png`、界面语境图 `icon-in-context.png`；06-R 推荐 **F**，待用户确认）
+- [x] 给出推荐方案与取舍。产品名暂用LanClip，可提备选名。图标定稿前保留旧资源，不改包名、签名、配对URI、安装目录或数据路径。此阶段只做方案和原型，无需动生产代码。（交付：[06-design-review.md](06-design-review.md) §2–§3：推荐 F 图标、双独立宿主、TTL 10 分钟/离线/Android 单电脑/不持久化离线历史/401 只清文件凭据/Phase 07 占位等，待用户审阅/选择）
+
+### 06-R 复审修订（设计，2026-12-18；仅设计稿，未开始 07）
+
+- 保留模块化单体；**8765/8766 两个独立宿主/独立启停与故障隔离**（`HostSupervisor`；一个绑定失败不拖垮另一个）；Phase 07 传输关闭/不创建 8766/文件路由与凭据，仅占位。
+- Android 峰值磁盘：暂存 S 与最终 SAF 文件 S 同时存在 → 峰值 S+S；批次目标卷需 `ΣS + Smax + 64 MiB`，应用私有卷 `Smax + 64 MiB`；读不到 SAF 空间时 best-effort、失败不伪成功；Windows `.part` 同目录改名不双份。UI 显示「需预留空间」。
+- 剪贴板未来迁 HTTPS 仅列为 **post-12** 后续路线（v1 兼容/双栈/旧端升级），不纳入 07–12、不改本轮协议。
+- 统一口径：邀请 TTL 两方向 **10 分钟**；PC→手机可发离线邀请（等待/超时/取消，不虚报）；手机→PC 电脑离线不可发、无队列；Android 仅一台电脑（切换=断开+重扫）；Android 不新增持久离线历史（A2 改离线空态；`files/media` 清理规则见架构）；文件凭据 401/403 **只清文件凭据/任务**，剪贴板配对与同步继续；Phase 07 文件未启用占位 W8/A8 与旧端「需升级」区分口径见架构五态表。
+- UI：删减辅助说明/解释性侧栏/嵌套卡片（原 12 屏总字数 −49.3%、小字 −57.8%；16 屏合计较旧 12 屏 −31.3%），放大主信息与主操作；W7/A7 一屏三态（等待接受 / 正在发送 / 等待对方保存，三者都不是成功）；W8/A8 占位；全部 16 屏使用推荐 **F** 图标；`icon-in-context.png` 展示 A–F 六套在 Windows/Android 的真实界面语境。
+- 验证：UI `verify.py` 114 PASS / 0 FAIL（纯静态）；icons `build/verify.py` 全绿（72 SVG/90 PNG、六套 36/36 任务栏实像素 1:1）；评审入口 [06-design-review.md](06-design-review.md)。**未改生产代码/资源/数据；未部署；未生成新 EXE/APK；未开始 07；旧 EXE/APK 不是新界面交付物。**
 
 ## 07｜先容纳第二个模块，保持旧功能可用
 

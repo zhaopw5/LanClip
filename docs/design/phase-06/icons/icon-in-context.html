@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1800">
+<title>LanClip 图标界面语境 · 六套候选 · Phase 06-R</title>
+<style>
+  :root{
+    --page:#EDE6D9; --card:#FBF8F1; --line:#DCD3C3; --ink:#10272C; --ink2:#13282D; --paper:#F7F2E9;
+    --red:#E4573B; --teal:#1B7F78; --teal2:#2AA198; --butter:#F0C36A; --muted:#5F6C6B; --faint:#858D88;
+    --sans:"Noto Sans SC","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+    --serif:"Noto Serif SC","Songti SC","STSong","SimSun",Georgia,serif;
+    --mono:"Cascadia Mono","Consolas","Courier New",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--page)}
+  body{width:1800px;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  .page{width:1800px;padding:24px 36px 18px;background:var(--page)}
+  img{max-width:none}
+  .topline{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:.16em;font-weight:600;color:var(--ink)}
+  .brand{display:flex;align-items:center;gap:8px;text-transform:uppercase}
+  .brand .mk{width:9px;height:9px;background:var(--red);border-radius:2px}
+  .brand .sl{color:var(--red);font-weight:700;letter-spacing:0}
+  .meta{font-weight:500;letter-spacing:.09em;color:var(--muted);font-size:9.5px}
+  .meta .sep{color:var(--faint);margin:0 4px}
+
+  .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:26px;margin-top:8px}
+  h1{font-family:var(--serif);font-weight:700;font-size:40px;line-height:1.12;letter-spacing:1px;margin:0 0 6px;color:var(--ink)}
+  h1 .h1-note{font-family:var(--serif);font-weight:500;font-size:16px;letter-spacing:1.5px;color:#6A6F66;margin-left:14px;white-space:nowrap}
+  .lede{font-size:12px;line-height:1.68;color:#3E4E4E;margin:0;max-width:1120px;text-wrap:pretty}
+  .lede b{color:var(--ink);font-weight:600;white-space:nowrap}
+  .hmeta{flex:none;text-align:right;font-size:9.5px;line-height:1.7;color:var(--muted);white-space:nowrap}
+  .hmeta b{display:inline-block;font-family:var(--mono);font-weight:600;color:var(--ink);background:rgba(16,39,44,.055);border-radius:4px;padding:2px 6px;margin-left:6px;font-size:9px}
+
+  .legend{display:flex;justify-content:space-between;gap:20px;margin:10px 2px 8px;font-size:10px;line-height:1.55;color:var(--muted)}
+  .legend b{color:var(--ink);font-weight:600;letter-spacing:.06em;margin-right:5px}
+  .legend-r{color:var(--faint);white-space:nowrap}
+
+  .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;align-items:start}
+  .cc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 12px 12px;position:relative}
+  .cc.rec{border-color:rgba(228,87,59,.62);box-shadow:0 0 0 1px rgba(228,87,59,.10) inset;background:linear-gradient(0deg,rgba(228,87,59,.025),rgba(228,87,59,.025)),var(--card)}
+  .cc.rec::before{content:"";position:absolute;left:-1px;top:20px;bottom:20px;width:4px;border-radius:0 4px 4px 0;background:var(--red)}
+  .chead{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-height:36px}
+  .idx{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:var(--ink);color:var(--paper);font-family:Georgia,serif;font-size:13px;font-weight:700;flex:none}
+  .cc.rec .idx{background:var(--red);color:#FFF8F0}
+  .cnames{min-width:0}
+  .cname{font-family:var(--serif);font-size:20px;font-weight:700;letter-spacing:1px;line-height:1.15;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .cen{font-size:8px;letter-spacing:.2em;color:var(--muted);font-weight:600;margin-top:2px}
+  .badge{display:inline-block;background:var(--red);color:#FFF8F0;font-family:var(--sans);font-size:8.5px;font-weight:700;letter-spacing:.12em;padding:3px 6px;border-radius:999px;line-height:1}
+  .tag{display:inline-block;background:rgba(16,39,44,.07);color:var(--muted);font-family:var(--sans);font-size:8px;font-weight:600;letter-spacing:.08em;padding:3px 6px;border-radius:999px;line-height:1}
+
+  .blabel{display:flex;align-items:center;gap:6px;margin:6px 2px 4px;font-size:8px;letter-spacing:.1em;color:var(--ink);font-weight:700}
+  .blabel em{font-style:normal;font-weight:600;color:var(--muted);letter-spacing:.06em}
+  .blabel i{flex:1;height:1px;background:rgba(16,39,44,.11);margin-left:2px}
+
+  /* Windows app mock: titlebar + sidebar + main; followed by a mini taskbar */
+  .win{border-radius:10px;overflow:hidden;border:1px solid rgba(16,39,44,.12);font-size:8.5px}
+  .win.light{background:#FBF8F1;color:var(--ink)}
+  .win.dark{background:#152F34;color:var(--paper);border-color:rgba(247,242,233,.12)}
+  .tbar{height:25px;display:flex;align-items:center;gap:5px;padding:0 7px;position:relative}
+  .win.light .tbar{background:#F2ECE1;border-bottom:1px solid rgba(16,39,44,.08)}
+  .win.dark .tbar{background:#10272C;border-bottom:1px solid rgba(247,242,233,.08)}
+  .tbar img{display:block;flex:none}
+  .tname{font-size:9px;font-weight:700;letter-spacing:.02em}
+  .tconn{display:inline-flex;align-items:center;gap:3px;font-size:7px;line-height:1;padding:2px 5px;border-radius:999px;white-space:nowrap}
+  .win.light .tconn{background:rgba(27,127,120,.12);color:#1B7F78}
+  .win.dark .tconn{background:rgba(42,161,152,.2);color:#8FD9D2}
+  .tconn i{display:block;width:4px;height:4px;border-radius:50%;background:currentColor}
+  .tsp{flex:1}
+  .tctl{font-size:8px;opacity:.45;line-height:1;width:9px;text-align:center;flex:none}
+  .wbody{display:flex;height:99px}
+  .side{width:84px;flex:none;padding:6px 6px 5px;display:flex;flex-direction:column}
+  .win.light .side{background:#F5F0E6;border-right:1px solid rgba(16,39,44,.07)}
+  .win.dark .side{background:#10272C;border-right:1px solid rgba(247,242,233,.07)}
+  .sbrand{display:flex;align-items:center;gap:5px;padding:1px 1px 5px;margin-bottom:3px}
+  .sbrand img{display:block;flex:none;border-radius:7px}
+  .sbrand span{font-size:9px;font-weight:700;letter-spacing:.01em}
+  .snav{display:flex;align-items:center;gap:5px;height:15px;padding:0 4px;border-radius:4px;font-size:8px;line-height:1;white-space:nowrap;margin-bottom:1px}
+  .snav i{display:block;width:5px;height:5px;border-radius:1.5px;flex:none;background:currentColor;opacity:.32}
+  .win.light .snav{color:rgba(16,39,44,.62)}
+  .win.dark .snav{color:rgba(247,242,233,.62)}
+  .win.light .snav.on{background:rgba(228,87,59,.10);color:var(--ink);font-weight:600}
+  .win.dark .snav.on{background:rgba(228,87,59,.18);color:#FBF6EC;font-weight:600}
+  .snav.on i{background:var(--red);opacity:1}
+  .main{flex:1;padding:7px 7px;min-width:0}
+  .mh{display:flex;align-items:center;gap:5px;margin-bottom:5px}
+  .msearch{flex:1;height:10px;border-radius:5px}
+  .win.light .msearch{background:rgba(16,39,44,.06)}
+  .win.dark .msearch{background:rgba(247,242,233,.08)}
+  .bar{display:block;height:5px;border-radius:3px}
+  .win.light .bar{background:rgba(16,39,44,.14)}
+  .win.dark .bar{background:rgba(247,242,233,.16)}
+  .w62{width:62%}.w82{width:82%}.w54{width:54%}.w70{width:70%}.w40{width:40%}
+  .mcard{padding:5px 6px;border-radius:6px;margin-bottom:4px;display:flex;flex-direction:column;gap:4px}
+  .win.light .mcard{background:#FFFFFF;border:1px solid rgba(16,39,44,.07)}
+  .win.dark .mcard{background:rgba(247,242,233,.055);border:1px solid rgba(247,242,233,.07)}
+
+  .mtask{display:flex;align-items:center;gap:5px;height:30px;padding:0 7px;border-radius:8px;margin-top:4px;overflow:hidden}
+  .mtask.light{background:#F3F0EA;border:1px solid rgba(16,39,44,.11);color:var(--ink)}
+  .mtask.dark{background:#1E2427;border:1px solid rgba(247,242,233,.10);color:var(--paper)}
+  .mstart{display:grid;grid-template-columns:4.5px 4.5px;gap:1.5px;flex:none}
+  .mstart i{display:block;width:4.5px;height:4.5px;border-radius:1px;background:currentColor;opacity:.5}
+  .mfind{display:inline-flex;align-items:center;gap:3px;height:15px;padding:0 6px;border-radius:8px;font-size:7px;white-space:nowrap;flex:none}
+  .mtask.light .mfind{background:rgba(16,39,44,.065);color:rgba(16,39,44,.55)}
+  .mtask.dark .mfind{background:rgba(247,242,233,.075);color:rgba(247,242,233,.6)}
+  .mfind i{display:block;width:4.5px;height:4.5px;border:1px solid currentColor;border-radius:50%}
+  .mdiv{width:1px;height:14px;flex:none}
+  .mtask.light .mdiv{background:rgba(16,39,44,.13)}
+  .mtask.dark .mdiv{background:rgba(247,242,233,.14)}
+  .mghost{width:15px;height:15px;border-radius:4px;flex:none}
+  .mtask.light .mghost{background:rgba(16,39,44,.14)}
+  .mtask.dark .mghost{background:rgba(247,242,233,.13)}
+  .miconwrap{position:relative;display:flex;align-items:center;justify-content:center;width:30px;height:28px;flex:none}
+  .miconwrap img{display:block}
+  .mrun{position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:8px;height:2px;border-radius:1px;background:var(--red)}
+  .msp{flex:1}
+  .mclock{font-size:8px;flex:none;font-variant-numeric:tabular-nums;opacity:.7}
+
+  /* Android */
+  .andtop{display:flex;align-items:center;gap:6px;height:36px;padding:0 8px;border-radius:9px;background:#F7F2E9;border:1px solid rgba(16,39,44,.10)}
+  .andtop img{display:block;flex:none;border-radius:6px}
+  .aname{font-size:10.5px;font-weight:700;letter-spacing:.02em}
+  .apill{display:inline-flex;align-items:center;gap:3px;font-size:7px;line-height:1;padding:2.5px 5px;border-radius:999px;background:rgba(27,127,120,.12);color:#1B7F78;font-weight:600;white-space:nowrap}
+  .apill i{display:block;width:4px;height:4px;border-radius:50%;background:#1B7F78}
+  .asp{flex:1}
+  .adots{display:flex;gap:2.5px}
+  .adots i{display:block;width:3.5px;height:3.5px;border-radius:50%;background:rgba(16,39,44,.32)}
+  .andhome{display:flex;align-items:center;justify-content:center;gap:16px;height:94px;margin-top:6px;border-radius:11px;background:#13282D;padding:0 8px}
+  .launch{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .amask{width:56px;height:56px;overflow:hidden;background:#13282D;flex:none}
+  .amask.circle{border-radius:50%}
+  .amask.squircle{border-radius:15px}
+  .amask img{display:block;width:56px;height:56px}
+  .launch span{font-size:7.5px;color:rgba(247,242,233,.68);letter-spacing:.04em;line-height:1}
+  .ahint{font-size:7px;line-height:1.6;color:rgba(247,242,233,.42);text-align:left;margin-left:2px;letter-spacing:.02em}
+
+  .foot{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-top:12px;padding:0 3px;font-size:10px;line-height:1.65;color:#6B7470;letter-spacing:.01em}
+  .foot-l{max-width:1160px}
+  .foot-l b{color:var(--ink);font-weight:600;letter-spacing:.04em}
+  .foot-r{text-align:right;white-space:nowrap;color:#6B7470}
+  .foot-r .sub{display:block;color:#8B918C;font-size:9px;letter-spacing:.03em;margin-top:2px}
+
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="topline">
+    <div class="brand"><span class="mk"></span>LANCLIP <span class="sl">/</span> PHASE 06-R <span class="sl">/</span> ICON IN CONTEXT</div>
+    <div class="meta">DESIGN REVIEW ONLY<span class="sep">·</span>2026-12-18<span class="sep">·</span>UI 模拟，不改 UI 原型 / 生产代码</div>
+  </div>
+
+  <header class="hero">
+    <div>
+      <h1>把六套图标放进界面里<span class="h1-note">同一套界面，六种第一眼</span></h1>
+      <p class="lede">Windows 标题栏 / 侧栏 / 任务栏（浅色 + 深色）与 Android 顶栏 / 启动图标（圆形 + 圆角方形）——同一套「信号纸」界面语境，并排比较哪一枚先被认出。本轮推荐 <b>F 双屏一线</b>；<b>A–C</b> 初轮保留，<b>D / E</b> 新增。</p>
+    </div>
+    <div class="hmeta">Windows 标题栏 <b>18px</b> · 侧栏 <b>32px</b> · 任务栏 <b>24px</b><br>Android 顶栏 <b>25px</b> · 启动图标 <b>56px</b> · 自适应层</div>
+  </header>
+
+  <div class="legend">
+    <div><b>读图</b>每列一套候选，自上而下：Windows 浅色（标题栏 + 侧栏 + 任务栏）→ Windows 深色 → Android（顶栏 + 启动图标圆形 / 圆角方形）。浅色应用内用默认墨底纸标；深色应用内用反白纸底；系统任务栏两色都用默认墨底（与主评审图一致）。</div>
+    <div class="legend-r">界面为评审用模拟，沿用 UI 原型的暖纸 + 墨色外壳；未改动 UI 原型与任何生产资源。</div>
+  </div>
+
+  <div class="grid">
+
+    <section class="cc">
+      <div class="chead">
+        <span class="idx">A</span>
+        <div class="cnames"><div class="cname">双屏牵桥 <span class="tag">初轮</span></div><div class="cen">LINKED SCREENS</div></div>
+      </div>
+      <div class="blabel"><span>WINDOWS</span><em>浅色 · LIGHT</em><i></i></div>
+      <div class="win light">
+        <div class="tbar">
+          <img src="png/a-linked-32.png" width="18" height="18" alt="双屏牵桥 标题栏图标">
+          <span class="tname">LanClip</span>
+          <span class="tconn"><i></i>已连接</span>
+          <span class="tsp"></span>
+          <span class="tctl">–</span><span class="tctl">□</span><span class="tctl">×</span>
+        </div>
+        <div class="wbody">
+          <div class="side">
+            <div class="sbrand"><img src="png/a-linked-32.png" width="32" height="32" alt="双屏牵桥 侧栏图标"><span>LanClip</span></div>
+            <div class="snav on"><i></i>剪贴板</div>
+            <div class="snav"><i></i>文件</div>
+            <div class="snav"><i></i>设备</div>
+          </div>
+          <div class="main">
+            <div class="mh"><i class="bar w62"></i><i class="msearch"></i></div>
+            <div class="mcard"><i class="bar w82"></i><i class="bar w54"></i></div>
+            <div class="mcard"><i class="bar w70"></i><i class="bar w40"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="mtask light">
+        <span class="mstart"><i></i><i></i><i></i><i></i></span>
+        <span class="mfind"><i></i>搜索</span>
+        <span class="mdiv"></span>
+        <span class="mghost"></span>
+        <span class="miconwrap"><img src="png/a-linked-24.png" width="24" height="24" alt="双屏牵桥 任务栏图标"><i class="mrun"></i></span>
+        <span class="msp"></span>
+        <span class="mclock">19:06</span>
+      </div>
+      <div class="blabel" style="margin-top:10px"><span>WINDOWS</span><em>深色 · DARK</em><i></i></div>
+      <div class="win dark">
+        <div class="tbar">
+          <img src="png/a-linked-light-256.png" width="18" height="18" alt="双屏牵桥 标题栏图标">
+          <span class="tname">LanClip</span>
+          <span class="tconn"><i></i>已连接</span>
+          <span class="tsp"></span>
+          <span class="tctl">–</span><span class="tctl">□</span><span class="tctl">×</span>
+        </div>
+        <div class="wbody">
+          <div class="side">
+            <div class="sbrand"><img src="png/a-linked-light-256.png" width="32" height="32" alt="双屏牵桥 侧栏图标"><span>LanClip</span></div>
+            <div class="snav on"><i></i>剪贴板</div>
+            <div class="snav"><i></i>文件</div>
+            <div class="snav"><i></i>设备</div>
+          </div>
+          <div class="main">
+            <div class="mh"><i class="bar w62"></i><i class="msearch"></i></div>
+            <div class="mcard"><i class="bar w82"></i><i class="bar w54"></i></div>
+            <div class="mcard"><i class="bar w70"></i><i class="bar w40"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="mtask dark">
+        <span class="mstart"><i></i><i></i><i></i><i></i></span>
+        <span class="mfind"><i></i>搜索</span>
+        <span class="mdiv"></span>
+        <span class="mghost"></span>
+        <span class="miconwrap"><img src="png/a-linked-24.png" width="24" height="24" alt="双屏牵桥 任务栏图标"><i class="mrun"></i></span>
+        <span class="msp"></span>
+        <span class="mclock">19:06</span>
+      </div>
+      <div class="blabel" style="margin-top:10px"><span>ANDROID</span><em>顶栏 · 启动图标</em><i></i></div>
+      <div class="andtop">
+        <img src="png/a-linked-32.png" width="25" height="25" alt="双屏牵桥 Android 顶栏图标">
+        <span class="aname">LanClip</span>
+        <span class="apill"><i></i>在线</span>
+        <span class="asp"></span>
+        <span class="adots"><i></i><i></i><i></i></span>
+      </div>
+      <div class="andhome">
+        <div class="launch"><div class="amask circle"><img src="android/a-linked-adaptive-72.svg" width="56" height="56" alt="双屏牵桥 圆形启动图标"></div><span>圆形</span></div>
+        <div class="launch"><div class="amask squircle"><img src="android/a-linked-adaptive-72.svg" width="56" height="56" alt="双屏牵桥 圆角方形启动图标"></div><span>圆角方形</span></div>
+        <span class="ahint">自适应层<br>启动图标</span>
+      </div>
+    </section>
+    <section class="cc">
+      <div class="chead">
+        <span class="idx">B</span>
+        <div class="cnames"><div class="cname">对流结 <span class="tag">初轮</span></div><div class="cen">COUNTERFLOW</div></div>
+      </div>
+      <div class="blabel"><span>WINDOWS</span><em>浅色 · LIGHT</em><i></i></div>
+      <div class="win light">
+        <div class="tbar">
+          <img src="png/b-flow-32.png" width="18" height="18" alt="对流结 标题栏图标">
+          <span class="tname">LanClip</span>
+          <span class="tconn"><i></i>已连接</span>
+          <span class="tsp"></span>
+          <span class="tctl">–</span><span class="tctl">□</span><span class="tctl">×</span>
+        </div>
+        <div class="wbody">
+          <div class="side">
+            <div class="sbrand"><img src="png/b-flow-32.png" width="32" height="32" alt="对流结 侧栏图标"><span>LanClip</span></div>
+            <div class="snav on"><i></i>剪贴板</div>
+            <div class="snav"><i></i>文件</div>
+            <div class="snav"><i></i>设备</div>
+          </div>
+          <div class="main">
+            <div class="mh"><i class="bar w62"></i><i class="msearch"></i></div>
+            <div class="mcard"><i class="bar w82"></i><i class="bar w54"></i></div>
+            <div class="mcard"><i class="bar w70"></i><i class="bar w40"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="mtask light">
+        <span class="mstart"><i></i><i></i><i></i><i></i></span>
+        <span class="mfind"><i></i>搜索</span>
+        <span class="mdiv"></span>
+        <span class="mghost"></span>
+        <span class="miconwrap"><img src="png/b-flow-24.png" width="24" height="24" alt="对流结 任务栏图标"><i class="mrun"></i></span>
+        <span class="msp"></span>
+        <span class="mclock">19:06</span>
+      </div>
+      <div class="blabel" style="margin-top:10px"><span>WINDOWS</span><em>深色 · DARK</em><i></i></div>
+      <div class="win dark">
+        <div class="tbar">
+          <img src="png/b-flow-light-256.png" width="18" height="18" alt="对流结 标题栏图标">
+          <span class="tname">LanClip</span>
+          <span class="tconn"><i></i>已连接</span>
+          <span class="tsp"></span>
+          <span class="tctl">–</span><span class="tctl">□</span><span class="tctl">×</span>
+        </div>
+        <div class="wbody">
+          <div class="side">
+            <div class="sbrand"><img src="png/b-flow-light-256.png" width="32" height="32" alt="对流结 侧栏图标"><span>LanClip</span></div>
+            <div class="snav on"><i></i>剪贴板</div>
+            <div class="snav"><i></i>文件</div>
+            <div class="snav"><i></i>设备</div>
+          </div>
+          <div class="main">
+            <div class="mh"><i class="bar w62"></i><i class="msearch"></i></div>
+            <div class="mcard"><i class="bar w82"></i><i class="bar w54"></i></div>
+            <div class="mcard"><i class="bar w70"></i><i class="bar w40"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="mtask dark">
+        <span class="mstart"><i></i><i></i><i></i><i></i></span>
+        <span class="mfind"><i></i>搜索</span>
+        <span class="mdiv"></span>
+        <span class="mghost"></span>
+        <span class="miconwrap"><img src="png/b-flow-24.png" width="24" height="24" alt="对流结 任务栏图标"><i class="mrun"></i></span>
+        <span class="msp"></span>
+        <span class="mclock">19:06</span>
+      </div>
+      <div class="blabel" style="margin-top:10px"><span>ANDROID</span><em>顶栏 · 启动图标</em><i></i></div>
+      <div class="andtop">
+        <img src="png/b-flow-32.png" width="25" height="25" alt="对流结 Android 顶栏图标">
+        <span class="aname">LanClip</span>
+        <span class="apill"><i></i>在线</span>
+        <span class="asp"></span>
+        <span class="adots"><i></i><i></i><i></i></span>
+      </div>
+      <div class="andhome">
+        <div class="launch"><div class="amask circle"><img src="android/b-flow-adaptive-72.svg" width="56" height="56" alt="对流结 圆形启动图标"></div><span>圆形</span></div>
+        <div class="launch"><div class="amask squircle"><img src="android/b-flow-adaptive-72.svg" width="56" height="56" alt="对流结 圆角方形启动图标"></div><span>圆角方形</span></div>
+        <span class="ahint">自适应层<br>启动图标</span>
+      </div>
+    </section>
+    <section class="cc">
+      <div class="chead">
+        <span class="idx">C</span>
+        <div class="cnames"><div class="cname">三叶集 <span class="tag">初轮</span></div><div class="cen">TRIO HUB</div></div>
+      </div>
+      <div class="blabel"><span>WINDOWS</span><em>浅色 · LIGHT</em><i></i></div>
+      <div class="win light">
+        <div class="tbar">
+          <img src="png/c-modules-32.png" width="18" height="18" alt="三叶集 标题栏图标">
+          <span class="tname">LanClip</span>
+          <span class="tconn"><i></i>已连接</span>
+          <span class="tsp"></span>
+          <span class="tctl">–</span><span class="tctl">□</span><span class="tctl">×</span>
+        </div>
+        <div class="wbody">
+          <div class="side">
+            <div class="sbrand"><img src="png/c-modules-32.png" width="32" height="32" alt="三叶集 侧栏图标"><span>LanClip</span></div>
+            <div class="snav on"><i></i>剪贴板</div>
+            <div class="snav"><i></i>文件</div>
+            <div class="snav"><i></i>设备</div>
+          </div>
+          <div class="main">
+            <div class="mh"><i class="bar w62"></i><i class="msearch"></i></div>
+            <div class="mcard"><i class="bar w82"></i><i class="bar w54"></i></div>
+            <div class="mcard"><i class="bar w70"></i><i class="bar w40"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="mtask light">
+        <span class="mstart"><i></i><i></i><i></i><i></i></span>
+        <span class="mfind"><i></i>搜索</span>
+        <span class="mdiv"></span>
+        <span class="mghost"></span>
+        <span class="miconwrap"><img src="png/c-modules-24.png" width="24" height="24" alt="三叶集 任务栏图标"><i class="mrun"></i></span>
+        <span class="msp"></span>
+        <span class="mclock">19:06</span>
+      </div>
+      <div class="blabel" style="margin-top:10px"><span>WINDOWS</span><em>深色 · DARK</em><i></i></div>
+      <div class="win dark">
+        <div class="tbar">
+          <img src="png/c-modules-light-256.png" width="18" height="18" alt="三叶集 标题栏图标">
+          <span class="tname">LanClip</span>
+          <span class="tconn"><i></i>已连接</span>
+          <span class="tsp"></span>
+          <span class="tctl">–</span><span class="tctl">□</span><span class="tctl">×</span>
+        </div>
+        <div class="wbody">
+          <div class="side">
+            <div class="sbrand"><img src="png/c-modules-light-256.png" width="32" height="32" alt="三叶集 侧栏图标"><span>LanClip</span></div>
+            <div class="snav on"><i></i>剪贴板</div>
+            <div class="snav"><i></i>文件</div>
+            <div class="snav"><i></i>设备</div>
+          </div>
+          <div class="main">
+            <div class="mh"><i class="bar w62"></i><i class="msearch"></i></div>
+            <div class="mcard"><i class="bar w82"></i><i class="bar w54"></i></div>
+            <div class="mcard"><i class="bar w70"></i><i class="bar w40"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="mtask dark">
+        <span class="mstart"><i></i><i></i><i></i><i></i></span>
+        <span class="mfind"><i></i>搜索</span>
+        <span class="mdiv"></span>
+        <span class="mghost"></span>
+        <span class="miconwrap"><img src="png/c-modules-24.png" width="24" height="24" alt="三叶集 任务栏图标"><i class="mrun"></i></span>
+        <span class="msp"></span>
+        <span class="mclock">19:06</span>
+      </div>
+      <div class="blabel" style="margin-top:10px"><span>ANDROID</span><em>顶栏 · 启动图标</em><i></i></div>
+      <div class="andtop">
+        <img src="png/c-modules-32.png" width="25" height="25" alt="三叶集 Android 顶栏图标">
+        <span class="aname">LanClip</span>
+        <span class="apill"><i></i>在线</span>
+        <span class="asp"></span>
+        <span class="adots"><i></i><i></i><i></i></span>
+      </div>
+      <div class="andhome">
+        <div class="launch"><div class="amask circle"><img src="android/c-modules-adaptive-72.svg" width="56" height="56" alt="三叶集 圆形启动图标"></div><span>圆形</span></div>
+        <div class="launch"><div class="amask squircle"><img src="android/c-modules-adaptive-72.svg" width="56" height="56" alt="三叶集 圆角方形启动图标"></div><span>圆角方形</span></div>
+        <span class="ahint">自适应层<br>启动图标</span>
+      </div>
+    </section>
+    <section class="cc">
+      <div class="chead">
+        <span class="idx">D</span>
+        <div class="cnames"><div class="cname">搭档 <span class="tag">新增</span></div><div class="cen">SCREEN PAIR</div></div>
+      </div>
+      <div class="blabel"><span>WINDOWS</span><em>浅色 · LIGHT</em><i></i></div>
+      <div class="win light">
+        <div class="tbar">
+          <img src="png/d-pair-32.png" width="18" height="18" alt="搭档 标题栏图标">
+          <span class="tname">LanClip</span>
+          <span class="tconn"><i></i>已连接</span>
+          <span class="tsp"></span>
+          <span class="tctl">–</span><span class="tctl">□</span><span class="tctl">×</span>
+        </div>
+        <div class="wbody">
+          <div class="side">
+            <div class="sbrand"><img src="png/d-pair-32.png" width="32" height="32" alt="搭档 侧栏图标"><span>LanClip</span></div>
+            <div class="snav on"><i></i>剪贴板</div>
+            <div class="snav"><i></i>文件</div>
+            <div class="snav"><i></i>设备</div>
+          </div>
+          <div class="main">
+            <div class="mh"><i class="bar w62"></i><i class="msearch"></i></div>
+            <div class="mcard"><i class="bar w82"></i><i class="bar w54"></i></div>
+            <div class="mcard"><i class="bar w70"></i><i class="bar w40"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="mtask light">
+        <span class="mstart"><i></i><i></i><i></i><i></i></span>
+        <span class="mfind"><i></i>搜索</span>
+        <span class="mdiv"></span>
+        <span class="mghost"></span>
+        <span class="miconwrap"><img src="png/d-pair-24.png" width="24" height="24" alt="搭档 任务栏图标"><i class="mrun"></i></span>
+        <span class="msp"></span>
+        <span class="mclock">19:06</span>
+      </div>
+      <div class="blabel" style="margin-top:10px"><span>WINDOWS</span><em>深色 · DARK</em><i></i></div>
+      <div class="win dark">
+        <div class="tbar">
+          <img src="png/d-pair-light-256.png" width="18" height="18" alt="搭档 标题栏图标">
+          <span class="tname">LanClip</span>
+          <span class="tconn"><i></i>已连接</span>
+          <span class="tsp"></span>
+          <span class="tctl">–</span><span class="tctl">□</span><span class="tctl">×</span>
+        </div>
+        <div class="wbody">
+          <div class="side">
+            <div class="sbrand"><img src="png/d-pair-light-256.png" width="32" height="32" alt="搭档 侧栏图标"><span>LanClip</span></div>
+            <div class="snav on"><i></i>剪贴板</div>
+            <div class="snav"><i></i>文件</div>
+            <div class="snav"><i></i>设备</div>
+          </div>
+          <div class="main">
+            <div class="mh"><i class="bar w62"></i><i class="msearch"></i></div>
+            <div class="mcard"><i class="bar w82"></i><i class="bar w54"></i></div>
+            <div class="mcard"><i class="bar w70"></i><i class="bar w40"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="mtask dark">
+        <span class="mstart"><i></i><i></i><i></i><i></i></span>
+        <span class="mfind"><i></i>搜索</span>
+        <span class="mdiv"></span>
+        <span class="mghost"></span>
+        <span class="miconwrap"><img src="png/d-pair-24.png" width="24" height="24" alt="搭档 任务栏图标"><i class="mrun"></i></span>
+        <span class="msp"></span>
+        <span class="mclock">19:06</span>
+      </div>
+      <div class="blabel" style="margin-top:10px"><span>ANDROID</span><em>顶栏 · 启动图标</em><i></i></div>
+      <div class="andtop">
+        <img src="png/d-pair-32.png" width="25" height="25" alt="搭档 Android 顶栏图标">
+        <span class="aname">LanClip</span>
+        <span class="apill"><i></i>在线</span>
+        <span class="asp"></span>
+        <span class="adots"><i></i><i></i><i></i></span>
+      </div>
+      <div class="andhome">
+        <div class="launch"><div class="amask circle"><img src="android/d-pair-adaptive-72.svg" width="56" height="56" alt="搭档 圆形启动图标"></div><span>圆形</span></div>
+        <div class="launch"><div class="amask squircle"><img src="android/d-pair-adaptive-72.svg" width="56" height="56" alt="搭档 圆角方形启动图标"></div><span>圆角方形</span></div>
+        <span class="ahint">自适应层<br>启动图标</span>
+      </div>
+    </section>
+    <section class="cc">
+      <div class="chead">
+        <span class="idx">E</span>
+        <div class="cnames"><div class="cname">切流 <span class="tag">新增</span></div><div class="cen">CUTFLOW</div></div>
+      </div>
+      <div class="blabel"><span>WINDOWS</span><em>浅色 · LIGHT</em><i></i></div>
+      <div class="win light">
+        <div class="tbar">
+          <img src="png/e-cutflow-32.png" width="18" height="18" alt="切流 标题栏图标">
+          <span class="tname">LanClip</span>
+          <span class="tconn"><i></i>已连接</span>
+          <span class="tsp"></span>
+          <span class="tctl">–</span><span class="tctl">□</span><span class="tctl">×</span>
+        </div>
+        <div class="wbody">
+          <div class="side">
+            <div class="sbrand"><img src="png/e-cutflow-32.png" width="32" height="32" alt="切流 侧栏图标"><span>LanClip</span></div>
+            <div class="snav on"><i></i>剪贴板</div>
+            <div class="snav"><i></i>文件</div>
+            <div class="snav"><i></i>设备</div>
+          </div>
+          <div class="main">
+            <div class="mh"><i class="bar w62"></i><i class="msearch"></i></div>
+            <div class="mcard"><i class="bar w82"></i><i class="bar w54"></i></div>
+            <div class="mcard"><i class="bar w70"></i><i class="bar w40"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="mtask light">
+        <span class="mstart"><i></i><i></i><i></i><i></i></span>
+        <span class="mfind"><i></i>搜索</span>
+        <span class="mdiv"></span>
+        <span class="mghost"></span>
+        <span class="miconwrap"><img src="png/e-cutflow-24.png" width="24" height="24" alt="切流 任务栏图标"><i class="mrun"></i></span>
+        <span class="msp"></span>
+        <span class="mclock">19:06</span>
+      </div>
+      <div class="blabel" style="margin-top:10px"><span>WINDOWS</span><em>深色 · DARK</em><i></i></div>
+      <div class="win dark">
+        <div class="tbar">
+          <img src="png/e-cutflow-light-256.png" width="18" height="18" alt="切流 标题栏图标">
+          <span class="tname">LanClip</span>
+          <span class="tconn"><i></i>已连接</span>
+          <span class="tsp"></span>
+          <span class="tctl">–</span><span class="tctl">□</span><span class="tctl">×</span>
+        </div>
+        <div class="wbody">
+          <div class="side">
+            <div class="sbrand"><img src="png/e-cutflow-light-256.png" width="32" height="32" alt="切流 侧栏图标"><span>LanClip</span></div>
+            <div class="snav on"><i></i>剪贴板</div>
+            <div class="snav"><i></i>文件</div>
+            <div class="snav"><i></i>设备</div>
+          </div>
+          <div class="main">
+            <div class="mh"><i class="bar w62"></i><i class="msearch"></i></div>
+            <div class="mcard"><i class="bar w82"></i><i class="bar w54"></i></div>
+            <div class="mcard"><i class="bar w70"></i><i class="bar w40"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="mtask dark">
+        <span class="mstart"><i></i><i></i><i></i><i></i></span>
+        <span class="mfind"><i></i>搜索</span>
+        <span class="mdiv"></span>
+        <span class="mghost"></span>
+        <span class="miconwrap"><img src="png/e-cutflow-24.png" width="24" height="24" alt="切流 任务栏图标"><i class="mrun"></i></span>
+        <span class="msp"></span>
+        <span class="mclock">19:06</span>
+      </div>
+      <div class="blabel" style="margin-top:10px"><span>ANDROID</span><em>顶栏 · 启动图标</em><i></i></div>
+      <div class="andtop">
+        <img src="png/e-cutflow-32.png" width="25" height="25" alt="切流 Android 顶栏图标">
+        <span class="aname">LanClip</span>
+        <span class="apill"><i></i>在线</span>
+        <span class="asp"></span>
+        <span class="adots"><i></i><i></i><i></i></span>
+      </div>
+      <div class="andhome">
+        <div class="launch"><div class="amask circle"><img src="android/e-cutflow-adaptive-72.svg" width="56" height="56" alt="切流 圆形启动图标"></div><span>圆形</span></div>
+        <div class="launch"><div class="amask squircle"><img src="android/e-cutflow-adaptive-72.svg" width="56" height="56" alt="切流 圆角方形启动图标"></div><span>圆角方形</span></div>
+        <span class="ahint">自适应层<br>启动图标</span>
+      </div>
+    </section>
+    <section class="cc rec">
+      <div class="chead">
+        <span class="idx">F</span>
+        <div class="cnames"><div class="cname">双屏一线 <span class="badge">推荐</span></div><div class="cen">SCREEN LINK</div></div>
+      </div>
+      <div class="blabel"><span>WINDOWS</span><em>浅色 · LIGHT</em><i></i></div>
+      <div class="win light">
+        <div class="tbar">
+          <img src="png/f-screenlink-32.png" width="18" height="18" alt="双屏一线 标题栏图标">
+          <span class="tname">LanClip</span>
+          <span class="tconn"><i></i>已连接</span>
+          <span class="tsp"></span>
+          <span class="tctl">–</span><span class="tctl">□</span><span class="tctl">×</span>
+        </div>
+        <div class="wbody">
+          <div class="side">
+            <div class="sbrand"><img src="png/f-screenlink-32.png" width="32" height="32" alt="双屏一线 侧栏图标"><span>LanClip</span></div>
+            <div class="snav on"><i></i>剪贴板</div>
+            <div class="snav"><i></i>文件</div>
+            <div class="snav"><i></i>设备</div>
+          </div>
+          <div class="main">
+            <div class="mh"><i class="bar w62"></i><i class="msearch"></i></div>
+            <div class="mcard"><i class="bar w82"></i><i class="bar w54"></i></div>
+            <div class="mcard"><i class="bar w70"></i><i class="bar w40"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="mtask light">
+        <span class="mstart"><i></i><i></i><i></i><i></i></span>
+        <span class="mfind"><i></i>搜索</span>
+        <span class="mdiv"></span>
+        <span class="mghost"></span>
+        <span class="miconwrap"><img src="png/f-screenlink-24.png" width="24" height="24" alt="双屏一线 任务栏图标"><i class="mrun"></i></span>
+        <span class="msp"></span>
+        <span class="mclock">19:06</span>
+      </div>
+      <div class="blabel" style="margin-top:10px"><span>WINDOWS</span><em>深色 · DARK</em><i></i></div>
+      <div class="win dark">
+        <div class="tbar">
+          <img src="png/f-screenlink-light-256.png" width="18" height="18" alt="双屏一线 标题栏图标">
+          <span class="tname">LanClip</span>
+          <span class="tconn"><i></i>已连接</span>
+          <span class="tsp"></span>
+          <span class="tctl">–</span><span class="tctl">□</span><span class="tctl">×</span>
+        </div>
+        <div class="wbody">
+          <div class="side">
+            <div class="sbrand"><img src="png/f-screenlink-light-256.png" width="32" height="32" alt="双屏一线 侧栏图标"><span>LanClip</span></div>
+            <div class="snav on"><i></i>剪贴板</div>
+            <div class="snav"><i></i>文件</div>
+            <div class="snav"><i></i>设备</div>
+          </div>
+          <div class="main">
+            <div class="mh"><i class="bar w62"></i><i class="msearch"></i></div>
+            <div class="mcard"><i class="bar w82"></i><i class="bar w54"></i></div>
+            <div class="mcard"><i class="bar w70"></i><i class="bar w40"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="mtask dark">
+        <span class="mstart"><i></i><i></i><i></i><i></i></span>
+        <span class="mfind"><i></i>搜索</span>
+        <span class="mdiv"></span>
+        <span class="mghost"></span>
+        <span class="miconwrap"><img src="png/f-screenlink-24.png" width="24" height="24" alt="双屏一线 任务栏图标"><i class="mrun"></i></span>
+        <span class="msp"></span>
+        <span class="mclock">19:06</span>
+      </div>
+      <div class="blabel" style="margin-top:10px"><span>ANDROID</span><em>顶栏 · 启动图标</em><i></i></div>
+      <div class="andtop">
+        <img src="png/f-screenlink-32.png" width="25" height="25" alt="双屏一线 Android 顶栏图标">
+        <span class="aname">LanClip</span>
+        <span class="apill"><i></i>在线</span>
+        <span class="asp"></span>
+        <span class="adots"><i></i><i></i><i></i></span>
+      </div>
+      <div class="andhome">
+        <div class="launch"><div class="amask circle"><img src="android/f-screenlink-adaptive-72.svg" width="56" height="56" alt="双屏一线 圆形启动图标"></div><span>圆形</span></div>
+        <div class="launch"><div class="amask squircle"><img src="android/f-screenlink-adaptive-72.svg" width="56" height="56" alt="双屏一线 圆角方形启动图标"></div><span>圆角方形</span></div>
+        <span class="ahint">自适应层<br>启动图标</span>
+      </div>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <div class="foot-l"><b>评审用界面语境（Phase 06-R）</b> · 把 A–F 六套候选分别放进同一套 Windows 标题栏 / 侧栏 / 任务栏（浅 + 深）与 Android 顶栏 / 启动图标（圆形 + 圆角方形）里，只比较图标在真实 UI 尺度与底色上的表现；没有修改 UI 原型、生产图标、应用名、包名、签名、配对 URI、安装或数据路径。定稿前旧资源保留；最终方案待用户确认。</div>
+    <div class="foot-r">图标源与验证 → <code>docs/design/phase-06/icons/README.md</code><span class="sub">六套评审图 → <code>icon-candidates-comparison-6.png</code> · 完整论证 → <code>docs/roadmap/06-icon-candidates.md</code></span></div>
+  </footer>
+</main>
+</body>
+</html>

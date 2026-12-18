@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LanClip · Signal Paper 信号纸 · Phase 06 设计总览</title>
+<title>LanClip · Signal Paper 信号纸 · Phase 06-R 设计总览</title>
 <style>
 /* ==========================================================================
    LanClip · Phase 06 · Signal Paper / 信号纸 — frame design system
@@ -778,6 +778,417 @@
 .b-foot-r{font-size:9px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
 
 /* ==========================================================================
+   Phase 06-R · 复审修订：删减说明性侧栏 / 嵌套卡片，放大关键信息与主操作；
+   新增 W7/A7 发送等待三态、W8/A8 文件模块未启用占位；应用图标改用推荐候选 F。
+   ========================================================================== */
+.brand-ic{display:inline-flex;flex:0 0 auto;line-height:0;border-radius:12px}
+.brand-ic svg{display:block;width:100%;height:100%;flex:0 0 auto}
+.brand-ic-light svg{filter:drop-shadow(0 8px 14px rgba(4,14,16,.4))}
+.brand-ic:not(.brand-ic-light) svg{filter:drop-shadow(0 8px 14px rgba(16,39,44,.28))}
+.side-brand .brand-ic{border-radius:11px}
+.and-mark .brand-ic{border-radius:8px}
+.vw-brand-ic{width:28px;height:28px;display:inline-flex;flex:0 0 auto}
+.vw-brand-ic svg,.ov-brand-ic svg{display:block;width:100%;height:100%}
+.vw-brand-ic svg{filter:drop-shadow(0 6px 10px rgba(16,39,44,.25))}
+.ov-brand-ic{width:28px;height:28px;display:inline-flex;flex:0 0 auto}
+.ov-brand-ic svg{filter:drop-shadow(0 6px 10px rgba(16,39,44,.25))}
+
+/* ---------- shared small pieces ---------- */
+.state-badge{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;font-family:var(--font);font-size:11px;font-weight:650;letter-spacing:.02em;white-space:nowrap;border:1px solid transparent;line-height:1;flex:0 0 auto}
+.state-warn{background:var(--warning-soft);color:#8A5610;border-color:var(--warning-line)}
+.state-live{background:var(--vermilion-soft);color:var(--vermilion-ink);border-color:#F0CDBF}
+.state-wait{background:var(--teal-soft);color:var(--teal-deep);border-color:#C7E5DF}
+.state-ok{background:var(--success-soft);color:var(--success-ink);border-color:var(--success-line)}
+.mini-tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;background:var(--paper-deep);color:var(--ink-2);font-family:var(--font);font-size:9px;font-weight:600;letter-spacing:.02em;margin-left:5px;vertical-align:1px;white-space:nowrap}
+.target-pick-soft{color:var(--muted);font-weight:600}
+.side-note-flag{color:#8FA6A6;font-size:9.5px;letter-spacing:.03em}
+.side-item.is-active .side-note-flag{color:var(--muted)}
+.side-version{justify-content:flex-start}
+
+/* ---------- W1 ---------- */
+.inbox-row{height:92px}
+.invite-kicker{font-size:9.5px;font-weight:650;letter-spacing:.09em;color:var(--vermilion-ink);line-height:13px;margin-bottom:3px}
+.invite-title{font-size:15px}
+.recent-kicker{font-size:9.5px;font-weight:650;letter-spacing:.09em;color:var(--muted);line-height:13px;margin-bottom:2px}
+.recent-title{font-size:14.5px}
+.recent-sub{margin-top:2px}
+.rail-h3{font-family:var(--font-cn);font-size:14px;font-weight:650;color:var(--ink);margin:0;line-height:1.4}
+.rail-card .rail-dev{height:34px}
+.rail-quote{min-height:60px;font-size:13px}
+.win-page .hist-clear{font-size:11px}
+.hist-head{height:32px;margin-bottom:10px}
+
+/* ---------- W2 ---------- */
+.pairing-card{flex:0 0 auto;padding:24px 28px 22px}
+.pair-body{flex:0 0 auto;margin-top:18px;gap:32px}
+.qr-frame{width:244px;height:244px}
+.pair-code{font-size:46px;margin:10px 0 8px}
+.pair-head .card-h2{font-size:18px}
+.pair-label{font-size:10.5px}
+.pair-hint{font-size:10.5px;margin-bottom:12px}
+.pairing-card .pair-body .btn{height:38px;font-size:13px;padding:0 15px;border-radius:10px}
+.pair-tip{font-size:10.5px;margin-top:8px}
+.w2-grid{align-items:flex-start}
+.w2-right{width:420px}
+.w2-right .devices-card{padding:16px 18px 13px}
+.w2-right .pdev{padding:13px 0}
+.w2-right .pdev-ico{width:40px;height:40px;border-radius:11px}
+.w2-right .pdev-name{font-size:13px}
+.w2-right .pdev-sub{font-size:10.5px;margin-top:3px}
+.w2-right .pdev .btn{height:32px;font-size:11px;padding:0 10px}
+.w2-right .dev-foot{font-size:10.5px;margin-top:9px;padding-top:10px}
+.w2-right .tips-card{padding:15px 18px 16px}
+.w2-right .tips-title{font-size:12px;margin-bottom:10px}
+.w2-right .tip b{font-size:11.5px}
+.w2-right .tip span{font-size:10px}
+
+/* ---------- W3 ---------- */
+.drop-wide{width:100%;margin-top:2px}
+.w3-modal .target{padding:10px 13px}
+.w3-modal .target-sub{font-size:10.5px}
+.w3-modal .modal-note{margin-top:14px;padding:10px 12px;font-size:11px}
+
+/* ---------- W4 ---------- */
+.receive-wrap{width:880px;margin:0 auto;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.receive-card{padding:18px 22px 18px;display:flex;flex-direction:column}
+.receive-list{margin-top:0}
+.receive-card .fl-row{padding:12px 14px}
+.receive-card .fl-name{font-size:14.5px}
+.receive-card .fl-size{font-size:12.5px}
+.receive-total{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid #F0EAE0;background:#FAF7F0;font-size:11.5px;color:var(--muted)}
+.receive-total b{font-size:13px;color:var(--ink);font-weight:650}
+.receive-card .save-row{margin-top:14px;padding:11px 13px}
+.receive-card .save-path{font-size:14px}
+.receive-card .save-row .btn{height:34px;font-size:11.5px;padding:0 12px}
+.receive-card .soft-note{margin-top:12px;padding:10px 12px;font-size:11.5px}
+.receive-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.receive-actions .btn{height:46px;min-width:118px;font-size:14px;border-radius:12px}
+.receive-actions .btn-primary{min-width:156px}
+.receive-cross{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:12px;font-size:10.5px;color:var(--muted);line-height:1.5}
+.receive-cross> .ic{color:var(--muted)}
+.receive-cross .link-btn{font-size:10.5px;margin-left:4px}
+
+/* ---------- W5 ---------- */
+.w5-grid{display:flex;gap:16px;flex:1;min-height:0;align-items:stretch}
+.overall-card{width:396px;flex:0 0 396px;padding:20px 22px 16px;display:flex;flex-direction:column}
+.overall-top{display:flex;align-items:center;justify-content:space-between}
+.overall-from{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);font-weight:550}
+.overall-pct{font-family:var(--font-display);font-size:64px;font-weight:650;line-height:1;letter-spacing:-.03em;color:var(--ink);margin-top:20px;font-variant-numeric:tabular-nums}
+.overall-pct small{font-size:26px;color:var(--muted);font-weight:600;margin-left:2px;letter-spacing:0}
+.overall-size{font-family:var(--mono);font-size:12.5px;color:var(--ink-3);margin-top:7px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.overall-card .bar-xl{height:10px;margin-top:15px}
+.overall-meta{display:flex;gap:16px;margin-top:11px;font-size:11.5px;color:var(--ink-3);font-weight:550}
+.overall-meta span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.overall-meta .ic{color:var(--muted)}
+.overall-cancel{margin-top:auto !important;height:46px !important;font-size:14px !important;border-radius:12px !important}
+.overall-foot{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);margin-top:12px}
+.overall-foot .ic{color:var(--teal)}
+.w5-grid .q-tall{flex:1;min-width:0;margin-top:0;padding:16px 18px 12px;display:flex;flex-direction:column}
+.q-tall .card-head{margin-bottom:8px}
+.q-tall .card-h2{font-size:15px}
+.q-tall .queue-row{padding:16px 4px 16px 6px}
+.q-tall .q-name{font-size:14px}
+.q-tall .q-meta{font-size:10.5px;margin-top:3px}
+.q-tall .q-status{font-size:11.5px}
+.q-tall .queue-row.is-active{padding:17px 10px 18px;margin-top:4px}
+.q-tall .queue-foot{font-size:10.5px;padding-top:11px;margin-top:auto;border-top:1px solid #F1EBE1}
+
+/* ---------- W6 ---------- */
+.w6-wrap{width:1000px;margin:0 auto;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.w6-card{padding:18px 24px 14px}
+.w6-stats{display:flex;align-items:center;gap:22px;padding-bottom:12px;border-bottom:1px solid #F1EBE1;margin-bottom:2px}
+.w6-stat{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-weight:550}
+.w6-stat b{font-family:var(--font-display);font-size:19px;font-weight:650;color:var(--ink);line-height:1;font-variant-numeric:tabular-nums}
+.w6-ok .ic{color:var(--success)}
+.w6-bad .ic{color:var(--danger)}
+.w6-bad b{color:var(--danger)}
+.w6-path{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:-.02em}
+.w6-card .queue-row{padding:15px 4px;border-top:1px solid #F1EBE1}
+.w6-card .queue-row.is-failed{padding:15px 12px 16px 10px;margin-top:3px;border-radius:11px;border-top-color:transparent}
+.w6-card .q-name{font-size:14px}
+.w6-card .q-meta{font-size:11px;margin-top:3px}
+.w6-card .q-status{font-size:11.5px}
+.w6-card .q-error{font-size:10.5px;margin-top:5px}
+.w6-card .q-retry{height:34px;padding:0 11px;font-size:11px;border-radius:9px;margin-left:6px}
+.w6-card .q-open{font-size:11.5px}
+.w6-notes{display:flex;gap:14px;margin-top:10px;padding-top:11px;border-top:1px solid #F1EBE1}
+.w6-note{display:flex;align-items:flex-start;gap:6px;flex:1;font-size:10.5px;line-height:1.55;color:var(--muted)}
+.w6-note .ic{color:var(--muted);margin-top:1px;flex:0 0 auto}
+.w6-note b{color:var(--ink-2);font-weight:650}
+
+/* ---------- W7 · 发送等待三态 ---------- */
+.send-batch{display:flex;align-items:center;gap:8px;height:46px;padding:0 12px;background:rgba(255,253,248,.66);border:1px solid var(--border);border-radius:12px;margin-bottom:12px;flex:0 0 auto}
+.send-batch .ftile{width:26px;height:26px;font-size:7.5px;border-radius:7px;letter-spacing:.03em}
+.send-batch b{font-size:12px;font-weight:650;color:var(--ink);white-space:nowrap}
+.send-batch-size{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-right:4px}
+.send-batch-sep{width:1px;height:18px;background:var(--border-2);margin:0 6px;flex:0 0 auto}
+.send-batch-total{margin-left:auto;font-size:11px;font-weight:650;color:var(--ink-2);white-space:nowrap}
+.send-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;flex:0 0 auto}
+.send-card{background:var(--card);border:1px solid var(--border);border-radius:15px;padding:18px 20px 18px;box-shadow:var(--shadow-card);position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:448px}
+.send-card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--warning)}
+.sc-accept::before{background:var(--warning)}
+.sc-send::before{background:var(--vermilion)}
+.sc-save::before{background:var(--teal)}
+.send-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;min-height:28px}
+.send-no{font-family:var(--font-display);font-size:11px;font-weight:650;color:var(--muted);letter-spacing:.08em}
+.send-title{font-family:var(--font-cn);font-size:20px;font-weight:650;color:var(--ink);margin:0 0 10px;line-height:1.3;letter-spacing:-.005em}
+.send-big{font-family:var(--font-display);font-size:44px;font-weight:650;line-height:1.08;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.send-big-wait{font-family:var(--mono);font-size:42px;letter-spacing:-.02em}
+.send-big-sm{font-size:30px;letter-spacing:-.02em;margin-top:6px}
+.send-pct{font-family:var(--font-display);font-size:54px;font-weight:650;line-height:1;letter-spacing:-.025em;color:var(--ink);font-variant-numeric:tabular-nums}
+.send-pct small{font-size:22px;font-weight:600;color:var(--muted);margin-left:1px;letter-spacing:0}
+.send-sub{font-size:12px;color:var(--muted);line-height:1.55;margin-top:8px;min-height:38px}
+.send-sub b{color:var(--ink-2);font-weight:650}
+.send-card .bar-lg{margin-top:8px}
+.send-points{margin:4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.send-points li{position:relative;padding-left:13px;font-size:11.5px;line-height:1.5;color:var(--ink-3)}
+.send-points li::before{content:"";position:absolute;left:1px;top:7px;width:4px;height:4px;border-radius:50%;background:var(--warning)}
+.send-files{margin-top:14px;display:flex;flex-direction:column;gap:7px}
+.send-file{display:flex;align-items:center;gap:7px;height:34px;padding:0 8px;border-radius:9px;background:#FAF7F0;border:1px solid #EFE8DC;font-size:11px;min-width:0}
+.send-file .ftile{width:22px;height:22px;font-size:6.5px;border-radius:6px;letter-spacing:.02em}
+.sf-name{font-weight:600;color:var(--ink);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sf-state{font-size:9.5px;color:var(--muted);white-space:nowrap;flex:0 0 auto}
+.sf-live{color:var(--vermilion-ink);font-weight:600}
+.send-alert{display:flex;align-items:flex-start;gap:7px;margin-top:12px;padding:9px 10px;border-radius:10px;background:var(--teal-soft);color:#174F4B;font-size:11px;line-height:1.55}
+.send-alert .ic{color:var(--teal);flex:0 0 auto;margin-top:1px}
+.send-alert b{font-weight:650}
+.send-actions{margin-top:auto;padding-top:14px}
+.send-actions .btn{height:42px;font-size:13px;border-radius:11px}
+.send-actions-row{display:flex;gap:8px}
+.send-actions-row .btn{flex:1;padding:0 10px}
+.send-rail{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:10.5px;font-weight:600;color:var(--muted);flex:0 0 auto}
+.sr-step{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border-radius:999px;background:rgba(255,253,248,.7);border:1px solid var(--border);white-space:nowrap}
+.sr-1{color:#8A5610;border-color:var(--warning-line);background:var(--warning-soft)}
+.sr-2{color:var(--vermilion-ink);border-color:#F0CDBF;background:var(--vermilion-soft)}
+.sr-3{color:var(--teal-deep);border-color:#C7E5DF;background:var(--teal-soft)}
+.sr-4{color:var(--success-ink);border-color:var(--success-line);background:var(--success-soft)}
+.sr-4 em{font-style:normal;font-weight:500;color:var(--muted);font-size:9.5px;margin-left:2px}
+.sr-arr{color:#B6AE9F;font-size:12px}
+
+/* ---------- W8 · 文件模块未启用占位 ---------- */
+.placeholder-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding-bottom:26px}
+.placeholder{width:800px;max-width:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
+.ph-ico{width:64px;height:64px;border-radius:18px;background:var(--card);border:1px solid var(--border);color:var(--vermilion);display:inline-flex;align-items:center;justify-content:center;box-shadow:var(--shadow-card);margin-bottom:16px}
+.ph-kicker{margin-bottom:8px;justify-content:center}
+.ph-title{font-family:var(--font-cn);font-size:29px;font-weight:650;color:var(--ink);letter-spacing:-.01em;line-height:1.28;margin:0}
+.ph-body{font-size:13px;line-height:1.7;color:var(--ink-3);margin:9px 0 0;max-width:560px}
+.ph-chips{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:13px}
+.ph-cap{display:flex;align-items:flex-start;justify-content:center;gap:0;margin-top:26px;padding-top:14px;border-top:1px solid var(--border);width:100%;max-width:720px}
+.ph-cap-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;border-left:1px solid #EFE8DC;min-width:0}
+.ph-cap-item:first-child{border-left:0}
+.ph-cap-item span{font-size:9.5px;color:var(--muted);letter-spacing:.02em;white-space:nowrap}
+.ph-cap-item b{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:650;line-height:1.3;white-space:nowrap}
+.ph-on{color:var(--success-ink)}
+.ph-on .ic{color:var(--success)}
+.ph-off{color:var(--muted)}
+.ph-off i{width:8px;height:2px;border-radius:2px;background:#B6AE9F;display:inline-block;margin-right:1px}
+.ph-note{font-size:10.5px;color:var(--muted);line-height:1.6;margin:14px 0 0}
+
+/* ============================= ANDROID 06-R ============================== */
+.count-chip-quiet{background:transparent;border:1px solid var(--border);color:var(--muted);font-weight:550}
+.a-offline-empty{display:flex;align-items:flex-start;gap:10px;margin-top:12px;padding:14px 13px;border:1px dashed #D8CEBD;border-radius:13px;background:rgba(255,253,248,.55);flex:0 0 auto}
+.a-oe-ico{width:36px;height:36px;border-radius:10px;background:var(--paper-3);color:var(--ink-3);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.a-offline-empty b{display:block;font-size:12.5px;font-weight:650;color:var(--ink);line-height:1.4}
+.a-offline-empty span{display:block;font-size:10px;line-height:1.6;color:var(--muted);margin-top:3px}
+.a-info-box>div{font-size:10.5px;line-height:1.6;color:var(--ink-3)}
+.a-cancel-wide{margin-top:13px}
+.a-clip-note{margin-top:11px}
+.a-page-head .a-h1-sub{margin-top:4px}
+
+/* A7 · 发送等待三态 */
+.a-ss-list{display:flex;flex-direction:column;gap:9px;margin-top:11px;flex:0 0 auto}
+.a-ss{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--warning);border-radius:13px;padding:10px 11px 9px 12px;box-shadow:var(--shadow-card)}
+.a-ss-accept{border-left-color:var(--warning)}
+.a-ss-send{border-left-color:var(--vermilion)}
+.a-ss-save{border-left-color:var(--teal)}
+.a-ss-head{display:flex;align-items:center;gap:6px;min-height:24px}
+.a-ss-no{width:18px;height:18px;border-radius:6px;background:var(--paper-deep);color:var(--ink-2);font-family:var(--font-display);font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.a-ss-title{font-family:var(--font-cn);font-size:13.5px;font-weight:650;color:var(--ink);line-height:1.3}
+.a-ss-flag{margin-left:auto;font-size:9px;font-weight:650;color:#8A5610;background:var(--warning-soft);border:1px solid var(--warning-line);border-radius:5px;padding:2px 6px;line-height:1.2;white-space:nowrap}
+.a-ss-flag-live{color:var(--vermilion-ink);background:var(--vermilion-soft);border-color:#F0CDBF}
+.a-ss-flag-wait{color:var(--teal-deep);background:var(--teal-soft);border-color:#C7E5DF}
+.a-ss-main{display:flex;align-items:center;gap:10px;margin-top:6px}
+.a-ss-big{font-family:var(--font-display);font-size:25px;font-weight:650;line-height:1.1;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums;flex:0 0 auto}
+.a-ss-big small{font-size:12px;color:var(--muted);font-weight:600;margin-left:1px}
+.a-ss-big-sm{font-size:17px;letter-spacing:-.01em}
+.a-ss-count{font-family:var(--mono);font-size:24px;letter-spacing:-.01em}
+.a-ss-info{flex:1;min-width:0}
+.a-ss-info b{display:block;font-size:11px;font-weight:650;color:var(--ink);line-height:1.4}
+.a-ss-info span{display:block;font-size:9.5px;color:var(--muted);line-height:1.45;margin-top:1px}
+.a-ss .bar-md{margin-top:8px}
+.a-ss-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px}
+.a-ss-note{font-size:9.5px;color:var(--muted);line-height:1.4;min-width:0}
+.a-ss-btn{height:30px;padding:0 11px;border-radius:8px;border:1px solid var(--border-2);background:var(--card);font-family:var(--font);font-size:11px;font-weight:650;color:var(--ink-2);white-space:nowrap;flex:0 0 auto;cursor:pointer}
+.a-ss-btn-primary{background:var(--vermilion-btn);border-color:var(--vermilion-btn);color:#FFFDF8}
+.a-ss-btn-soft{background:transparent}
+.a-ss-actions{display:inline-flex;gap:6px;flex:0 0 auto}
+.a-ss-alert{display:flex;align-items:center;gap:4px;font-size:9.5px;line-height:1.45;color:#174F4B;background:var(--teal-soft);border-radius:8px;padding:5px 8px;margin-top:7px}
+.a-ss-alert .ic{color:var(--teal);flex:0 0 auto}
+.a-send-foot{display:flex;align-items:center;gap:4px;font-size:9.5px;color:var(--muted);margin:9px 0 0;padding:0 2px;flex:0 0 auto}
+.a-send-foot .ic{color:var(--teal)}
+
+/* A8 · 占位 */
+.a-ph-wrap{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 8px 30px}
+.a-ph-ico{width:56px;height:56px;border-radius:16px;background:var(--card);border:1px solid var(--border);color:var(--vermilion);display:inline-flex;align-items:center;justify-content:center;box-shadow:var(--shadow-card);margin-bottom:13px}
+.a-ph-title{font-family:var(--font-cn);font-size:19px;font-weight:650;line-height:1.35;color:var(--ink);margin:0;letter-spacing:-.005em}
+.a-ph-body{font-size:11px;line-height:1.65;color:var(--ink-3);margin:6px 0 0;max-width:290px}
+.a-ph-wrap .ph-chips{margin-top:11px;gap:6px}
+.a-ph-cap{width:100%;margin-top:18px;padding-top:6px;border-top:1px solid var(--border);text-align:left}
+.a-ph-row{display:flex;align-items:center;justify-content:space-between;height:32px;border-bottom:1px solid #F1EBE1;font-size:10.5px;color:var(--muted)}
+.a-ph-row b{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:650}
+.a-ph-row .ph-on{color:var(--success-ink)}
+.a-ph-row .ph-off{color:var(--ink-2)}
+.a-ph-note{font-size:9.5px;line-height:1.6;color:var(--muted);margin:11px 0 0;text-align:left}
+
+/* ============================ BOARDS 06-R ================================ */
+.board-android{width:1840px;padding:44px 52px 34px}
+.b-grid-android{grid-template-columns:repeat(4,393px);column-gap:52px;row-gap:30px;margin-top:26px;justify-content:space-between}
+.b-grid-win{row-gap:36px}
+.b-cell-android .b-label-main h3{font-size:14.5px}
+.b-cell-android .b-label-main span{font-size:7.5px;letter-spacing:.1em}
+.b-cell-android .b-cap{min-height:112px;gap:5px;padding-top:9px}
+.b-cell-android .b-cap-lead{font-size:10px;line-height:1.55}
+.b-cell-android .b-callout{height:21px;font-size:8.5px;padding:0 7px 0 3px;gap:4px}
+.b-cell-android .b-callout i{width:13px;height:13px;font-size:7px}
+.b-cap-lead{max-width:1280px}
+.board-android .b-title{font-size:32px}
+.board-android .b-sub{font-size:11.5px;max-width:1250px}
+
+/* ---- W2 full-width tips row layout ---- */
+.w2-top{display:flex;gap:16px;align-items:stretch;flex:0 0 auto}
+.w2-top .pairing-card{flex:1;min-width:0}
+.w2-top .devices-card{width:440px;flex:0 0 440px;display:flex;flex-direction:column;padding:18px 20px 14px}
+.w2-top .devices-card .pdev{padding:15px 0}
+.w2-top .devices-card .pdev-ico{width:40px;height:40px;border-radius:11px}
+.w2-top .devices-card .pdev-name{font-size:13.5px}
+.w2-top .devices-card .pdev-sub{font-size:10.5px;margin-top:3px}
+.w2-top .devices-card .pdev .btn{height:32px;font-size:11px;padding:0 10px}
+.w2-top .devices-card .dev-foot{margin-top:auto;font-size:10.5px;padding-top:11px}
+.tips-wide{margin-top:12px;padding:14px 18px 15px !important}
+.tips-wide .tips-title{font-size:12.5px;margin-bottom:10px}
+.tips-wide .tips-row{gap:24px}
+.tips-wide .tip b{font-size:11.5px}
+.tips-wide .tip span{font-size:10.5px}
+.w2-right{display:none}
+
+/* ---- Android 06-R size tuning (key info bigger, less micro-copy) ---- */
+.a-hero{padding:14px 16px 16px}
+.a-hero-art svg{width:236px;height:118px}
+.a-hero-sub{font-size:11.5px;line-height:1.65;margin-top:6px}
+.a-hero-actions .btn-primary{height:48px;font-size:14.5px}
+.a-hero-actions .btn-secondary{height:42px;font-size:12.5px}
+.a-pc-card{padding:11px 11px}
+.a-pc-name{font-size:13px}
+.a-pc-sub{font-size:10px}
+.a-offline-empty{padding:16px 14px;margin-top:14px}
+.a-offline-empty b{font-size:13px}
+.a-offline-empty span{font-size:10.5px;line-height:1.65}
+.a-sec-head-tight{min-height:26px;margin-top:14px}
+.a-sec-head-tight .a-sec-title{font-size:14px}
+
+.a-file-card{padding:12px 12px}
+.a-file-name{font-size:14.5px}
+.a-file-meta{font-size:10.5px}
+.a-target{padding:12px 11px}
+.a-target-name{font-size:13.5px}
+.a-target-sub{font-size:10px}
+.a-callout{padding:12px 12px;margin-top:14px}
+.a-callout b{font-size:11.5px}
+.a-callout span{font-size:10px;line-height:1.6}
+.a-hint{font-size:10px;line-height:1.55}
+.a-sec-row{margin-top:16px;margin-bottom:7px}
+
+.a-fl-row{padding:12px 11px}
+.a-fl-name{font-size:13.5px}
+.a-fl-meta{font-size:10px}
+.a-fl-size{font-size:11.5px}
+.a-filelist{margin-top:14px}
+.a-save-card{padding:11px 11px;margin-top:11px}
+.a-save-path{font-size:12.5px}
+.a-hint-in{margin-top:8px}
+
+.a-overall-card{padding:14px 15px 12px}
+.a-pct{font-size:42px}
+.a-overall-size{font-size:11px}
+.a-overall-done{font-size:10.5px}
+.a-overall-meta{font-size:10.5px;margin-top:10px}
+.a-queue-card{padding:11px 13px 7px;margin-top:11px}
+.a-q-row{padding:11px 2px}
+.a-q-name{font-size:12.5px}
+.a-q-meta{font-size:10px}
+.a-foreground{padding:11px 12px;margin-top:11px}
+.a-foreground b{font-size:11.5px}
+.a-foreground span{font-size:10px}
+.a-cancel-wide{height:46px;margin-top:14px;font-size:13.5px}
+.a-clip-note{font-size:10px;margin-top:10px}
+
+.a-result-card{padding:13px 13px 11px;margin-top:13px}
+.a-result-title{font-size:22px}
+.a-result-sub{font-size:11px;margin-top:3px}
+.a-queue-fail .a-q-row{padding:11px 4px}
+.a-q-row.is-failed{padding:11px 9px 12px}
+.a-info-box{margin-top:11px;padding:11px 12px}
+.a-info-box>div{font-size:11px;line-height:1.6}
+.a-result-actions{margin-top:13px}
+.a-result-actions .btn{height:48px;font-size:13.5px}
+.a-result-actions .a-view-btn{flex:0 0 128px}
+.a-retry-mini{height:34px;font-size:11px;padding:0 10px}
+
+.a-ss-list{gap:10px;margin-top:13px}
+.a-ss{padding:12px 12px 11px 13px}
+.a-ss-title{font-size:14px}
+.a-ss-big{font-size:27px}
+.a-ss-big-sm{font-size:18px}
+.a-ss-info b{font-size:11.5px}
+.a-ss-info span{font-size:10px}
+.a-ss-note{font-size:10px}
+.a-ss-btn{height:32px;font-size:11.5px;padding:0 12px}
+.a-ss-alert{font-size:10px;padding:6px 8px;margin-top:8px}
+.a-send-foot{font-size:10px;margin-top:11px}
+
+.a-ph-title{font-size:20px}
+.a-ph-body{font-size:11.5px}
+.a-ph-row{height:36px;font-size:11px}
+.a-ph-row b{font-size:11px}
+.a-ph-note{font-size:10px;line-height:1.65}
+
+/* ---- W2 device capability row ---- */
+.dev-cap{display:flex;align-items:center;gap:7px;margin-top:12px;padding:9px 10px;border-radius:9px;background:#FAF7F0;border:1px solid #EFE8DC;font-size:10.5px;color:var(--muted);flex:0 0 auto}
+.dev-cap-k{display:inline-flex;align-items:center;gap:5px;font-weight:600;color:var(--ink-2)}
+.dev-cap-k .ic{color:var(--ink-3)}
+.dev-cap b{font-weight:650;color:var(--ink-2)}
+.dev-cap-note{margin-left:auto;font-size:9.5px;color:var(--muted);white-space:nowrap}
+
+/* ---- W5 stacked layout (fills the window without inner blank) ---- */
+.w5-overall{display:flex;align-items:center;gap:30px;padding:24px 26px 22px;flex:0 0 auto;margin-top:2px}
+.w5o-left{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start}
+.w5o-left .overall-pct{font-family:var(--font-display);font-size:82px;font-weight:650;line-height:1;letter-spacing:-.035em;color:var(--ink);margin-top:14px;font-variant-numeric:tabular-nums}
+.w5o-left .overall-pct small{font-size:32px;color:var(--muted);font-weight:600;margin-left:2px;letter-spacing:0}
+.w5o-left .overall-size{font-family:var(--mono);font-size:13.5px;color:var(--ink-3);margin-top:8px;letter-spacing:-.01em}
+.w5o-mid{flex:1;min-width:0;padding-top:4px}
+.w5o-bar-row{display:flex;align-items:center;gap:12px}
+.w5o-bar-row .bar{flex:1;height:12px}
+.w5o-bar-note{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:650;color:var(--success-ink);white-space:nowrap;flex:0 0 auto}
+.w5o-mid .overall-meta{display:flex;gap:18px;margin-top:14px;font-size:12.5px;color:var(--ink-3);font-weight:550}
+.w5o-mid .overall-meta .ic{color:var(--muted)}
+.w5o-mid .overall-foot{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted);margin-top:14px}
+.w5o-right{flex:0 0 auto;align-self:stretch;display:flex;align-items:center}
+.w5-cancel{height:48px !important;min-width:168px;font-size:14px !important;border-radius:12px !important;padding:0 20px !important}
+.w5-queue{margin-top:14px !important;padding:17px 22px 12px !important;flex:0 0 auto !important}
+.w5-queue .card-head{margin-bottom:6px}
+.w5-queue .card-h2{font-size:16px}
+.w5-queue .card-head-r{font-size:10.5px;font-weight:550}
+.w5-queue .queue-row{padding:17px 6px}
+.w5-queue .q-name{font-size:14.5px}
+.w5-queue .q-meta{font-size:11px;margin-top:3px}
+.w5-queue .q-status{font-size:12px}
+.w5-queue .queue-row.is-active{padding:18px 12px 19px;margin-top:4px}
+.w5-queue .queue-row.is-active .q-name{font-size:15px}
+.w5-queue .queue-row.is-active .bar-sm{margin-top:8px}
+.w5-queue .q-pct{font-size:17px;min-width:46px}
+.w5-queue .icon-link{width:30px;height:30px}
+
+/* ==========================================================================
    LanClip · Phase 06 · viewer + static gallery shells (Signal Paper)
    ========================================================================== */
 html{scroll-behavior:smooth}
@@ -974,16 +1385,73 @@ body.capture .win-frame,body.capture .and-frame{border-radius:0}
 body.capture-board{margin:0;padding:0;background:#F6F2EA;overflow:hidden}
 body.capture-board .board{display:block}
 
+/* ==========================================================================
+   Phase 06-R · overview additions (发送三态 / 占位 / 图标应用 / 8 屏)
+   ========================================================================== */
+.ov-grid-and{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.ov-grid-win{gap:18px}
+.ov-grid-and .ov-card-body{padding:10px 12px 11px}
+.ov-grid-and .ov-card-title h3{font-size:12.5px}
+.ov-grid-and .ov-card-title .no{font-size:9.5px}
+.ov-grid-and .ov-card-body p{font-size:9.8px;line-height:1.6}
+.ov-story-rules code{font-family:var(--mono);font-size:9.5px;background:var(--paper-3);border-radius:4px;padding:1px 4px;color:var(--ink-2)}
+
+/* 03 sending pending */
+.ov-duo{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);gap:18px;align-items:start}
+.ov-shot-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 14px 15px;box-shadow:var(--shadow-card)}
+.ov-shot-card>a{display:block;line-height:0;border-radius:11px;overflow:hidden;border:1px solid var(--border);background:#ECE5D9}
+.ov-shot-card>a img{display:block;width:100%;height:auto}
+.ov-shot-card.android>a{display:flex;justify-content:center;background:#ECE5D9;padding:10px 0}
+.ov-shot-card.android>a img{width:auto;max-width:100%;max-height:720px;border-radius:18px;border:5px solid #FFFDF8;box-shadow:0 18px 36px -26px rgba(10,28,32,.55)}
+.ov-shot-card h3{font-family:var(--font-cn);font-size:14.5px;font-weight:650;color:var(--ink);line-height:1.45;margin:11px 2px 4px}
+.ov-shot-card p{font-size:10.5px;line-height:1.68;color:var(--muted);margin:0 2px}
+.ov-flow{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:14px;padding:12px 14px;background:rgba(255,253,248,.7);border:1px solid var(--border);border-radius:14px}
+.ov-flow em{font-style:normal;color:#B6AE9F;font-size:13px}
+.ov-flow-step{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:10.5px;line-height:1.3}
+.ov-flow-step i{width:20px;height:20px;border-radius:6px;background:var(--paper-deep);color:var(--ink-2);font-style:normal;font-family:var(--font-display);font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.ov-flow-step b{font-weight:650;color:var(--ink);font-size:11px}
+.ov-flow-step span{color:var(--muted);font-size:9.5px}
+.ov-flow-step:nth-of-type(1) i{background:var(--warning-soft);color:#8A5610}
+.ov-flow-step:nth-of-type(2) i{background:var(--vermilion-soft);color:var(--vermilion-ink)}
+.ov-flow-step:nth-of-type(3) i{background:var(--teal-soft);color:var(--teal-deep)}
+.ov-flow-ok i{background:var(--success-soft) !important;color:var(--success-ink) !important}
+
+/* 04 icons in context */
+.ov-icon-context{display:block;border-radius:16px;overflow:hidden;border:1px solid var(--border);background:#ECE5D9;line-height:0;box-shadow:0 26px 50px -40px rgba(10,28,32,.55)}
+.ov-icon-context img{display:block;width:100%;height:auto}
+.ov-icon-notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.ov-icon-note{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px 15px;box-shadow:var(--shadow-card)}
+.ov-icon-note .k{font-size:8.5px;font-weight:650;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
+.ov-icon-note b{display:block;font-family:var(--font-cn);font-size:13.5px;font-weight:650;color:var(--ink);line-height:1.45}
+.ov-icon-note span{display:block;font-size:10.5px;line-height:1.68;color:var(--muted);margin-top:4px}
+.ov-icon-note code{font-family:var(--mono);font-size:9.5px;background:var(--paper-3);border-radius:4px;padding:1px 4px;color:var(--ink-2)}
+.ov-icon-note a{color:var(--vermilion-ink);font-weight:600}
+.ov-icon-note a:hover{text-decoration:underline}
+.ov-hero p{max-width:880px}
+
+@media (max-width:1180px){
+  .ov-grid-and{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ov-icon-notes{grid-template-columns:1fr}
+  .ov-duo{grid-template-columns:1fr}
+  .ov-shot-card.android>a img{max-height:600px}
+}
+@media (max-width:820px){
+  .ov-grid-and{grid-template-columns:1fr}
+}
+
 </style>
 </head>
 <body class="ov">
 <header class="ov-top">
-  <div class="ov-brand"><svg class="mark" width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="#E4573B"/><path d="M11.4 25.2c3.9 0 5-10.6 8.9-10.6s4.8 10.6 8.4 10.6" stroke="#FFFDF8" stroke-width="2.7" fill="none" stroke-linecap="round"/><circle cx="11.4" cy="25.2" r="3" fill="#FFFDF8"/><circle cx="28.7" cy="25.2" r="3" fill="#FFFDF8"/><circle cx="20.2" cy="14.7" r="2" fill="#E4573B" stroke="#FFFDF8" stroke-width="1.8"/></svg><span>LanClip</span><small>Phase 06 · UI 设计总览</small></div>
+  <div class="ov-brand"><span class="ov-brand-ic"><svg class="brand-inline" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"> <g> <rect width="512" height="512" rx="116" fill="#13282D"/> </g> <g> <rect x="88" y="148" width="244" height="164" rx="38" fill="#F7F2E9"/> <rect x="124" y="188" width="122" height="26" rx="13" fill="#13282D"/> <rect x="124" y="228" width="74" height="26" rx="13" fill="#13282D"/> </g> <g fill="#F7F2E9"> <rect x="192" y="312" width="36" height="30"/> <rect x="152" y="336" width="116" height="26" rx="13"/> </g> <g> <rect x="358" y="108" width="98" height="274" rx="34" fill="#F7F2E9"/> <rect x="390" y="128" width="34" height="10" rx="5" fill="#13282D"/> <rect x="376" y="180" width="62" height="24" rx="12" fill="#13282D"/> </g> <g> <path d="M 280 250 L 390 250" fill="none" stroke="#E4573B" stroke-width="42" stroke-linecap="round"/> </g> </svg></span><span>LanClip</span><small>Phase 06-R · UI 设计总览</small></div>
   <nav class="ov-links" aria-label="页面导航">
     <a href="#boards">总览板</a>
     <a href="#inbox">收件箱故事</a>
-    <a href="#windows">Windows 6 屏</a>
-    <a href="#android">Android 6 屏</a>
+    <a href="#pending">发送三态</a>
+    <a href="#placeholder">未启用占位</a>
+    <a href="#icons">图标应用</a>
+    <a href="#windows">Windows 8 屏</a>
+    <a href="#android">Android 8 屏</a>
     <a href="#tokens">设计语言</a>
     <a class="is-primary" href="ui-prototype.html">打开可交互原型 →</a>
   </nav>
@@ -991,51 +1459,52 @@ body.capture-board .board{display:block}
 <main class="ov-wrap">
   <section class="ov-hero">
     <div>
-      <div class="ov-kicker"><i></i>PHASE 06 · UI DESIGN REVIEW · 设计评审稿</div>
+      <div class="ov-kicker"><i></i>PHASE 06-R · UI DESIGN REVIEW · 复审修订稿 · v1.1</div>
       <h1>Signal Paper <em>/</em> 信号纸</h1>
-      <p>LanClip 从「局域网剪贴板」走向「局域网协作台」：共享剪贴板是一号模块，隔空传文件是二号模块，未来还能继续加。视觉上回到一张暖色的纸——深墨侧栏负责去向，朱红只给最重要的动作，青绿说明连接与已保存。文件有单独的收件箱与轨道，<b>永远不会混进剪贴板历史</b>。</p>
+      <p>LanClip 从「局域网剪贴板」走向「局域网协作台」：共享剪贴板是一号模块，隔空传文件是二号模块，未来还能继续加。这一版按复审意见<b>大幅删减辅助说明文字与解释性侧栏</b>——画面只留必要的提示与安全句，把流程和状态转移写进设计文档；同时新增 <b>发送等待三态</b> 与 <b>文件模块未启用占位</b>，并把应用图标换成当前推荐候选 <b>F「双屏一线」</b>。</p>
     </div>
     <div class="ov-meta">
       <span class="ver">DESIGN ONLY · 未改生产代码</span>
-      <span>12 个状态</span>
+      <span>16 个状态（8 + 8）</span>
       <span>Windows 1360 × 860</span>
       <span>Android 393 × 852</span>
+      <span>应用图标：F 双屏一线（推荐，待确认）</span>
       <span>离线 HTML · 无 CDN</span>
     </div>
   </section>
 
   <section class="ov-sec" id="boards">
     <div class="ov-sec-head">
-      <div class="ov-sec-title"><span class="ov-sec-no">01</span><h2>两张总览板</h2></div>
-      <div class="ov-sec-sub">下面是导出的 PNG 总览（Windows 2880px 宽、Android 1480px 宽，均为 1:1 原始像素，点开可看大图）；左侧逐屏原型可切换、缩放与下载单屏 PNG。</div>
+      <div class="ov-sec-title"><span class="ov-sec-no">01</span><h2>两张 8 屏总览板</h2></div>
+      <div class="ov-sec-sub">下面是导出的 PNG 总览：Windows 2880px 宽（2 列 × 4 行）、Android 1840px 宽（4 列 × 2 行），均为 1:1 原始像素，点开可看大图。左侧逐屏原型可切换、缩放与下载单屏 PNG。</div>
     </div>
     <div class="ov-board-wrap">
-      <a class="ov-board-link" href="windows-board.png" target="_blank" rel="noopener"><img src="windows-board.png" alt="Windows 六个界面状态总览板：已连接剪贴板、未连接设备配对、选择设备、待接收、传输中、部分失败" loading="lazy"></a>
-      <div class="ov-board-cap"><b>windows-board.png</b> · 2880 × 3466（1:1 嵌入 6 个 1360×860 画面，每屏下方带说明与编号标注）· <a href="windows-board.png" target="_blank" rel="noopener">单独打开 PNG ↗</a></div>
+      <a class="ov-board-link" href="windows-board.png" target="_blank" rel="noopener"><img src="windows-board.png" alt="Windows 八个界面状态总览板：W1 已连接剪贴板、W2 未连接设备配对、W3 选择设备、W4 待接收、W5 传输中、W6 部分失败、W7 发送等待三态、W8 文件传输未启用占位"></a>
+      <div class="ov-board-cap"><b>windows-board.png</b> · 2880 × 4519（1:1 嵌入 8 个 1360×860 画面，每屏下方带说明与编号标注）· <a href="windows-board.png" target="_blank" rel="noopener">单独打开 PNG ↗</a></div>
     </div>
     <div class="ov-board-wrap android">
-      <a class="ov-board-link" href="android-board.png" target="_blank" rel="noopener"><img src="android-board.png" alt="Android 六个界面状态总览板：已连接剪贴板、未连接、选择设备、待接收、传输中、部分失败" loading="lazy"></a>
-      <div class="ov-board-cap"><b>android-board.png</b> · 1480 × 2348（1:1 嵌入 6 个 393×852 画面，每屏下方带说明与编号标注）· <a href="android-board.png" target="_blank" rel="noopener">单独打开 PNG ↗</a></div>
+      <a class="ov-board-link" href="android-board.png" target="_blank" rel="noopener"><img src="android-board.png" alt="Android 八个界面状态总览板：A1 已连接剪贴板、A2 未连接离线空态、A3 选择设备、A4 待接收、A5 传输中、A6 部分失败、A7 发送等待三态、A8 文件传输未启用占位"></a>
+      <div class="ov-board-cap"><b>android-board.png</b> · 1840 × 2371（1:1 嵌入 8 个 393×852 画面，4 列 × 2 行，每屏下方带说明与编号标注）· <a href="android-board.png" target="_blank" rel="noopener">单独打开 PNG ↗</a></div>
     </div>
   </section>
 
   <section class="ov-sec" id="inbox">
     <div class="ov-sec-head">
       <div class="ov-sec-title"><span class="ov-sec-no">02</span><h2>收到的文件，在剪贴板页怎么被看见</h2></div>
-      <div class="ov-sec-sub">这是本次信息架构的关键：剪贴板是默认首屏，但文件不能住在剪贴板里。我们用四个入口让「有文件在等我 / 有文件已收到」被看见，同时守住「文件不进历史」。</div>
+      <div class="ov-sec-sub">剪贴板是默认首屏，但文件不能住在剪贴板里。四个入口让「有文件在等我 / 有文件已收到」被看见，同时守住「文件不进历史」；相比上一版只保留必要的一句标签，不再堆解释卡。</div>
     </div>
     <div class="ov-story">
       <div class="ov-story-card">
         <h3>Windows · W1 顶部的收件箱条与最近文件</h3>
         <p>在「剪贴板历史」之上单独设一条收件箱带：左边是待确认邀请，右边是最近保存的文件。它只借用首屏的注意力，不借用历史的数据结构。</p>
-        <a href="windows-states/w1-connected-clipboard.png" target="_blank" rel="noopener"><img src="windows-states/w1-connected-clipboard.png" alt="W1 Windows 剪贴板页：顶部收件箱条显示手机A 想发送 2 个文件 6.0 MB，右侧最近文件合同扫描.pdf 已保存，下方历史只有文字与图片" loading="lazy"></a>
-        <div class="ov-story-cap">W1 · 画面顶部是收件箱条与最近文件；下方历史卡片的类型只有「文字」与「图片」。可对照 <a href="ui-prototype.html#w1" style="color:var(--vermilion-ink);font-weight:600">交互原型 W1 →</a></div>
+        <a href="windows-states/w1-connected-clipboard.png" target="_blank" rel="noopener"><img src="windows-states/w1-connected-clipboard.png" alt="W1 Windows 剪贴板页：顶部收件箱条显示手机A 想发送 2 个文件 6.0 MB，右侧最近文件合同扫描.pdf 已保存，下方历史只有文字与图片"></a>
+        <div class="ov-story-cap">W1 · 顶部是收件箱条与最近文件；历史标题旁只留一句「文件不会进入历史」。<a href="ui-prototype.html#w1" style="color:var(--vermilion-ink);font-weight:600">交互原型 W1 →</a></div>
       </div>
       <div class="ov-story-card">
         <h3>Android · A1 顶部收件箱、底部最近文件</h3>
-        <p>手机屏幕更窄：邀请用一条带「查看 / 拒绝」的收件箱卡放在最上；最近文件放在历史列表之后、底部导航之前，滚动一屏就能看到。</p>
-        <a href="android-states/a1-connected-clipboard.png" target="_blank" rel="noopener"><img class="shot-phone" src="android-states/a1-connected-clipboard.png" alt="A1 Android 剪贴板页：顶部 ZPW-PC 想发送 2 个文件 6.0 MB 的收件箱条，底部有最近文件合同扫描.pdf 与文件角标 1" loading="lazy"></a>
-        <div class="ov-story-cap">A1 · 收件箱条在历史之上；「最近文件」在历史之后；底栏「文件」带角标 1。</div>
+        <p>手机屏幕更窄：邀请用一条带「查看 / 拒绝」的收件箱卡放在最上；最近文件放在历史之后、底部导航之前。历史标题旁用「不含文件」短标签提示边界。</p>
+        <a href="android-states/a1-connected-clipboard.png" target="_blank" rel="noopener"><img class="shot-phone" src="android-states/a1-connected-clipboard.png" alt="A1 Android 剪贴板页：顶部 ZPW-PC 想发送 2 个文件 6.0 MB 的收件箱条，底部有最近文件合同扫描.pdf 与文件角标 1"></a>
+        <div class="ov-story-cap">A1 · 收件箱在历史之上；「最近文件」在历史之后；底栏「文件」角标 1。</div>
       </div>
     </div>
     <div class="ov-story-bottom">
@@ -1048,118 +1517,191 @@ body.capture-board .board{display:block}
       <div class="ov-story-rules">
         <h3>四条必须守住的规则</h3>
         <ul class="ov-roles">
-          <li><i>1</i><div><b>收件箱条只出现在剪贴板页顶部。</b>视图不滚动、不随历史列表移动；处理（接收 / 拒绝）后两处同步消失。</div></li>
-          <li><i>2</i><div><b>「最近文件」是文件记录的只读摘要。</b>显示文件名、已保存状态、大小、时间；「打开所在位置」直接定位到保存目录，不打开文件内容。</div></li>
+          <li><i>1</i><div><b>收件箱条只出现在剪贴板页顶部。</b>不随历史滚动；接收 / 拒绝后两处同步消失。</div></li>
+          <li><i>2</i><div><b>「最近文件」是文件记录的只读摘要。</b>只显示已成功保存的最近一项；失败、进行中、待确认不出现；「打开所在位置」只定位，不自动打开内容。</div></li>
           <li><i>3</i><div><b>角标只数「待处理邀请」。</b>侧栏「文件传输」与 Android 底栏「文件」都如此；进行中的传输不算角标，用页面内进度呈现。</div></li>
-          <li><i>4</i><div><b>文件永不进入剪贴板历史。</b>复制文字/图片不产生文件记录；清空历史也不删除已收到的文件；传文件不改变剪贴板 seq 与会话。</div></li>
+          <li><i>4</i><div><b>文件永不进入剪贴板历史。</b>文件不写 <code>history.json</code> / <code>media/</code>，不影响 seq；清空历史不删除已收到的文件。</div></li>
         </ul>
       </div>
     </div>
   </section>
 
+  <section class="ov-sec" id="pending">
+    <div class="ov-sec-head">
+      <div class="ov-sec-title"><span class="ov-sec-no">03</span><h2>新增 · 发送等待三态（W7 / A7）</h2></div>
+      <div class="ov-sec-sub">发送方在同一屏看清三种进行中状态：① 等待对方接受（邀请已发出，不显示进度、不称已发送）② 正在发送（字节进度 / 速度，可取消）③ 等待对方保存（字节已传完，等待对方校验落盘；不是成功，不显示已保存）。三者都不是成功。</div>
+    </div>
+    <div class="ov-duo">
+      <div class="ov-shot-card">
+        <a href="windows-states/w7-sender-pending.png" target="_blank" rel="noopener"><img src="windows-states/w7-sender-pending.png" alt="W7 Windows 发送等待三态：等待对方接受 09:42、正在发送 46%、等待对方保存 6.5/6.5 MB"></a>
+        <h3>W7 · Windows 发送队列（同一批次：2 个文件 · 6.5 MB）</h3>
+        <p>① 等待对方接受：10 分钟倒计时；离线手机也可等待，上线后 10 分钟内可接受；[取消邀请]。② 正在发送：46% · 3.0/6.5 MB · 8.4 MB/s；[取消发送]。③ 等待对方保存：6.5/6.5 MB 已传完；「已发送 ≠ 已保存」；[取消] / [继续等待]。</p>
+      </div>
+      <div class="ov-shot-card android">
+        <a href="android-states/a7-sender-pending.png" target="_blank" rel="noopener"><img src="android-states/a7-sender-pending.png" alt="A7 Android 发送等待三态：等待对方接受 09:42、正在发送 68%、等待对方保存 18.4/18.4 MB"></a>
+        <h3>A7 · Android 发送队列（设计稿.zip · 18.4 MB）</h3>
+        <p>与 W7 同一套语义与文案：等待接受 → 正在发送 → 等待对方保存 →（saved 回执）已保存。拒绝 / 过期 / 取消显示未发送或已取消；回执丢失保持「等待确认」并查询原任务，不重发第二份。</p>
+      </div>
+    </div>
+    <div class="ov-flow">
+      <div class="ov-flow-step"><i>1</i><b>等待接受</b><span>可离线等待 · 可取消邀请</span></div><em>→</em>
+      <div class="ov-flow-step"><i>2</i><b>正在发送</b><span>字节进度 + 速度 · 可取消</span></div><em>→</em>
+      <div class="ov-flow-step"><i>3</i><b>等待对方保存</b><span>已发送 ≠ 已保存 · 可取消/继续等待</span></div><em>→</em>
+      <div class="ov-flow-step ov-flow-ok"><i>✓</i><b>已保存</b><span>对方确认写入后才显示</span></div>
+    </div>
+  </section>
+
+  <section class="ov-sec" id="placeholder">
+    <div class="ov-sec-head">
+      <div class="ov-sec-title"><span class="ov-sec-no">04</span><h2>新增 · 文件模块未启用占位（W8 / A8）</h2></div>
+      <div class="ov-sec-sub">Phase 07 传输默认关闭：文件页与入口可见，但只显示统一占位——没有任何选择文件、发送、接收操作；说明「文件传输将在后续版本启用，剪贴板不受影响」。同一占位也用于对端旧版本 / 需升级的未就绪态。</div>
+    </div>
+    <div class="ov-duo">
+      <div class="ov-shot-card">
+        <a href="windows-states/w8-transfer-disabled.png" target="_blank" rel="noopener"><img src="windows-states/w8-transfer-disabled.png" alt="W8 Windows 文件传输未启用占位：无选择文件按钮；剪贴板照常可用；文件端口 8766 未启用"></a>
+        <h3>W8 · 文件传输未启用（Windows）</h3>
+        <p>侧栏「文件传输」带「未启用」；页面无任何文件操作。能力行显示：剪贴板已启用 / 文件传输未启用 / 手机A、手机B 仅剪贴板 / 文件端口 8766 未启用。设备页同样显示文件能力「未启用 / 仅剪贴板 / 需升级」。</p>
+      </div>
+      <div class="ov-shot-card android">
+        <a href="android-states/a8-transfer-disabled.png" target="_blank" rel="noopener"><img src="android-states/a8-transfer-disabled.png" alt="A8 Android 文件传输未启用占位：无选文件按钮；剪贴板照常；当前电脑 ZPW-PC 仅剪贴板"></a>
+        <h3>A8 · 文件传输未启用（Android）</h3>
+        <p>底栏「文件」仍可见并可达；只显示占位与能力行（剪贴板已启用 / 文件传输未启用 / 当前电脑仅剪贴板）。没有选文件、发送、接收、收件箱或角标；剪贴板配对与同步照常。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="ov-sec" id="icons">
+    <div class="ov-sec-head">
+      <div class="ov-sec-title"><span class="ov-sec-no">05</span><h2>候选图标在界面中的应用</h2></div>
+      <div class="ov-sec-sub">Phase 06-R 最终推荐为 <b>F「双屏一线 / Screen Link」</b>（保留 A 的「两台设备 + 一道连接」，把拱桥改为朱砂横向圆头连线；左侧显示器带底座与内容线、右侧手机带听筒槽，降低耳机 / 挂锁联想）。16 屏统一使用 F：深色面板用反白稿 <code>icon-f-screenlink-light.svg</code>，浅底用默认稿 <code>icon-f-screenlink.svg</code>。</div>
+    </div>
+    <a class="ov-icon-context" href="../icons/icon-in-context.png" target="_blank" rel="noopener"><img src="../icons/icon-in-context.png" alt="六套候选图标 A–F 在真实界面环境中的并排对比：Windows 浅/深标题栏、侧栏、任务栏与 Android 顶栏、启动图标"></a>
+    <div class="ov-icon-notes">
+      <div class="ov-icon-note"><div class="k">IN-CONTEXT SHEET · 图标设计师交付</div><b>A–F 六套放进同一套界面环境</b><span>Windows 标题栏 / 侧栏 / 任务栏（浅色 + 深色）与 Android 顶栏 / 启动图标（圆形 + 圆角方形）；F 为当前推荐，A–C 为初轮保留，D/E 为新增候选。评审图：<a href="../icons/icon-in-context.png" target="_blank" rel="noopener">icon-in-context.png</a>（1800×840） · <a href="../icons/icon-in-context.html" target="_blank" rel="noopener">HTML 源</a>。</span></div>
+      <div class="ov-icon-note"><div class="k">IN THESE 16 SCREENS · 本稿实际使用</div><b>F · 双屏一线 / Screen Link</b><span>文件：<code>icon-f-screenlink.svg</code> 与反白稿 <code>icon-f-screenlink-light.svg</code>（深墨侧栏 / 标题栏 / 深色卡）。16 张单屏与两张总览板内的应用图标均为 F；本稿不修改生产图标资源，定稿前旧资源保留。</span></div>
+      <div class="ov-icon-note"><div class="k">DECISION · 状态</div><b>推荐 F，最终待用户确认</b><span>F 的 16px 光学校正、D/E/F 全套素材与六套对比图由图标交付物给出；完整论证见 <a href="../../../roadmap/06-icon-candidates.md" target="_blank" rel="noopener">06-icon-candidates.md</a> 与 <a href="../icons/README.md" target="_blank" rel="noopener">icons/README.md</a>。若确认改为其它候选，只需替换界面图标引用并重导 PNG。</span></div>
+    </div>
+  </section>
+
   <section class="ov-sec" id="windows">
     <div class="ov-sec-head">
-      <div class="ov-sec-title"><span class="ov-sec-no">03</span><h2>Windows · 六个状态</h2></div>
-      <div class="ov-sec-sub">1360 × 860 桌面窗口。深色侧栏 + 暖纸内容区；W1 默认落在剪贴板；W3 是在文件页上覆盖的居中确认面板；W4–W6 是文件模块的接收、进行与结果。</div>
+      <div class="ov-sec-title"><span class="ov-sec-no">06</span><h2>Windows · 八个状态</h2></div>
+      <div class="ov-sec-sub">1360 × 860 桌面窗口。深墨侧栏 + 暖纸内容区；W1 默认落在剪贴板；W3 是文件页上的居中确认面板；W4–W8 是文件模块的接收、进行、结果、发送等待与未启用占位。</div>
     </div>
     <div class="ov-grid-win">
       <a class="ov-card" href="windows-states/w1-connected-clipboard.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="windows-states/w1-connected-clipboard.png" alt="W1 已连接 剪贴板" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W1</span><h3>已连接 · 剪贴板</h3></span><p>首屏。收件箱条（邀请 + 最近文件）在顶，历史只有文字与图片；右栏是快捷发送、已配对设备与规则提示。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="windows-states/w1-connected-clipboard.png" alt="W1 已连接 剪贴板"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W1</span><h3>已连接 · 剪贴板</h3></span><p>首开。收件箱条 + 最近文件在顶部；历史只有文字与图片；[发送当前剪贴板] 是唯一主操作。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="windows-states/w2-disconnected-devices.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="windows-states/w2-disconnected-devices.png" alt="W2 未连接 设备与配对" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W2</span><h3>未连接 · 设备 / 配对</h3></span><p>未连接状态条 + 扫码配对卡 + 离线设备逐个重试 + 历史仍在本机；旁边直接给出连接诊断与排查三步。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="windows-states/w2-disconnected-devices.png" alt="W2 未连接 设备与配对"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W2</span><h3>未连接 · 设备 / 配对</h3></span><p>扫码 + 配对码；离线设备逐个重试；文件能力「未启用」；历史仍在本机可用。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="windows-states/w3-select-device.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="windows-states/w3-select-device.png" alt="W3 选择设备 发送文件" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W3</span><h3>选择设备 · 发送文件（覆盖面板）</h3></span><p>在文件页上覆盖 700px 居中面板：文件清单可更改；手机A 在线已选、手机B 离线不可选；明确「对方确认并保存后才算成功」。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="windows-states/w3-select-device.png" alt="W3 选择设备 发送文件"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W3</span><h3>选择设备 · 发送文件（覆盖面板）</h3></span><p>离线手机也可发；邀请 10 分钟有效；确认并保存才算成功；[更改文件]、[取消]、[发送邀请]。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="windows-states/w4-receive-invite.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="windows-states/w4-receive-invite.png" alt="W4 待接收 来自手机A 的邀请" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W4</span><h3>待接收 · 邀请确认</h3></span><p>3 个文件 · 22.6 MB；保存位置 下载\LanClip\ 可更改；确认前不传正文；倒计时、接收、拒绝与「两处入口」说明。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="windows-states/w4-receive-invite.png" alt="W4 待接收 来自手机A 的邀请"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W4</span><h3>待接收 · 邀请确认</h3></span><p>3 个文件 · 22.6 MB；保存位置 下载\LanClip\ 可更改；确认前不传正文；TTL 10 分钟。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="windows-states/w5-transferring.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="windows-states/w5-transferring.png" alt="W5 传输中 接收队列" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W5</span><h3>传输中 · 接收队列</h3></span><p>总体 94% + 速度 / ETA；设计稿.zip 与说明.txt 已保存，现场照片.jpg 66% 接收中；剪贴板同步继续的提示条与取消入口。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="windows-states/w5-transferring.png" alt="W5 传输中 接收队列"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W5</span><h3>传输中 · 接收队列</h3></span><p>94% 总进度 + 逐文件状态 + 速度 / ETA + 取消；剪贴板同步照常，文件不进历史。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="windows-states/w6-partial-failure.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="windows-states/w6-partial-failure.png" alt="W6 部分失败 传输中断" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W6</span><h3>部分失败 · 传输结果</h3></span><p>已保存 2/3；现场照片.jpg 网络中断未写入；只重试失败项、首版从 0 开始；右栏解释「发送方只认已保存，回执丢失不重发」。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="windows-states/w6-partial-failure.png" alt="W6 部分失败 传输中断"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W6</span><h3>部分失败 · 传输结果</h3></span><p>已保存 2/3；现场照片.jpg 网络中断未写入；只重试失败项、从 0 开始；发送方只认已保存。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+      </a>
+      <a class="ov-card" href="windows-states/w7-sender-pending.png" target="_blank" rel="noopener">
+        <span class="ov-card-img"><img src="windows-states/w7-sender-pending.png" alt="W7 发送等待 三种进行中状态"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W7</span><h3>发送等待 · 三种进行中状态</h3></span><p>等待接受 → 正在发送 → 等待保存；等待接受可取消邀请，发送中可取消，等待保存可取消 / 继续等待。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+      </a>
+      <a class="ov-card" href="windows-states/w8-transfer-disabled.png" target="_blank" rel="noopener">
+        <span class="ov-card-img"><img src="windows-states/w8-transfer-disabled.png" alt="W8 文件传输未启用 占位"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W8</span><h3>文件传输未启用 · 占位</h3></span><p>Phase 07 默认关闭：入口可见、只显示统一占位、无文件操作；剪贴板照常；文件端口 8766 未启用。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
     </div>
   </section>
 
   <section class="ov-sec" id="android">
     <div class="ov-sec-head">
-      <div class="ov-sec-title"><span class="ov-sec-no">04</span><h2>Android · 六个状态</h2></div>
-      <div class="ov-sec-sub">393 × 852 手机画面（含状态栏、底部三栏与手势条）。A3 / A4 是步骤页：隐藏底栏、底部固定操作栏，避免误触；A5 / A6 回到「文件」标签。</div>
+      <div class="ov-sec-title"><span class="ov-sec-no">07</span><h2>Android · 八个状态</h2></div>
+      <div class="ov-sec-sub">393 × 852 手机画面（含状态栏、底栏与手势条）。A3/A4 为全屏步骤页：隐藏底栏、底部固定操作栏；A5–A8 在「文件」标签。只连接当前这一台电脑；换电脑 = 断开并重新扫码；A2 不再展示本地历史。</div>
     </div>
     <div class="ov-grid-and">
       <a class="ov-card" href="android-states/a1-connected-clipboard.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="android-states/a1-connected-clipboard.png" alt="A1 已连接 剪贴板" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A1</span><h3>已连接 · 剪贴板</h3></span><p>收件箱条、历史卡片、最近文件与底栏角标同屏。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="android-states/a1-connected-clipboard.png" alt="A1 已连接 剪贴板"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A1</span><h3>已连接 · 剪贴板</h3></span><p>收件箱在顶、历史居中、最近文件在下；底栏「文件」角标 1；历史「不含文件」。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="android-states/a2-disconnected.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="android-states/a2-disconnected.png" alt="A2 未连接" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A2</span><h3>未连接</h3></span><p>扫码连接 / 手动输入；ZPW-PC 离线可重试；本地历史照常可用。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="android-states/a2-disconnected.png" alt="A2 未连接 离线空态"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A2</span><h3>未连接 · 离线空态</h3></span><p>扫码 / 手动输入；ZPW-PC 离线可重试；离线不展示本地历史；一次只连接一台电脑。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="android-states/a3-select-device.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="android-states/a3-select-device.png" alt="A3 选择设备 发送文件" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A3</span><h3>选择设备 · 发送文件</h3></span><p>步骤页：设计稿.zip 18.4 MB；ZPW-PC 在线已选、ZPW-Laptop 离线置灰。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="android-states/a3-select-device.png" alt="A3 选择设备 发送文件"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A3</span><h3>选择设备 · 发送文件</h3></span><p>只列当前电脑 ZPW-PC；设计稿.zip 18.4 MB；电脑离线不能发送、不排队；TTL 10 分钟。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="android-states/a4-receive-invite.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="android-states/a4-receive-invite.png" alt="A4 待接收 来自 ZPW-PC 的邀请" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A4</span><h3>待接收 · 来自电脑</h3></span><p>2 个文件 · 6.0 MB；保存位置 下载/LanClip；接受后才下载正文 + 前台提醒。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="android-states/a4-receive-invite.png" alt="A4 待接收 来自 ZPW-PC 的邀请"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A4</span><h3>待接收 · 来自电脑</h3></span><p>2 个文件 · 6.0 MB；保存位置 下载/LanClip；接受后才下载正文；保持前台。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="android-states/a5-transferring.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="android-states/a5-transferring.png" alt="A5 传输中 接收队列" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A5</span><h3>传输中 · 接收队列</h3></span><p>85% · 5.1/6.0 MB；原图已保存、合同.pdf 50%；前台提醒与取消传输。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="android-states/a5-transferring.png" alt="A5 传输中 接收队列"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A5</span><h3>传输中 · 接收队列</h3></span><p>85% · 5.1/6.0 MB；原图已保存、合同.pdf 50%；一处通栏 [取消传输]；前台提醒。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="android-states/a6-partial-failure.png" target="_blank" rel="noopener">
-        <span class="ov-card-img"><img src="android-states/a6-partial-failure.png" alt="A6 部分失败 传输中断" loading="lazy"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A6</span><h3>部分失败 · 传输中断</h3></span><p>已保存 1/2；合同.pdf 失败未写入；仅重试失败项、首版从 0 开始、不重复写。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-img"><img src="android-states/a6-partial-failure.png" alt="A6 部分失败 传输中断"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A6</span><h3>部分失败 · 传输中断</h3></span><p>已保存 1/2；合同.pdf 失败未写入；重试只补失败项、从 0 开始；原图不重复写入。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+      </a>
+      <a class="ov-card" href="android-states/a7-sender-pending.png" target="_blank" rel="noopener">
+        <span class="ov-card-img"><img src="android-states/a7-sender-pending.png" alt="A7 发送等待 三种进行中状态"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A7</span><h3>发送等待 · 三种进行中状态</h3></span><p>等待接受 09:42 → 正在发送 68% → 等待对方保存 18.4/18.4 MB；不显示已保存，不把已发送当成功。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+      </a>
+      <a class="ov-card" href="android-states/a8-transfer-disabled.png" target="_blank" rel="noopener">
+        <span class="ov-card-img"><img src="android-states/a8-transfer-disabled.png" alt="A8 文件传输未启用 占位"></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A8</span><h3>文件传输未启用 · 占位</h3></span><p>底栏「文件」可达但无任何文件操作；剪贴板照常；当前电脑 ZPW-PC 仅剪贴板。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
     </div>
   </section>
 
   <section class="ov-sec" id="tokens">
     <div class="ov-sec-head">
-      <div class="ov-sec-title"><span class="ov-sec-no">05</span><h2>设计语言 · Signal Paper</h2></div>
-      <div class="ov-sec-sub">暖纸底、深墨字、朱红主操作、青绿连接态。卡片用 1px 发丝线与极浅投影，圆角 10–16px；不用玻璃拟态、不用紫色渐变、不用重阴影。朱红只给「现在就要做的事」。</div>
+      <div class="ov-sec-title"><span class="ov-sec-no">08</span><h2>设计语言 · Signal Paper</h2></div>
+      <div class="ov-sec-sub">暖纸底、深墨字、朱红主操作、青绿连接态。卡片用 1px 发丝线与极浅投影，圆角 10–16px；不用玻璃拟态、不用紫色渐变、不用重阴影。06-R 更扁平：删去解释性侧栏与嵌套步骤卡，放大文件名、大小、状态、百分比与主按钮，把留白还给纸面。</div>
     </div>
     <div class="ov-tokens">
       <div class="ov-token"><span class="ov-swatch" style="background:#F6F2EA"></span><div><b>暖纸 · Paper</b><span>#F6F2EA</span></div></div>
       <div class="ov-token"><span class="ov-swatch" style="background:#FFFDF8"></span><div><b>卡片 · Card</b><span>#FFFDF8</span></div></div>
       <div class="ov-token"><span class="ov-swatch" style="background:#16262B"></span><div><b>墨 · Ink</b><span>#16262B</span></div></div>
       <div class="ov-token"><span class="ov-swatch" style="background:#10272C"></span><div><b>深墨 · Sidebar</b><span>#10272C</span></div></div>
-      <div class="ov-token"><span class="ov-swatch" style="background:#E4573B"></span><div><b>朱红 · Primary</b><span>#E4573B</span></div></div>
+      <div class="ov-token"><span class="ov-swatch" style="background:#E4573B"></span><div><b>朱红 · Primary（图形/强调）</b><span>#E4573B</span></div></div>
+      <div class="ov-token"><span class="ov-swatch" style="background:#C9482F"></span><div><b>朱红 · 主按钮</b><span>#C9482F</span></div></div>
       <div class="ov-token"><span class="ov-swatch" style="background:#1B7F78"></span><div><b>青绿 · Secondary</b><span>#1B7F78</span></div></div>
-      <div class="ov-token"><span class="ov-swatch" style="background:#2E8B62"></span><div><b>成功 · Success</b><span>#2E8B62</span></div></div>
+      <div class="ov-token"><span class="ov-swatch" style="background:#2E8B62"></span><div><b>成功 · Success（图标）</b><span>#2E8B62</span></div></div>
       <div class="ov-token"><span class="ov-swatch" style="background:#B8731A"></span><div><b>等待 · Warning</b><span>#B8731A</span></div></div>
       <div class="ov-token"><span class="ov-swatch" style="background:#C03D32"></span><div><b>失败 · Danger</b><span>#C03D32</span></div></div>
       <div class="ov-token"><span class="ov-swatch" style="background:#E4DCD0"></span><div><b>发丝线 · Border</b><span>#E4DCD0</span></div></div>
-      <div class="ov-token"><span class="ov-swatch" style="background:#6C787B"></span><div><b>次要文字 · Muted</b><span>#6C787B</span></div></div>
-      <div class="ov-token"><span class="ov-swatch" style="background:#FBE5DD"></span><div><b>朱红浅底 · Soft</b><span>#FBE5DD</span></div></div>
+      <div class="ov-token"><span class="ov-swatch" style="background:#5E6B6E"></span><div><b>次要文字 · Muted Ink</b><span>#5E6B6E</span></div></div>
     </div>
     <div class="ov-type">
       <div class="ov-type-card">
         <div class="t-k">TYPOGRAPHY / 字体</div>
         <div class="ov-type-h">把协作，放在一张安静的纸上。</div>
-        <div class="ov-type-sub">中文标题 Noto Sans SC（本机离线；缺失时回退 Microsoft YaHei UI）· 西文与数字 Segoe UI Variable · 正文 Microsoft YaHei UI / Segoe UI Variable Text · 路径与配对码等宽 Consolas / Cascadia Mono。正文 13–14px、行高 1.6；说明 10–11.5px；不加载任何 Web 字体。</div>
+        <div class="ov-type-sub">中文标题 Noto Sans SC（本机离线；缺失时回退 Microsoft YaHei UI）· 西文与数字 Segoe UI Variable · 正文 Microsoft YaHei UI / Segoe UI Variable Text · 路径与配对码等宽 Consolas / Cascadia Mono。正文 13–15px、行高 1.6；微标签只留给非必要信息；不加载任何 Web 字体。</div>
       </div>
       <div class="ov-type-card">
         <div class="t-k">COMPONENT / 组件语气</div>
-        <div class="ov-type-row"><span class="pill pill-on"><span class="pill-dot"></span>手机A 已连接</span><span class="pill pill-warn"><span class="pill-dot"></span>未连接设备</span><span class="chip chip-on">在线</span><span class="chip chip-off">离线</span><span class="chip chip-warn">等待确认</span></div>
-        <div class="ov-type-row"><span class="btn btn-primary">发送邀请</span><span class="btn btn-secondary">取消</span><span class="btn btn-secondary btn-sm">拒绝</span><span class="soft-chip">支持多选</span><span class="count-chip">8 条</span></div>
+        <div class="ov-type-row"><span class="pill pill-on"><span class="pill-dot"></span>手机A 已连接</span><span class="pill pill-warn"><span class="pill-dot"></span>未连接设备</span><span class="chip chip-on">在线</span><span class="chip chip-off">离线</span><span class="state-badge state-live">发送中</span><span class="state-badge state-wait">待保存</span></div>
+        <div class="ov-type-row"><span class="btn btn-primary">接收</span><span class="btn btn-secondary">取消传输</span><span class="btn btn-primary">重试失败项</span><span class="btn btn-secondary btn-sm">拒绝</span><span class="soft-chip">支持多选</span><span class="count-chip">8 条</span></div>
         <div class="ov-type-row"><span class="ftile ft-pdf">PDF</span><span class="ftile ft-jpg">JPG</span><span class="ftile ft-zip">ZIP</span><span class="ftile ft-txt">TXT</span><span class="type-chip type-text">文字</span><span class="type-chip type-image">图片</span></div>
-        <div class="ov-type-sub" style="margin-top:10px">状态从不只靠颜色区分：已保存带 ✓ 与文字，失败带警示图标与原因，等待带时钟与倒计时，离线项保留但置灰不可选。正文文字、按钮、状态标签的目标对比度 ≥ 4.5:1；可点击目标在 Windows 上 ≥ 30–36px 高，在 Android 上 ≥ 44–48dp。</div>
+        <div class="ov-type-sub" style="margin-top:10px">状态从不只靠颜色区分：已保存带 ✓ 与文字，失败带警示图标与原因，等待带时钟与倒计时，离线项置灰并写明「离线 / 仅剪贴板」。正文与按钮目标对比度 ≥ 4.5:1；触控目标：Android 主操作 46–48dp、整行可点；Windows 主按钮 36–48px、紧凑按钮 ≥ 28px 热区。</div>
       </div>
     </div>
   </section>
 
   <div class="ov-foot">
-    <span>LanClip · Phase 06 · Signal Paper / 信号纸 · 设计评审稿 v1.0 · 2026-12-18 · 本目录所有 HTML 与 PNG 均为设计原型，不包含可用的配对凭据（二维码为示例图案、配对码为占位符），未改动生产代码、资源、包名、应用名或图标。</span>
+    <span>LanClip · Phase 06-R · Signal Paper / 信号纸 · 设计评审稿 v1.1 · 2026-12-18 · 本目录所有 HTML 与 PNG 均为设计原型，不包含可用的配对凭据（二维码为示例图案、配对码为占位符），未改动生产代码、资源、包名、应用名或图标。应用图标暂用推荐候选 F「双屏一线」，最终待用户确认。</span>
     <span><a href="ui-prototype.html">交互原型</a> · <a href="windows-board.png">Windows 总览板</a> · <a href="android-board.png">Android 总览板</a> · <a href="../../../roadmap/06-ui-prototypes.md">设计说明</a></span>
   </div>
 </main>

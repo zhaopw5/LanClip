@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06-R Candidate E · 切流 / Cutflow — Android adaptive icon FOREGROUND layer.
+  108×108 dp canvas. The mark is centred by its minimum enclosing circle (measured MEC:
+  centre (256.0, 256.0), radius 194.04 in 512-unit mark space) and scaled so that circle has
+  radius 32 dp (< 33 dp safe zone; the whole mark sits inside it).
+  Same 512-unit coordinates as icon-*.svg — edit the mark here when the master changes.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" role="img" aria-label="LanClip adaptive icon foreground">
+  <defs>
+    <mask id="e-cut-top" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="#FFFFFF"/>
+      <g fill="#000000" stroke="#000000">
+        <rect x="146" y="162" width="176" height="46" rx="23" stroke="none"/>
+        <path d="M 316 138 L 396 185 L 316 232 Z" stroke-width="12" stroke-linejoin="round"/>
+      </g>
+    </mask>
+    <mask id="e-cut-bottom" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="#FFFFFF"/>
+      <g fill="#000000" stroke="#000000">
+        <rect x="190" y="304" width="176" height="46" rx="23" stroke="none"/>
+        <path d="M 196 280 L 116 327 L 196 374 Z" stroke-width="12" stroke-linejoin="round"/>
+      </g>
+    </mask>
+  </defs>
+  <g id="mark" transform="translate(11.782 11.782) scale(0.16491)">
+  <rect x="84" y="118" width="344" height="134" rx="67" fill="#E4573B" mask="url(#e-cut-top)"/>
+  <rect x="84" y="260" width="344" height="134" rx="67" fill="#2AA198" mask="url(#e-cut-bottom)"/>
+  </g>
+</svg>

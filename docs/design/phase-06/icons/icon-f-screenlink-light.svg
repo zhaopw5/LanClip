@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06-R icon candidate F — 双屏一线 / Screen Link (paper-field inverse)
+  Light variant: warm paper #F7F2E9 tile; monitor + phone + stand in deep ink #13282D;
+  content lines / speaker slot in warm paper; the link stays vermilion #E4573B.
+  512-unit master.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">LanClip 图标候选 F（浅底反白版）· 双屏一线 / Screen Link</title>
+  <desc id="desc">暖纸圆角底上，深墨色显示器与手机带纸色内容线与听筒槽，由一道朱砂色圆头横线相连。</desc>
+
+  <g id="tile">
+    <rect width="512" height="512" rx="116" fill="#F7F2E9"/>
+  </g>
+
+  <g id="monitor">
+    <rect x="88" y="148" width="244" height="164" rx="38" fill="#13282D"/>
+    <rect x="124" y="188" width="122" height="26" rx="13" fill="#F7F2E9"/>
+    <rect x="124" y="228" width="74" height="26" rx="13" fill="#F7F2E9"/>
+  </g>
+  <g id="monitor-stand" fill="#13282D">
+    <rect x="192" y="312" width="36" height="30"/>
+    <rect x="152" y="336" width="116" height="26" rx="13"/>
+  </g>
+
+  <g id="phone">
+    <rect x="358" y="108" width="98" height="274" rx="34" fill="#13282D"/>
+    <rect x="390" y="128" width="34" height="10" rx="5" fill="#F7F2E9"/>
+    <rect x="376" y="180" width="62" height="24" rx="12" fill="#F7F2E9"/>
+  </g>
+
+  <g id="link">
+    <path d="M 280 250 L 390 250" fill="none" stroke="#E4573B" stroke-width="42" stroke-linecap="round"/>
+  </g>
+</svg>

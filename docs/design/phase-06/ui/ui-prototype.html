@@ -778,6 +778,417 @@
 .b-foot-r{font-size:9px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
 
 /* ==========================================================================
+   Phase 06-R · 复审修订：删减说明性侧栏 / 嵌套卡片，放大关键信息与主操作；
+   新增 W7/A7 发送等待三态、W8/A8 文件模块未启用占位；应用图标改用推荐候选 F。
+   ========================================================================== */
+.brand-ic{display:inline-flex;flex:0 0 auto;line-height:0;border-radius:12px}
+.brand-ic svg{display:block;width:100%;height:100%;flex:0 0 auto}
+.brand-ic-light svg{filter:drop-shadow(0 8px 14px rgba(4,14,16,.4))}
+.brand-ic:not(.brand-ic-light) svg{filter:drop-shadow(0 8px 14px rgba(16,39,44,.28))}
+.side-brand .brand-ic{border-radius:11px}
+.and-mark .brand-ic{border-radius:8px}
+.vw-brand-ic{width:28px;height:28px;display:inline-flex;flex:0 0 auto}
+.vw-brand-ic svg,.ov-brand-ic svg{display:block;width:100%;height:100%}
+.vw-brand-ic svg{filter:drop-shadow(0 6px 10px rgba(16,39,44,.25))}
+.ov-brand-ic{width:28px;height:28px;display:inline-flex;flex:0 0 auto}
+.ov-brand-ic svg{filter:drop-shadow(0 6px 10px rgba(16,39,44,.25))}
+
+/* ---------- shared small pieces ---------- */
+.state-badge{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;font-family:var(--font);font-size:11px;font-weight:650;letter-spacing:.02em;white-space:nowrap;border:1px solid transparent;line-height:1;flex:0 0 auto}
+.state-warn{background:var(--warning-soft);color:#8A5610;border-color:var(--warning-line)}
+.state-live{background:var(--vermilion-soft);color:var(--vermilion-ink);border-color:#F0CDBF}
+.state-wait{background:var(--teal-soft);color:var(--teal-deep);border-color:#C7E5DF}
+.state-ok{background:var(--success-soft);color:var(--success-ink);border-color:var(--success-line)}
+.mini-tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;background:var(--paper-deep);color:var(--ink-2);font-family:var(--font);font-size:9px;font-weight:600;letter-spacing:.02em;margin-left:5px;vertical-align:1px;white-space:nowrap}
+.target-pick-soft{color:var(--muted);font-weight:600}
+.side-note-flag{color:#8FA6A6;font-size:9.5px;letter-spacing:.03em}
+.side-item.is-active .side-note-flag{color:var(--muted)}
+.side-version{justify-content:flex-start}
+
+/* ---------- W1 ---------- */
+.inbox-row{height:92px}
+.invite-kicker{font-size:9.5px;font-weight:650;letter-spacing:.09em;color:var(--vermilion-ink);line-height:13px;margin-bottom:3px}
+.invite-title{font-size:15px}
+.recent-kicker{font-size:9.5px;font-weight:650;letter-spacing:.09em;color:var(--muted);line-height:13px;margin-bottom:2px}
+.recent-title{font-size:14.5px}
+.recent-sub{margin-top:2px}
+.rail-h3{font-family:var(--font-cn);font-size:14px;font-weight:650;color:var(--ink);margin:0;line-height:1.4}
+.rail-card .rail-dev{height:34px}
+.rail-quote{min-height:60px;font-size:13px}
+.win-page .hist-clear{font-size:11px}
+.hist-head{height:32px;margin-bottom:10px}
+
+/* ---------- W2 ---------- */
+.pairing-card{flex:0 0 auto;padding:24px 28px 22px}
+.pair-body{flex:0 0 auto;margin-top:18px;gap:32px}
+.qr-frame{width:244px;height:244px}
+.pair-code{font-size:46px;margin:10px 0 8px}
+.pair-head .card-h2{font-size:18px}
+.pair-label{font-size:10.5px}
+.pair-hint{font-size:10.5px;margin-bottom:12px}
+.pairing-card .pair-body .btn{height:38px;font-size:13px;padding:0 15px;border-radius:10px}
+.pair-tip{font-size:10.5px;margin-top:8px}
+.w2-grid{align-items:flex-start}
+.w2-right{width:420px}
+.w2-right .devices-card{padding:16px 18px 13px}
+.w2-right .pdev{padding:13px 0}
+.w2-right .pdev-ico{width:40px;height:40px;border-radius:11px}
+.w2-right .pdev-name{font-size:13px}
+.w2-right .pdev-sub{font-size:10.5px;margin-top:3px}
+.w2-right .pdev .btn{height:32px;font-size:11px;padding:0 10px}
+.w2-right .dev-foot{font-size:10.5px;margin-top:9px;padding-top:10px}
+.w2-right .tips-card{padding:15px 18px 16px}
+.w2-right .tips-title{font-size:12px;margin-bottom:10px}
+.w2-right .tip b{font-size:11.5px}
+.w2-right .tip span{font-size:10px}
+
+/* ---------- W3 ---------- */
+.drop-wide{width:100%;margin-top:2px}
+.w3-modal .target{padding:10px 13px}
+.w3-modal .target-sub{font-size:10.5px}
+.w3-modal .modal-note{margin-top:14px;padding:10px 12px;font-size:11px}
+
+/* ---------- W4 ---------- */
+.receive-wrap{width:880px;margin:0 auto;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.receive-card{padding:18px 22px 18px;display:flex;flex-direction:column}
+.receive-list{margin-top:0}
+.receive-card .fl-row{padding:12px 14px}
+.receive-card .fl-name{font-size:14.5px}
+.receive-card .fl-size{font-size:12.5px}
+.receive-total{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid #F0EAE0;background:#FAF7F0;font-size:11.5px;color:var(--muted)}
+.receive-total b{font-size:13px;color:var(--ink);font-weight:650}
+.receive-card .save-row{margin-top:14px;padding:11px 13px}
+.receive-card .save-path{font-size:14px}
+.receive-card .save-row .btn{height:34px;font-size:11.5px;padding:0 12px}
+.receive-card .soft-note{margin-top:12px;padding:10px 12px;font-size:11.5px}
+.receive-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.receive-actions .btn{height:46px;min-width:118px;font-size:14px;border-radius:12px}
+.receive-actions .btn-primary{min-width:156px}
+.receive-cross{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:12px;font-size:10.5px;color:var(--muted);line-height:1.5}
+.receive-cross> .ic{color:var(--muted)}
+.receive-cross .link-btn{font-size:10.5px;margin-left:4px}
+
+/* ---------- W5 ---------- */
+.w5-grid{display:flex;gap:16px;flex:1;min-height:0;align-items:stretch}
+.overall-card{width:396px;flex:0 0 396px;padding:20px 22px 16px;display:flex;flex-direction:column}
+.overall-top{display:flex;align-items:center;justify-content:space-between}
+.overall-from{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);font-weight:550}
+.overall-pct{font-family:var(--font-display);font-size:64px;font-weight:650;line-height:1;letter-spacing:-.03em;color:var(--ink);margin-top:20px;font-variant-numeric:tabular-nums}
+.overall-pct small{font-size:26px;color:var(--muted);font-weight:600;margin-left:2px;letter-spacing:0}
+.overall-size{font-family:var(--mono);font-size:12.5px;color:var(--ink-3);margin-top:7px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.overall-card .bar-xl{height:10px;margin-top:15px}
+.overall-meta{display:flex;gap:16px;margin-top:11px;font-size:11.5px;color:var(--ink-3);font-weight:550}
+.overall-meta span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.overall-meta .ic{color:var(--muted)}
+.overall-cancel{margin-top:auto !important;height:46px !important;font-size:14px !important;border-radius:12px !important}
+.overall-foot{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);margin-top:12px}
+.overall-foot .ic{color:var(--teal)}
+.w5-grid .q-tall{flex:1;min-width:0;margin-top:0;padding:16px 18px 12px;display:flex;flex-direction:column}
+.q-tall .card-head{margin-bottom:8px}
+.q-tall .card-h2{font-size:15px}
+.q-tall .queue-row{padding:16px 4px 16px 6px}
+.q-tall .q-name{font-size:14px}
+.q-tall .q-meta{font-size:10.5px;margin-top:3px}
+.q-tall .q-status{font-size:11.5px}
+.q-tall .queue-row.is-active{padding:17px 10px 18px;margin-top:4px}
+.q-tall .queue-foot{font-size:10.5px;padding-top:11px;margin-top:auto;border-top:1px solid #F1EBE1}
+
+/* ---------- W6 ---------- */
+.w6-wrap{width:1000px;margin:0 auto;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.w6-card{padding:18px 24px 14px}
+.w6-stats{display:flex;align-items:center;gap:22px;padding-bottom:12px;border-bottom:1px solid #F1EBE1;margin-bottom:2px}
+.w6-stat{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-weight:550}
+.w6-stat b{font-family:var(--font-display);font-size:19px;font-weight:650;color:var(--ink);line-height:1;font-variant-numeric:tabular-nums}
+.w6-ok .ic{color:var(--success)}
+.w6-bad .ic{color:var(--danger)}
+.w6-bad b{color:var(--danger)}
+.w6-path{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:-.02em}
+.w6-card .queue-row{padding:15px 4px;border-top:1px solid #F1EBE1}
+.w6-card .queue-row.is-failed{padding:15px 12px 16px 10px;margin-top:3px;border-radius:11px;border-top-color:transparent}
+.w6-card .q-name{font-size:14px}
+.w6-card .q-meta{font-size:11px;margin-top:3px}
+.w6-card .q-status{font-size:11.5px}
+.w6-card .q-error{font-size:10.5px;margin-top:5px}
+.w6-card .q-retry{height:34px;padding:0 11px;font-size:11px;border-radius:9px;margin-left:6px}
+.w6-card .q-open{font-size:11.5px}
+.w6-notes{display:flex;gap:14px;margin-top:10px;padding-top:11px;border-top:1px solid #F1EBE1}
+.w6-note{display:flex;align-items:flex-start;gap:6px;flex:1;font-size:10.5px;line-height:1.55;color:var(--muted)}
+.w6-note .ic{color:var(--muted);margin-top:1px;flex:0 0 auto}
+.w6-note b{color:var(--ink-2);font-weight:650}
+
+/* ---------- W7 · 发送等待三态 ---------- */
+.send-batch{display:flex;align-items:center;gap:8px;height:46px;padding:0 12px;background:rgba(255,253,248,.66);border:1px solid var(--border);border-radius:12px;margin-bottom:12px;flex:0 0 auto}
+.send-batch .ftile{width:26px;height:26px;font-size:7.5px;border-radius:7px;letter-spacing:.03em}
+.send-batch b{font-size:12px;font-weight:650;color:var(--ink);white-space:nowrap}
+.send-batch-size{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-right:4px}
+.send-batch-sep{width:1px;height:18px;background:var(--border-2);margin:0 6px;flex:0 0 auto}
+.send-batch-total{margin-left:auto;font-size:11px;font-weight:650;color:var(--ink-2);white-space:nowrap}
+.send-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;flex:0 0 auto}
+.send-card{background:var(--card);border:1px solid var(--border);border-radius:15px;padding:18px 20px 18px;box-shadow:var(--shadow-card);position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:448px}
+.send-card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--warning)}
+.sc-accept::before{background:var(--warning)}
+.sc-send::before{background:var(--vermilion)}
+.sc-save::before{background:var(--teal)}
+.send-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;min-height:28px}
+.send-no{font-family:var(--font-display);font-size:11px;font-weight:650;color:var(--muted);letter-spacing:.08em}
+.send-title{font-family:var(--font-cn);font-size:20px;font-weight:650;color:var(--ink);margin:0 0 10px;line-height:1.3;letter-spacing:-.005em}
+.send-big{font-family:var(--font-display);font-size:44px;font-weight:650;line-height:1.08;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.send-big-wait{font-family:var(--mono);font-size:42px;letter-spacing:-.02em}
+.send-big-sm{font-size:30px;letter-spacing:-.02em;margin-top:6px}
+.send-pct{font-family:var(--font-display);font-size:54px;font-weight:650;line-height:1;letter-spacing:-.025em;color:var(--ink);font-variant-numeric:tabular-nums}
+.send-pct small{font-size:22px;font-weight:600;color:var(--muted);margin-left:1px;letter-spacing:0}
+.send-sub{font-size:12px;color:var(--muted);line-height:1.55;margin-top:8px;min-height:38px}
+.send-sub b{color:var(--ink-2);font-weight:650}
+.send-card .bar-lg{margin-top:8px}
+.send-points{margin:4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.send-points li{position:relative;padding-left:13px;font-size:11.5px;line-height:1.5;color:var(--ink-3)}
+.send-points li::before{content:"";position:absolute;left:1px;top:7px;width:4px;height:4px;border-radius:50%;background:var(--warning)}
+.send-files{margin-top:14px;display:flex;flex-direction:column;gap:7px}
+.send-file{display:flex;align-items:center;gap:7px;height:34px;padding:0 8px;border-radius:9px;background:#FAF7F0;border:1px solid #EFE8DC;font-size:11px;min-width:0}
+.send-file .ftile{width:22px;height:22px;font-size:6.5px;border-radius:6px;letter-spacing:.02em}
+.sf-name{font-weight:600;color:var(--ink);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sf-state{font-size:9.5px;color:var(--muted);white-space:nowrap;flex:0 0 auto}
+.sf-live{color:var(--vermilion-ink);font-weight:600}
+.send-alert{display:flex;align-items:flex-start;gap:7px;margin-top:12px;padding:9px 10px;border-radius:10px;background:var(--teal-soft);color:#174F4B;font-size:11px;line-height:1.55}
+.send-alert .ic{color:var(--teal);flex:0 0 auto;margin-top:1px}
+.send-alert b{font-weight:650}
+.send-actions{margin-top:auto;padding-top:14px}
+.send-actions .btn{height:42px;font-size:13px;border-radius:11px}
+.send-actions-row{display:flex;gap:8px}
+.send-actions-row .btn{flex:1;padding:0 10px}
+.send-rail{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:10.5px;font-weight:600;color:var(--muted);flex:0 0 auto}
+.sr-step{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border-radius:999px;background:rgba(255,253,248,.7);border:1px solid var(--border);white-space:nowrap}
+.sr-1{color:#8A5610;border-color:var(--warning-line);background:var(--warning-soft)}
+.sr-2{color:var(--vermilion-ink);border-color:#F0CDBF;background:var(--vermilion-soft)}
+.sr-3{color:var(--teal-deep);border-color:#C7E5DF;background:var(--teal-soft)}
+.sr-4{color:var(--success-ink);border-color:var(--success-line);background:var(--success-soft)}
+.sr-4 em{font-style:normal;font-weight:500;color:var(--muted);font-size:9.5px;margin-left:2px}
+.sr-arr{color:#B6AE9F;font-size:12px}
+
+/* ---------- W8 · 文件模块未启用占位 ---------- */
+.placeholder-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding-bottom:26px}
+.placeholder{width:800px;max-width:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
+.ph-ico{width:64px;height:64px;border-radius:18px;background:var(--card);border:1px solid var(--border);color:var(--vermilion);display:inline-flex;align-items:center;justify-content:center;box-shadow:var(--shadow-card);margin-bottom:16px}
+.ph-kicker{margin-bottom:8px;justify-content:center}
+.ph-title{font-family:var(--font-cn);font-size:29px;font-weight:650;color:var(--ink);letter-spacing:-.01em;line-height:1.28;margin:0}
+.ph-body{font-size:13px;line-height:1.7;color:var(--ink-3);margin:9px 0 0;max-width:560px}
+.ph-chips{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:13px}
+.ph-cap{display:flex;align-items:flex-start;justify-content:center;gap:0;margin-top:26px;padding-top:14px;border-top:1px solid var(--border);width:100%;max-width:720px}
+.ph-cap-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;border-left:1px solid #EFE8DC;min-width:0}
+.ph-cap-item:first-child{border-left:0}
+.ph-cap-item span{font-size:9.5px;color:var(--muted);letter-spacing:.02em;white-space:nowrap}
+.ph-cap-item b{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:650;line-height:1.3;white-space:nowrap}
+.ph-on{color:var(--success-ink)}
+.ph-on .ic{color:var(--success)}
+.ph-off{color:var(--muted)}
+.ph-off i{width:8px;height:2px;border-radius:2px;background:#B6AE9F;display:inline-block;margin-right:1px}
+.ph-note{font-size:10.5px;color:var(--muted);line-height:1.6;margin:14px 0 0}
+
+/* ============================= ANDROID 06-R ============================== */
+.count-chip-quiet{background:transparent;border:1px solid var(--border);color:var(--muted);font-weight:550}
+.a-offline-empty{display:flex;align-items:flex-start;gap:10px;margin-top:12px;padding:14px 13px;border:1px dashed #D8CEBD;border-radius:13px;background:rgba(255,253,248,.55);flex:0 0 auto}
+.a-oe-ico{width:36px;height:36px;border-radius:10px;background:var(--paper-3);color:var(--ink-3);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.a-offline-empty b{display:block;font-size:12.5px;font-weight:650;color:var(--ink);line-height:1.4}
+.a-offline-empty span{display:block;font-size:10px;line-height:1.6;color:var(--muted);margin-top:3px}
+.a-info-box>div{font-size:10.5px;line-height:1.6;color:var(--ink-3)}
+.a-cancel-wide{margin-top:13px}
+.a-clip-note{margin-top:11px}
+.a-page-head .a-h1-sub{margin-top:4px}
+
+/* A7 · 发送等待三态 */
+.a-ss-list{display:flex;flex-direction:column;gap:9px;margin-top:11px;flex:0 0 auto}
+.a-ss{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--warning);border-radius:13px;padding:10px 11px 9px 12px;box-shadow:var(--shadow-card)}
+.a-ss-accept{border-left-color:var(--warning)}
+.a-ss-send{border-left-color:var(--vermilion)}
+.a-ss-save{border-left-color:var(--teal)}
+.a-ss-head{display:flex;align-items:center;gap:6px;min-height:24px}
+.a-ss-no{width:18px;height:18px;border-radius:6px;background:var(--paper-deep);color:var(--ink-2);font-family:var(--font-display);font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.a-ss-title{font-family:var(--font-cn);font-size:13.5px;font-weight:650;color:var(--ink);line-height:1.3}
+.a-ss-flag{margin-left:auto;font-size:9px;font-weight:650;color:#8A5610;background:var(--warning-soft);border:1px solid var(--warning-line);border-radius:5px;padding:2px 6px;line-height:1.2;white-space:nowrap}
+.a-ss-flag-live{color:var(--vermilion-ink);background:var(--vermilion-soft);border-color:#F0CDBF}
+.a-ss-flag-wait{color:var(--teal-deep);background:var(--teal-soft);border-color:#C7E5DF}
+.a-ss-main{display:flex;align-items:center;gap:10px;margin-top:6px}
+.a-ss-big{font-family:var(--font-display);font-size:25px;font-weight:650;line-height:1.1;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums;flex:0 0 auto}
+.a-ss-big small{font-size:12px;color:var(--muted);font-weight:600;margin-left:1px}
+.a-ss-big-sm{font-size:17px;letter-spacing:-.01em}
+.a-ss-count{font-family:var(--mono);font-size:24px;letter-spacing:-.01em}
+.a-ss-info{flex:1;min-width:0}
+.a-ss-info b{display:block;font-size:11px;font-weight:650;color:var(--ink);line-height:1.4}
+.a-ss-info span{display:block;font-size:9.5px;color:var(--muted);line-height:1.45;margin-top:1px}
+.a-ss .bar-md{margin-top:8px}
+.a-ss-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px}
+.a-ss-note{font-size:9.5px;color:var(--muted);line-height:1.4;min-width:0}
+.a-ss-btn{height:30px;padding:0 11px;border-radius:8px;border:1px solid var(--border-2);background:var(--card);font-family:var(--font);font-size:11px;font-weight:650;color:var(--ink-2);white-space:nowrap;flex:0 0 auto;cursor:pointer}
+.a-ss-btn-primary{background:var(--vermilion-btn);border-color:var(--vermilion-btn);color:#FFFDF8}
+.a-ss-btn-soft{background:transparent}
+.a-ss-actions{display:inline-flex;gap:6px;flex:0 0 auto}
+.a-ss-alert{display:flex;align-items:center;gap:4px;font-size:9.5px;line-height:1.45;color:#174F4B;background:var(--teal-soft);border-radius:8px;padding:5px 8px;margin-top:7px}
+.a-ss-alert .ic{color:var(--teal);flex:0 0 auto}
+.a-send-foot{display:flex;align-items:center;gap:4px;font-size:9.5px;color:var(--muted);margin:9px 0 0;padding:0 2px;flex:0 0 auto}
+.a-send-foot .ic{color:var(--teal)}
+
+/* A8 · 占位 */
+.a-ph-wrap{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 8px 30px}
+.a-ph-ico{width:56px;height:56px;border-radius:16px;background:var(--card);border:1px solid var(--border);color:var(--vermilion);display:inline-flex;align-items:center;justify-content:center;box-shadow:var(--shadow-card);margin-bottom:13px}
+.a-ph-title{font-family:var(--font-cn);font-size:19px;font-weight:650;line-height:1.35;color:var(--ink);margin:0;letter-spacing:-.005em}
+.a-ph-body{font-size:11px;line-height:1.65;color:var(--ink-3);margin:6px 0 0;max-width:290px}
+.a-ph-wrap .ph-chips{margin-top:11px;gap:6px}
+.a-ph-cap{width:100%;margin-top:18px;padding-top:6px;border-top:1px solid var(--border);text-align:left}
+.a-ph-row{display:flex;align-items:center;justify-content:space-between;height:32px;border-bottom:1px solid #F1EBE1;font-size:10.5px;color:var(--muted)}
+.a-ph-row b{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:650}
+.a-ph-row .ph-on{color:var(--success-ink)}
+.a-ph-row .ph-off{color:var(--ink-2)}
+.a-ph-note{font-size:9.5px;line-height:1.6;color:var(--muted);margin:11px 0 0;text-align:left}
+
+/* ============================ BOARDS 06-R ================================ */
+.board-android{width:1840px;padding:44px 52px 34px}
+.b-grid-android{grid-template-columns:repeat(4,393px);column-gap:52px;row-gap:30px;margin-top:26px;justify-content:space-between}
+.b-grid-win{row-gap:36px}
+.b-cell-android .b-label-main h3{font-size:14.5px}
+.b-cell-android .b-label-main span{font-size:7.5px;letter-spacing:.1em}
+.b-cell-android .b-cap{min-height:112px;gap:5px;padding-top:9px}
+.b-cell-android .b-cap-lead{font-size:10px;line-height:1.55}
+.b-cell-android .b-callout{height:21px;font-size:8.5px;padding:0 7px 0 3px;gap:4px}
+.b-cell-android .b-callout i{width:13px;height:13px;font-size:7px}
+.b-cap-lead{max-width:1280px}
+.board-android .b-title{font-size:32px}
+.board-android .b-sub{font-size:11.5px;max-width:1250px}
+
+/* ---- W2 full-width tips row layout ---- */
+.w2-top{display:flex;gap:16px;align-items:stretch;flex:0 0 auto}
+.w2-top .pairing-card{flex:1;min-width:0}
+.w2-top .devices-card{width:440px;flex:0 0 440px;display:flex;flex-direction:column;padding:18px 20px 14px}
+.w2-top .devices-card .pdev{padding:15px 0}
+.w2-top .devices-card .pdev-ico{width:40px;height:40px;border-radius:11px}
+.w2-top .devices-card .pdev-name{font-size:13.5px}
+.w2-top .devices-card .pdev-sub{font-size:10.5px;margin-top:3px}
+.w2-top .devices-card .pdev .btn{height:32px;font-size:11px;padding:0 10px}
+.w2-top .devices-card .dev-foot{margin-top:auto;font-size:10.5px;padding-top:11px}
+.tips-wide{margin-top:12px;padding:14px 18px 15px !important}
+.tips-wide .tips-title{font-size:12.5px;margin-bottom:10px}
+.tips-wide .tips-row{gap:24px}
+.tips-wide .tip b{font-size:11.5px}
+.tips-wide .tip span{font-size:10.5px}
+.w2-right{display:none}
+
+/* ---- Android 06-R size tuning (key info bigger, less micro-copy) ---- */
+.a-hero{padding:14px 16px 16px}
+.a-hero-art svg{width:236px;height:118px}
+.a-hero-sub{font-size:11.5px;line-height:1.65;margin-top:6px}
+.a-hero-actions .btn-primary{height:48px;font-size:14.5px}
+.a-hero-actions .btn-secondary{height:42px;font-size:12.5px}
+.a-pc-card{padding:11px 11px}
+.a-pc-name{font-size:13px}
+.a-pc-sub{font-size:10px}
+.a-offline-empty{padding:16px 14px;margin-top:14px}
+.a-offline-empty b{font-size:13px}
+.a-offline-empty span{font-size:10.5px;line-height:1.65}
+.a-sec-head-tight{min-height:26px;margin-top:14px}
+.a-sec-head-tight .a-sec-title{font-size:14px}
+
+.a-file-card{padding:12px 12px}
+.a-file-name{font-size:14.5px}
+.a-file-meta{font-size:10.5px}
+.a-target{padding:12px 11px}
+.a-target-name{font-size:13.5px}
+.a-target-sub{font-size:10px}
+.a-callout{padding:12px 12px;margin-top:14px}
+.a-callout b{font-size:11.5px}
+.a-callout span{font-size:10px;line-height:1.6}
+.a-hint{font-size:10px;line-height:1.55}
+.a-sec-row{margin-top:16px;margin-bottom:7px}
+
+.a-fl-row{padding:12px 11px}
+.a-fl-name{font-size:13.5px}
+.a-fl-meta{font-size:10px}
+.a-fl-size{font-size:11.5px}
+.a-filelist{margin-top:14px}
+.a-save-card{padding:11px 11px;margin-top:11px}
+.a-save-path{font-size:12.5px}
+.a-hint-in{margin-top:8px}
+
+.a-overall-card{padding:14px 15px 12px}
+.a-pct{font-size:42px}
+.a-overall-size{font-size:11px}
+.a-overall-done{font-size:10.5px}
+.a-overall-meta{font-size:10.5px;margin-top:10px}
+.a-queue-card{padding:11px 13px 7px;margin-top:11px}
+.a-q-row{padding:11px 2px}
+.a-q-name{font-size:12.5px}
+.a-q-meta{font-size:10px}
+.a-foreground{padding:11px 12px;margin-top:11px}
+.a-foreground b{font-size:11.5px}
+.a-foreground span{font-size:10px}
+.a-cancel-wide{height:46px;margin-top:14px;font-size:13.5px}
+.a-clip-note{font-size:10px;margin-top:10px}
+
+.a-result-card{padding:13px 13px 11px;margin-top:13px}
+.a-result-title{font-size:22px}
+.a-result-sub{font-size:11px;margin-top:3px}
+.a-queue-fail .a-q-row{padding:11px 4px}
+.a-q-row.is-failed{padding:11px 9px 12px}
+.a-info-box{margin-top:11px;padding:11px 12px}
+.a-info-box>div{font-size:11px;line-height:1.6}
+.a-result-actions{margin-top:13px}
+.a-result-actions .btn{height:48px;font-size:13.5px}
+.a-result-actions .a-view-btn{flex:0 0 128px}
+.a-retry-mini{height:34px;font-size:11px;padding:0 10px}
+
+.a-ss-list{gap:10px;margin-top:13px}
+.a-ss{padding:12px 12px 11px 13px}
+.a-ss-title{font-size:14px}
+.a-ss-big{font-size:27px}
+.a-ss-big-sm{font-size:18px}
+.a-ss-info b{font-size:11.5px}
+.a-ss-info span{font-size:10px}
+.a-ss-note{font-size:10px}
+.a-ss-btn{height:32px;font-size:11.5px;padding:0 12px}
+.a-ss-alert{font-size:10px;padding:6px 8px;margin-top:8px}
+.a-send-foot{font-size:10px;margin-top:11px}
+
+.a-ph-title{font-size:20px}
+.a-ph-body{font-size:11.5px}
+.a-ph-row{height:36px;font-size:11px}
+.a-ph-row b{font-size:11px}
+.a-ph-note{font-size:10px;line-height:1.65}
+
+/* ---- W2 device capability row ---- */
+.dev-cap{display:flex;align-items:center;gap:7px;margin-top:12px;padding:9px 10px;border-radius:9px;background:#FAF7F0;border:1px solid #EFE8DC;font-size:10.5px;color:var(--muted);flex:0 0 auto}
+.dev-cap-k{display:inline-flex;align-items:center;gap:5px;font-weight:600;color:var(--ink-2)}
+.dev-cap-k .ic{color:var(--ink-3)}
+.dev-cap b{font-weight:650;color:var(--ink-2)}
+.dev-cap-note{margin-left:auto;font-size:9.5px;color:var(--muted);white-space:nowrap}
+
+/* ---- W5 stacked layout (fills the window without inner blank) ---- */
+.w5-overall{display:flex;align-items:center;gap:30px;padding:24px 26px 22px;flex:0 0 auto;margin-top:2px}
+.w5o-left{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start}
+.w5o-left .overall-pct{font-family:var(--font-display);font-size:82px;font-weight:650;line-height:1;letter-spacing:-.035em;color:var(--ink);margin-top:14px;font-variant-numeric:tabular-nums}
+.w5o-left .overall-pct small{font-size:32px;color:var(--muted);font-weight:600;margin-left:2px;letter-spacing:0}
+.w5o-left .overall-size{font-family:var(--mono);font-size:13.5px;color:var(--ink-3);margin-top:8px;letter-spacing:-.01em}
+.w5o-mid{flex:1;min-width:0;padding-top:4px}
+.w5o-bar-row{display:flex;align-items:center;gap:12px}
+.w5o-bar-row .bar{flex:1;height:12px}
+.w5o-bar-note{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:650;color:var(--success-ink);white-space:nowrap;flex:0 0 auto}
+.w5o-mid .overall-meta{display:flex;gap:18px;margin-top:14px;font-size:12.5px;color:var(--ink-3);font-weight:550}
+.w5o-mid .overall-meta .ic{color:var(--muted)}
+.w5o-mid .overall-foot{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted);margin-top:14px}
+.w5o-right{flex:0 0 auto;align-self:stretch;display:flex;align-items:center}
+.w5-cancel{height:48px !important;min-width:168px;font-size:14px !important;border-radius:12px !important;padding:0 20px !important}
+.w5-queue{margin-top:14px !important;padding:17px 22px 12px !important;flex:0 0 auto !important}
+.w5-queue .card-head{margin-bottom:6px}
+.w5-queue .card-h2{font-size:16px}
+.w5-queue .card-head-r{font-size:10.5px;font-weight:550}
+.w5-queue .queue-row{padding:17px 6px}
+.w5-queue .q-name{font-size:14.5px}
+.w5-queue .q-meta{font-size:11px;margin-top:3px}
+.w5-queue .q-status{font-size:12px}
+.w5-queue .queue-row.is-active{padding:18px 12px 19px;margin-top:4px}
+.w5-queue .queue-row.is-active .q-name{font-size:15px}
+.w5-queue .queue-row.is-active .bar-sm{margin-top:8px}
+.w5-queue .q-pct{font-size:17px;min-width:46px}
+.w5-queue .icon-link{width:30px;height:30px}
+
+/* ==========================================================================
    LanClip · Phase 06 · viewer + static gallery shells (Signal Paper)
    ========================================================================== */
 html{scroll-behavior:smooth}
@@ -974,11 +1385,65 @@ body.capture .win-frame,body.capture .and-frame{border-radius:0}
 body.capture-board{margin:0;padding:0;background:#F6F2EA;overflow:hidden}
 body.capture-board .board{display:block}
 
+/* ==========================================================================
+   Phase 06-R · overview additions (发送三态 / 占位 / 图标应用 / 8 屏)
+   ========================================================================== */
+.ov-grid-and{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.ov-grid-win{gap:18px}
+.ov-grid-and .ov-card-body{padding:10px 12px 11px}
+.ov-grid-and .ov-card-title h3{font-size:12.5px}
+.ov-grid-and .ov-card-title .no{font-size:9.5px}
+.ov-grid-and .ov-card-body p{font-size:9.8px;line-height:1.6}
+.ov-story-rules code{font-family:var(--mono);font-size:9.5px;background:var(--paper-3);border-radius:4px;padding:1px 4px;color:var(--ink-2)}
+
+/* 03 sending pending */
+.ov-duo{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);gap:18px;align-items:start}
+.ov-shot-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 14px 15px;box-shadow:var(--shadow-card)}
+.ov-shot-card>a{display:block;line-height:0;border-radius:11px;overflow:hidden;border:1px solid var(--border);background:#ECE5D9}
+.ov-shot-card>a img{display:block;width:100%;height:auto}
+.ov-shot-card.android>a{display:flex;justify-content:center;background:#ECE5D9;padding:10px 0}
+.ov-shot-card.android>a img{width:auto;max-width:100%;max-height:720px;border-radius:18px;border:5px solid #FFFDF8;box-shadow:0 18px 36px -26px rgba(10,28,32,.55)}
+.ov-shot-card h3{font-family:var(--font-cn);font-size:14.5px;font-weight:650;color:var(--ink);line-height:1.45;margin:11px 2px 4px}
+.ov-shot-card p{font-size:10.5px;line-height:1.68;color:var(--muted);margin:0 2px}
+.ov-flow{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:14px;padding:12px 14px;background:rgba(255,253,248,.7);border:1px solid var(--border);border-radius:14px}
+.ov-flow em{font-style:normal;color:#B6AE9F;font-size:13px}
+.ov-flow-step{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:10.5px;line-height:1.3}
+.ov-flow-step i{width:20px;height:20px;border-radius:6px;background:var(--paper-deep);color:var(--ink-2);font-style:normal;font-family:var(--font-display);font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.ov-flow-step b{font-weight:650;color:var(--ink);font-size:11px}
+.ov-flow-step span{color:var(--muted);font-size:9.5px}
+.ov-flow-step:nth-of-type(1) i{background:var(--warning-soft);color:#8A5610}
+.ov-flow-step:nth-of-type(2) i{background:var(--vermilion-soft);color:var(--vermilion-ink)}
+.ov-flow-step:nth-of-type(3) i{background:var(--teal-soft);color:var(--teal-deep)}
+.ov-flow-ok i{background:var(--success-soft) !important;color:var(--success-ink) !important}
+
+/* 04 icons in context */
+.ov-icon-context{display:block;border-radius:16px;overflow:hidden;border:1px solid var(--border);background:#ECE5D9;line-height:0;box-shadow:0 26px 50px -40px rgba(10,28,32,.55)}
+.ov-icon-context img{display:block;width:100%;height:auto}
+.ov-icon-notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.ov-icon-note{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px 15px;box-shadow:var(--shadow-card)}
+.ov-icon-note .k{font-size:8.5px;font-weight:650;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
+.ov-icon-note b{display:block;font-family:var(--font-cn);font-size:13.5px;font-weight:650;color:var(--ink);line-height:1.45}
+.ov-icon-note span{display:block;font-size:10.5px;line-height:1.68;color:var(--muted);margin-top:4px}
+.ov-icon-note code{font-family:var(--mono);font-size:9.5px;background:var(--paper-3);border-radius:4px;padding:1px 4px;color:var(--ink-2)}
+.ov-icon-note a{color:var(--vermilion-ink);font-weight:600}
+.ov-icon-note a:hover{text-decoration:underline}
+.ov-hero p{max-width:880px}
+
+@media (max-width:1180px){
+  .ov-grid-and{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ov-icon-notes{grid-template-columns:1fr}
+  .ov-duo{grid-template-columns:1fr}
+  .ov-shot-card.android>a img{max-height:600px}
+}
+@media (max-width:820px){
+  .ov-grid-and{grid-template-columns:1fr}
+}
+
 </style>
 </head>
 <body class="vw">
 <header class="vw-top">
-  <div class="vw-brand"><svg class="mark" width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="#E4573B"/><path d="M11.4 25.2c3.9 0 5-10.6 8.9-10.6s4.8 10.6 8.4 10.6" stroke="#FFFDF8" stroke-width="2.7" fill="none" stroke-linecap="round"/><circle cx="11.4" cy="25.2" r="3" fill="#FFFDF8"/><circle cx="28.7" cy="25.2" r="3" fill="#FFFDF8"/><circle cx="20.2" cy="14.7" r="2" fill="#E4573B" stroke="#FFFDF8" stroke-width="1.8"/></svg><span>LanClip</span><small>Signal Paper · 信号纸 · 设计原型</small></div>
+  <div class="vw-brand"><span class="vw-brand-ic"><svg class="brand-inline" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"> <g> <rect width="512" height="512" rx="116" fill="#13282D"/> </g> <g> <rect x="88" y="148" width="244" height="164" rx="38" fill="#F7F2E9"/> <rect x="124" y="188" width="122" height="26" rx="13" fill="#13282D"/> <rect x="124" y="228" width="74" height="26" rx="13" fill="#13282D"/> </g> <g fill="#F7F2E9"> <rect x="192" y="312" width="36" height="30"/> <rect x="152" y="336" width="116" height="26" rx="13"/> </g> <g> <rect x="358" y="108" width="98" height="274" rx="34" fill="#F7F2E9"/> <rect x="390" y="128" width="34" height="10" rx="5" fill="#13282D"/> <rect x="376" y="180" width="62" height="24" rx="12" fill="#13282D"/> </g> <g> <path d="M 280 250 L 390 250" fill="none" stroke="#E4573B" stroke-width="42" stroke-linecap="round"/> </g> </svg></span><span>LanClip</span><small>Signal Paper · 信号纸 · Phase 06-R 设计原型</small></div>
   <nav class="vw-links" aria-label="相关页面">
     <a href="overview.html">总览画廊</a>
     <a href="windows-board.png" target="_blank" rel="noopener">Windows 总览图 ↗</a>
@@ -1015,6 +1480,11 @@ body.capture-board .board{display:block}
     </div>
   </section>
 </main>
+<script>
+/* generated by build.py from docs/design/phase-06/icons/ — do not edit by hand */
+window.LANCLIP_BRAND = {"id": "F", "label": "双屏一线 / Screen Link", "file": "icon-f-screenlink.svg", "lightFile": "icon-f-screenlink-light.svg", "fallback": false, "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"> <g> <rect width=\"512\" height=\"512\" rx=\"116\" fill=\"#13282D\"/> </g> <g> <rect x=\"88\" y=\"148\" width=\"244\" height=\"164\" rx=\"38\" fill=\"#F7F2E9\"/> <rect x=\"124\" y=\"188\" width=\"122\" height=\"26\" rx=\"13\" fill=\"#13282D\"/> <rect x=\"124\" y=\"228\" width=\"74\" height=\"26\" rx=\"13\" fill=\"#13282D\"/> </g> <g fill=\"#F7F2E9\"> <rect x=\"192\" y=\"312\" width=\"36\" height=\"30\"/> <rect x=\"152\" y=\"336\" width=\"116\" height=\"26\" rx=\"13\"/> </g> <g> <rect x=\"358\" y=\"108\" width=\"98\" height=\"274\" rx=\"34\" fill=\"#F7F2E9\"/> <rect x=\"390\" y=\"128\" width=\"34\" height=\"10\" rx=\"5\" fill=\"#13282D\"/> <rect x=\"376\" y=\"180\" width=\"62\" height=\"24\" rx=\"12\" fill=\"#13282D\"/> </g> <g> <path d=\"M 280 250 L 390 250\" fill=\"none\" stroke=\"#E4573B\" stroke-width=\"42\" stroke-linecap=\"round\"/> </g> </svg>", "svgLight": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"> <g> <rect width=\"512\" height=\"512\" rx=\"116\" fill=\"#F7F2E9\"/> </g> <g> <rect x=\"88\" y=\"148\" width=\"244\" height=\"164\" rx=\"38\" fill=\"#13282D\"/> <rect x=\"124\" y=\"188\" width=\"122\" height=\"26\" rx=\"13\" fill=\"#F7F2E9\"/> <rect x=\"124\" y=\"228\" width=\"74\" height=\"26\" rx=\"13\" fill=\"#F7F2E9\"/> </g> <g fill=\"#13282D\"> <rect x=\"192\" y=\"312\" width=\"36\" height=\"30\"/> <rect x=\"152\" y=\"336\" width=\"116\" height=\"26\" rx=\"13\"/> </g> <g> <rect x=\"358\" y=\"108\" width=\"98\" height=\"274\" rx=\"34\" fill=\"#13282D\"/> <rect x=\"390\" y=\"128\" width=\"34\" height=\"10\" rx=\"5\" fill=\"#F7F2E9\"/> <rect x=\"376\" y=\"180\" width=\"62\" height=\"24\" rx=\"12\" fill=\"#F7F2E9\"/> </g> <g> <path d=\"M 280 250 L 390 250\" fill=\"none\" stroke=\"#E4573B\" stroke-width=\"42\" stroke-linecap=\"round\"/> </g> </svg>"};
+
+</script>
 <script>
 /* ==========================================================================
    LanClip · Phase 06 · Signal Paper / 信号纸
@@ -1082,15 +1552,11 @@ body.capture-board .board{display:block}
   }
 
   /* --------------------------- brand / primitives -------------------------- */
-  function mark(size) {
+  function brandMark(size, tone) {
     const s = size || 34;
-    return '<svg class="mark" width="' + s + '" height="' + s + '" viewBox="0 0 40 40" aria-hidden="true">' +
-      '<rect x="1" y="1" width="38" height="38" rx="11" fill="#E4573B"/>' +
-      '<path d="M11.4 25.2c3.9 0 5-10.6 8.9-10.6s4.8 10.6 8.4 10.6" stroke="#FFFDF8" stroke-width="2.7" fill="none" stroke-linecap="round"/>' +
-      '<circle cx="11.4" cy="25.2" r="3" fill="#FFFDF8"/>' +
-      '<circle cx="28.7" cy="25.2" r="3" fill="#FFFDF8"/>' +
-      '<circle cx="20.2" cy="14.7" r="2" fill="#E4573B" stroke="#FFFDF8" stroke-width="1.8"/>' +
-      '</svg>';
+    const B = (typeof window !== 'undefined' && window.LANCLIP_BRAND) || null;
+    const svg = B ? (tone === 'light' ? B.svgLight : B.svg) : '<svg viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#13282D"/></svg>';
+    return '<span class="brand-ic' + (tone === 'light' ? ' brand-ic-light' : '') + '" style="width:' + s + 'px;height:' + s + 'px" aria-hidden="true">' + svg + '</span>';
   }
 
   function pill(text, tone, small) {
@@ -1182,32 +1648,35 @@ body.capture-board .board{display:block}
     { key: 'devices', label: '设备', icon: 'devices' }
   ];
 
-  function winSidebar(active, badge) {
+  function winSidebar(active, opts) {
+    opts = opts || {};
     function navItem(n) {
       const isActive = active === n.key;
       let b = '';
-      if (n.key === 'files' && badge) b = '<span class="side-badge" aria-label="' + badge + ' 条待处理邀请">' + badge + '</span>';
+      if (n.key === 'files') {
+        if (opts.filesNote) b = '<span class="side-note side-note-flag">' + opts.filesNote + '</span>';
+        else if (opts.badge) b = '<span class="side-badge" aria-label="' + opts.badge + ' 条待处理邀请">' + opts.badge + '</span>';
+      }
       return '<div class="side-item' + (isActive ? ' is-active' : '') + '" role="link" aria-current="' + (isActive ? 'page' : 'false') + '">' + icon(n.icon, 19) + '<span>' + n.label + '</span>' + b + '</div>';
     }
     return '<aside class="win-side">' +
       '<div class="side-decor" aria-hidden="true"><svg viewBox="0 0 228 260" width="228" height="260" fill="none"><path d="M-20 250C40 190 52 132 118 124s96 38 150-34" stroke="#F6F2EA" stroke-opacity=".05" stroke-width="1.4"/><path d="M-20 268C46 212 64 158 124 150s92 34 154-26" stroke="#F6F2EA" stroke-opacity=".04" stroke-width="1.4"/><path d="M-20 286C52 234 76 184 130 176s88 30 158-18" stroke="#E4573B" stroke-opacity=".14" stroke-width="1.4"/></svg></div>' +
-      '<div class="side-brand">' + mark(36) + '<div class="side-brand-text"><span class="side-wordmark">LanClip</span><span class="side-tag">局域网协作台 · Signal Paper</span></div></div>' +
+      '<div class="side-brand">' + brandMark(36, 'light') + '<div class="side-brand-text"><span class="side-wordmark">LanClip</span></div></div>' +
       '<div class="side-rule"></div>' +
-      '<div class="side-label">工作台</div>' +
       '<nav class="side-nav" aria-label="主导航">' + WIN_NAV.map(navItem).join('') + '</nav>' +
       '<div class="side-spacer"></div>' +
       '<nav class="side-nav side-nav-bottom" aria-label="辅助导航">' +
-      '<div class="side-item" role="link">' + icon('settings', 19) + '<span>设置</span><span class="side-note">语言 · 端口</span></div>' +
-      '<div class="side-item" role="link">' + icon('logs', 19) + '<span>日志</span><span class="side-note">排障</span></div>' +
+      '<div class="side-item" role="link">' + icon('settings', 19) + '<span>设置</span></div>' +
+      '<div class="side-item" role="link">' + icon('logs', 19) + '<span>日志</span></div>' +
       '</nav>' +
-      '<div class="side-device"><div class="side-device-top"><span class="status-dot dot-on-deep"></span><span class="side-device-name">ZPW-PC</span><span class="side-device-tag">本机</span></div><div class="side-device-sub">服务运行中 · 本机在线</div></div>' +
-      '<div class="side-version"><span>LanClip · 设计稿</span><span>LOCAL ONLY</span></div>' +
+      '<div class="side-device"><div class="side-device-top"><span class="status-dot dot-on-deep"></span><span class="side-device-name">ZPW-PC</span><span class="side-device-tag">本机</span></div><div class="side-device-sub">服务运行中</div></div>' +
+      '<div class="side-version"><span>Phase 06 · 设计稿</span></div>' +
       '</aside>';
   }
 
   function winTitlebar() {
-    return '<div class="win-titlebar">' + mark(18) + '<span class="tb-name">LanClip</span><span class="tb-sub">Signal Paper · 设计原型</span><span class="tb-spacer"></span>' +
-      '<span class="tb-winbtn">' + icon('chevron-down', 12) + '</span><span class="tb-winbtn">' + '<svg width="11" height="11" viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>' + '</span><span class="tb-winbtn tb-close">' + icon('x', 12) + '</span></div>';
+    return '<div class="win-titlebar">' + brandMark(18, 'light') + '<span class="tb-name">LanClip</span><span class="tb-spacer"></span>' +
+      '<span class="tb-winbtn">' + icon('chevron-down', 12) + '</span><span class="tb-winbtn"><svg width="11" height="11" viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></span><span class="tb-winbtn tb-close">' + icon('x', 12) + '</span></div>';
   }
 
   function winTopbar(statusHtml) {
@@ -1216,13 +1685,17 @@ body.capture-board .board{display:block}
   }
 
   function pageHead(kicker, title, sub, actions) {
-    return '<header class="page-head"><div class="page-head-l"><div class="kicker"><span class="kicker-bar"></span>' + kicker + '</div><h1>' + title + '</h1><p class="page-sub">' + sub + '</p></div>' + (actions ? '<div class="page-actions">' + actions + '</div>' : '') + '</header>';
+    return '<header class="page-head"><div class="page-head-l"><div class="kicker"><span class="kicker-bar"></span>' + kicker + '</div><h1>' + title + '</h1>' + (sub ? '<p class="page-sub">' + sub + '</p>' : '') + '</div>' + (actions ? '<div class="page-actions">' + actions + '</div>' : '') + '</header>';
+  }
+
+  function stateBadge(tone, iconName, label) {
+    return '<span class="state-badge state-' + tone + '">' + icon(iconName, 13) + label + '</span>';
   }
 
   function winFrame(opts) {
     return '<div class="win-frame" role="img" aria-label="' + (opts.aria || 'LanClip Windows 界面设计稿') + '">' +
       winTitlebar() +
-      '<div class="win-body">' + winSidebar(opts.active, opts.badge) +
+      '<div class="win-body">' + winSidebar(opts.active, { badge: opts.badge, filesNote: opts.filesNote }) +
       '<main class="win-main">' + winTopbar(opts.statusHtml) + '<div class="win-page">' + opts.page + '</div></main></div>' +
       (opts.overlay || '') + '</div>';
   }
@@ -1232,43 +1705,39 @@ body.capture-board .board{display:block}
     const isImage = o.kind === 'image';
     return '<article class="clip-card' + (o.latest ? ' is-latest' : '') + '">' +
       '<div class="clip-top"><span class="type-chip ' + (isImage ? 'type-image' : 'type-text') + '">' + icon(isImage ? 'image' : 'text', 12) + (isImage ? '图片' : '文字') + '</span>' +
-      '<span class="clip-meta">来自 ' + o.source + '<i>·</i>' + o.time + '</span>' + (o.latest ? '<span class="latest-tag">最新</span>' : '') +
+      '<span class="clip-meta">' + o.source + '<i>·</i>' + o.time + '</span>' + (o.latest ? '<span class="latest-tag">最新</span>' : '') +
       '<button type="button" class="btn btn-secondary btn-sm clip-copy">' + icon('copy', 13) + '<span>复制</span></button></div>' +
       (isImage
-        ? '<div class="clip-image-row"><div class="img-ph">' + imagePh() + '</div><div class="img-info"><div class="img-name">设计稿速览.png</div><div class="img-sub">PNG · 1280 × 720 · 1.2 MB</div><div class="img-note">' + icon('image', 12) + ' 示例图片占位 · 点击卡片可复制回剪贴板</div></div></div>'
+        ? '<div class="clip-image-row"><div class="img-ph">' + imagePh() + '</div><div class="img-info"><div class="img-name">设计稿速览.png</div><div class="img-sub">PNG · 1280 × 720 · 1.2 MB</div></div></div>'
         : '<p class="clip-text">' + o.text + '</p>') +
       '</article>';
   }
 
   function winW1() {
-    const inbox = '<div class="inbox-band">' +
-      '<div class="band-labels"><span class="band-label">' + icon('inbox', 14) + '收件箱<span class="band-count">1 条待确认</span></span><span class="band-label band-label-r">' + icon('history', 14) + '最近文件<span class="band-link">全部记录' + icon('chevron-right', 11) + '</span></span></div>' +
-      '<div class="inbox-row">' +
-      '<div class="invite-strip"><span class="invite-ico">' + icon('inbox', 19) + '</span><div class="invite-main"><div class="invite-title">手机A 想发送 2 个文件 <span class="invite-dot">·</span> 6.0 MB</div><div class="invite-sub">' + icon('clock', 12) + '等待你确认 · 保存到 下载\\LanClip\\</div></div><div class="inbox-actions">' + btn('secondary', '拒绝', null, { size: 'sm' }) + btn('primary', '查看', 'eye', { size: 'sm', isize: 13 }) + '</div></div>' +
-      '<div class="recent-strip">' + ftile('pdf') + '<div class="recent-main"><div class="recent-title">合同扫描.pdf</div><div class="recent-sub"><span class="ok-inline">' + icon('check', 11) + '已保存</span><i>·</i>2.4 MB<i>·</i>刚刚</div></div><button type="button" class="link-btn link-ink recent-link">' + icon('folder-open', 14) + '<span>打开所在位置</span></button></div>' +
-      '</div></div>';
+    const inbox = '<div class="inbox-row">' +
+      '<div class="invite-strip"><span class="invite-ico">' + icon('inbox', 19) + '</span><div class="invite-main"><div class="invite-kicker">收件箱 · 1 条待确认</div><div class="invite-title">手机A 想发送 2 个文件 <span class="invite-dot">·</span> 6.0 MB</div><div class="invite-sub">' + icon('clock', 12) + '等待你确认 · 保存到 下载\\LanClip\\</div></div><div class="inbox-actions">' + btn('secondary', '拒绝', null, { size: 'md' }) + btn('primary', '查看', 'eye', { size: 'md', isize: 14 }) + '</div></div>' +
+      '<div class="recent-strip"><span class="ftile ft-pdf">PDF</span><div class="recent-main"><div class="recent-kicker">最近文件</div><div class="recent-title">合同扫描.pdf</div><div class="recent-sub"><span class="ok-inline">' + icon('check', 11) + '已保存</span><i>·</i>2.4 MB</div></div><button type="button" class="link-btn link-ink recent-link">' + icon('folder-open', 15) + '<span>打开所在位置</span></button></div>' +
+      '</div>';
 
     const hist = '<section class="hist" aria-label="剪贴板历史">' +
       '<div class="hist-head"><div class="hist-title-wrap"><h2 class="sec-title">剪贴板历史</h2><span class="count-chip">8 条</span><span class="no-file-note">' + icon('shield', 12) + '文件不会进入历史</span></div>' +
-      '<div class="hist-tools"><div class="seg" role="tablist"><span class="seg-item is-active">全部</span><span class="seg-item">文字</span><span class="seg-item">图片</span></div><button type="button" class="link-ink hist-clear">清空历史</button></div></div>' +
+      '<button type="button" class="link-ink hist-clear">清空历史</button></div>' +
       '<div class="hist-list">' +
       clipCard({ kind: 'text', source: '手机A', time: '14:32', latest: true, text: '下午的评审改到 3 点，地点 4F 青竹厅。记得带上打印好的合同扫描件。' }) +
       clipCard({ kind: 'image', source: 'ZPW-PC', time: '14:28' }) +
       clipCard({ kind: 'text', source: 'ZPW-PC', time: '14:20', text: '把 3F 会议室换成 4F 青竹厅，其他不变。' }) +
       clipCard({ kind: 'text', source: '手机B', time: '昨天 18:02', text: '会议室投影仪遥控器在讲台左边第二个抽屉。' }) +
-      '<button type="button" class="hist-more">' + icon('chevron-down', 13) + '还有 4 条 · 滚动查看全部 8 条</button>' +
+      '<button type="button" class="hist-more">' + icon('chevron-down', 13) + '还有 4 条</button>' +
       '</div></section>';
 
     const rail = '<aside class="rail">' +
-      '<section class="rail-card"><div class="rail-kicker">' + icon('send', 12) + 'QUICK SEND · 快捷发送</div><div class="rail-quote">把 3F 会议室换成 4F 青竹厅，其他不变。</div><div class="rail-quote-meta">当前剪贴板 · 文字 · 22 字</div>' + btn('primary', '发送当前剪贴板', 'send', { block: true, cls: 'rail-send' }) + '<p class="rail-cap">只发给在线的 手机A。文件请走「文件传输」。</p></section>' +
-      '<section class="rail-card"><div class="rail-head"><div class="rail-kicker">' + icon('devices', 12) + 'PAIRED · 已配对设备</div><button type="button" class="link-ink rail-link">管理设备' + icon('chevron-right', 11) + '</button></div>' +
+      '<section class="rail-card"><div class="rail-head"><h3 class="rail-h3">已配对设备</h3><button type="button" class="link-ink rail-link">管理设备' + icon('chevron-right', 11) + '</button></div>' +
       '<div class="rail-dev"><span class="status-dot dot-on"></span><span class="rail-dev-name">手机A</span><span class="rail-dev-state">在线</span><span class="rail-dev-meta">刚刚活跃</span></div>' +
       '<div class="rail-dev"><span class="status-dot dot-off"></span><span class="rail-dev-name">手机B</span><span class="rail-dev-state">离线</span><span class="rail-dev-meta">昨天 18:02</span></div></section>' +
-      '<section class="rail-card rail-privacy"><span class="rail-privacy-ico">' + icon('shield', 16) + '</span><p>带敏感标记的剪贴板内容会跳过同步，不写历史，也不会发给手机。</p></section>' +
-      '<section class="rail-deep"><div class="rail-deep-kicker">RULE · 设计规则</div><div class="rail-deep-title">文件有自己的轨道</div><p>清空剪贴板历史，不会删除已收到的文件；文件也不会被写进剪贴板历史。</p><span class="rail-deep-link">文件传输' + icon('arrow-up-right', 12) + '</span></section>' +
+      '<section class="rail-card"><div class="rail-kicker">' + icon('clipboard', 12) + '当前剪贴板</div><div class="rail-quote">把 3F 会议室换成 4F 青竹厅，其他不变。</div><div class="rail-quote-meta">文字 · 22 字 · 14:35 复制</div></section>' +
       '</aside>';
 
-    const page = pageHead('CLIPBOARD · 剪贴板', '剪贴板', '复制即同步。文字和图片留在这里，文件走上面的收件箱。') +
+    const page = pageHead('CLIPBOARD', '剪贴板', '复制即同步。', btn('primary', '发送当前剪贴板', 'send', { size: 'md' })) +
       inbox + '<div class="win-grid">' + hist + rail + '</div>';
 
     return winFrame({ active: 'clip', badge: 1, statusHtml: pill('手机A 已连接', 'on'), page: page, aria: 'W1 已连接 · 剪贴板' });
@@ -1276,119 +1745,126 @@ body.capture-board .board{display:block}
 
   /* -------------------------------- W2 ------------------------------------ */
   function winW2() {
-    const page = pageHead('DEVICES · 设备与连接', '设备', '配对手机、查看在线状态。设备离线时，剪贴板历史仍然留在这台电脑上。', btn('secondary', '刷新状态', 'refresh', { size: 'sm', isize: 14 })) +
-      '<div class="w-alert w-alert-warn">' + icon('wifi-off', 17) + '<span><b>未连接任何手机</b> · 剪贴板同步暂停，历史仍可查看与复制。</span><span class="w-alert-side"><span class="status-dot dot-on"></span>电脑服务运行中</span></div>' +
-      '<div class="w2-grid">' +
-      '<div class="w2-left">' +
-      '<section class="card pairing-card"><div class="pair-head"><span class="tile-ico tile-ver">' + icon('qr', 20) + '</span><div><h2 class="card-h2">用手机扫码配对</h2><p class="card-sub">打开手机 LanClip，点「扫一扫」；扫不出来就手动输入地址与配对码。</p></div></div>' +
+    const page = pageHead('DEVICES', '设备', '配对手机。离线时，历史仍可用。') +
+      '<div class="w-alert w-alert-warn">' + icon('wifi-off', 17) + '<span><b>未连接任何手机</b> · 剪贴板同步暂停</span><span class="w-alert-side"><span class="status-dot dot-on"></span>历史仍可用</span></div>' +
+      '<div class="w2-top">' +
+      '<section class="card pairing-card"><div class="pair-head"><span class="tile-ico tile-ver">' + icon('qr', 20) + '</span><div><h2 class="card-h2">用手机扫码配对</h2><p class="card-sub">手机与电脑连接同一 Wi-Fi 或热点。</p></div></div>' +
       '<div class="pair-body"><div class="qr-box"><div class="qr-frame">' + fakeQr() + '</div><div class="qr-cap">' + icon('info', 11) + '示例图案 · 不可扫码</div></div>' +
-      '<div class="pair-side"><div class="pair-label">配对码 <span class="demo-chip">演示占位</span></div><div class="pair-code">000 000</div><div class="pair-hint">' + icon('clock', 12) + '10 分钟内有效 · 配对成功后自动更换</div>' + btn('secondary', '重新生成', 'refresh', { size: 'sm', isize: 13 }) +
-      '<div class="pair-rule"></div><div class="pair-label">电脑地址</div><div class="addr-row"><code class="addr">192.168.1.24:8765</code><button type="button" class="link-btn">' + icon('copy', 13) + '复制地址</button></div><p class="pair-tip">手机和电脑要连同一个 Wi-Fi 或热点；地址不止一个时，以这里显示的为准。</p></div></div>' +
-      '<div class="pair-after"><span class="pair-after-k">配对成功后</span><span class="pair-after-item">' + icon('check', 12) + '手机出现在「已配对设备」</span><span class="pair-after-item">' + icon('check', 12) + '剪贴板可立即同步</span><span class="pair-after-item">' + icon('lock', 12) + '首次传文件再确认一次</span></div></section>' +
-      '<section class="card tips-card"><div class="tips-title">' + icon('help', 15) + '连不上？先检查这三件事</div><div class="tips-row"><div class="tip"><span class="tip-no">01</span><div><b>同一个网络</b><span>手机和电脑连同一个 Wi-Fi 或热点，不是访客网络。</span></div></div><div class="tip"><span class="tip-no">02</span><div><b>防火墙放行</b><span>允许 LanClip 通过「专用」和「公用」网络。</span></div></div><div class="tip"><span class="tip-no">03</span><div><b>没有 AP 隔离</b><span>公司或酒店 Wi-Fi 可能禁止设备互访，改用自己的热点。</span></div></div></div></section>' +
-      '</div>' +
-      '<div class="w2-right">' +
+      '<div class="pair-side"><div class="pair-label">配对码 <span class="demo-chip">演示占位</span></div><div class="pair-code">000 000</div><div class="pair-hint">' + icon('clock', 12) + '10 分钟内有效 · 用后自动更换</div>' + btn('secondary', '重新生成', 'refresh', { size: 'md', isize: 14 }) +
+      '<div class="pair-rule"></div><div class="pair-label">电脑地址</div><div class="addr-row"><code class="addr">192.168.1.24:8765</code><button type="button" class="link-btn">' + icon('copy', 13) + '复制地址</button></div><p class="pair-tip">扫码不便时，也可以在手机端手动输入地址和配对码。</p></div></div></section>' +
       '<section class="card devices-card"><div class="card-head"><h2 class="card-h2">已配对设备</h2><span class="count-chip">2 台</span><span class="card-head-r">0 台在线</span></div>' +
-      '<div class="pdev"><span class="pdev-ico">' + icon('phone', 20) + '</span><div class="pdev-main"><div class="pdev-name">手机A <span class="chip chip-off">离线</span></div><div class="pdev-sub">最近在线：今天 14:32 · 上次连接被中断</div></div>' + btn('secondary', '重试连接', 'refresh', { size: 'sm', isize: 13 }) + '</div>' +
-      '<div class="pdev"><span class="pdev-ico">' + icon('phone', 20) + '</span><div class="pdev-main"><div class="pdev-name">手机B <span class="chip chip-off">离线</span></div><div class="pdev-sub">最近在线：昨天 18:02</div></div>' + btn('secondary', '重试连接', 'refresh', { size: 'sm', isize: 13 }) + '</div>' +
-      '<p class="dev-foot">' + icon('info', 12) + '离线设备保留配对，重新上线后无需再次扫码。</p></section>' +
-      '<section class="card local-card"><div class="local-top"><span class="tile-ico tile-teal">' + icon('history', 19) + '</span><div><div class="local-title">设备离线，历史不离线</div><p class="local-body">剪贴板历史仍保存在本机，可继续查看、复制和清空。重新连接后，只同步新内容。</p></div></div><div class="local-chips"><span class="soft-chip">本地历史 8 条</span><span class="soft-chip">文字 6</span><span class="soft-chip">图片 2</span><span class="soft-chip soft-chip-ok">' + icon('check', 11) + '全部可用</span></div></section>' +
-      '<section class="card diag-card"><div class="card-head"><h2 class="card-h2">连接诊断</h2><span class="card-head-r">自动更新</span></div><div class="diag-row"><span>电脑服务</span><b class="diag-ok"><span class="status-dot dot-on"></span>运行中</b></div><div class="diag-row"><span>已配对设备</span><b>2 台 · 0 台在线</b></div><div class="diag-row"><span>上次成功连接</span><b>手机A · 今天 14:32</b></div><div class="diag-row"><span>最近错误</span><b>手机A 连接中断（14:36）</b></div></section>' +
-      '</div></div>';
+      '<div class="pdev"><span class="pdev-ico">' + icon('phone', 20) + '</span><div class="pdev-main"><div class="pdev-name">手机A <span class="chip chip-off">离线</span></div><div class="pdev-sub">今天 14:32 在线</div></div>' + btn('secondary', '重试连接', 'refresh', { size: 'sm', isize: 13 }) + '</div>' +
+      '<div class="pdev"><span class="pdev-ico">' + icon('phone', 20) + '</span><div class="pdev-main"><div class="pdev-name">手机B <span class="chip chip-off">离线</span></div><div class="pdev-sub">昨天 18:02 在线</div></div>' + btn('secondary', '重试连接', 'refresh', { size: 'sm', isize: 13 }) + '</div>' +
+      '<div class="dev-cap"><span class="dev-cap-k">' + icon('transfer', 13) + '文件能力</span><b>未启用</b><span class="dev-cap-note">后续版本启用，剪贴板不受影响</span></div>' +
+      '<p class="dev-foot">' + icon('info', 12) + '离线只影响同步；历史仍在本机，可继续查看与复制。</p></section>' +
+      '</div>' +
+      '<section class="card tips-card tips-wide"><div class="tips-title">' + icon('help', 15) + '连不上？先检查</div><div class="tips-row"><div class="tip"><span class="tip-no">01</span><div><b>同一个网络</b><span>手机和电脑连同一个 Wi-Fi 或热点。</span></div></div><div class="tip"><span class="tip-no">02</span><div><b>防火墙放行</b><span>允许 LanClip 通过专用和公用网络。</span></div></div><div class="tip"><span class="tip-no">03</span><div><b>没有 AP 隔离</b><span>访客或公共 Wi-Fi 可能禁止设备互访。</span></div></div></div></section>';
     return winFrame({ active: 'devices', statusHtml: pill('未连接设备', 'warn'), page: page, aria: 'W2 未连接 · 设备与配对' });
   }
 
-  /* --------------------- files page (shared background) ------------------- */
-  function winFilesIdle(mode) {
-    const head = pageHead('FILES · 文件传输', '文件传输', '把文件送到另一台设备。对方确认、保存成功后，才算发送完成；文件不会进入剪贴板历史。', btn('primary', '选择文件', 'plus', { size: 'md' }));
-    const drop = '<section class="drop-card"><span class="drop-ico">' + icon('upload', 24) + '</span><h2>把文件拖到这里，或点击「选择文件」</h2><p>选好文件后，还要选择接收的手机并发出邀请；不会拖入即发送。</p><div class="drop-chips"><span class="soft-chip">支持多选</span><span class="soft-chip">原图按原文件发送，不压缩</span><span class="soft-chip">发送前先确认</span></div></section>';
-    const rail = '<aside class="rail"><section class="rail-card"><div class="rail-kicker">' + icon('shield', 12) + 'HOW IT WORKS · 传输规则</div><div class="rule-row"><span class="rule-no">01</span><div><b>先确认，再传内容</b><span>对方只会先看到文件清单与大小。</span></div></div><div class="rule-row"><span class="rule-no">02</span><div><b>保存成功才算成功</b><span>对方确认写入后，发送方才显示「已保存」。</span></div></div><div class="rule-row"><span class="rule-no">03</span><div><b>同名不覆盖</b><span>已有同名文件时另存为「名称 (1)」。</span></div></div></section>' +
-      '<section class="rail-card"><div class="rail-head"><div class="rail-kicker">' + icon('history', 12) + 'RECENT · 最近文件</div><button type="button" class="link-ink rail-link">打开文件夹' + icon('arrow-up-right', 11) + '</button></div><div class="recent-row"><span class="ftile ft-pdf">PDF</span><div class="recent-main"><div class="recent-title">合同扫描.pdf</div><div class="recent-sub"><span class="ok-inline">' + icon('check', 11) + '已保存</span><i>·</i>2.4 MB<i>·</i>今天 14:20</div></div></div></section></aside>';
-    return head + '<div class="files-idle-grid">' + drop + rail + '</div>';
+  /* --------------------- files page (background for W3) ------------------- */
+  function filesIdlePage() {
+    return pageHead('FILES', '文件传输', '选择文件后，再选择接收的手机。', btn('primary', '选择文件', 'plus', { size: 'md' })) +
+      '<section class="drop-card drop-wide"><span class="drop-ico">' + icon('upload', 24) + '</span><h2>把文件拖到这里</h2><p>或点右上角「选择文件」；拖入后还要确认接收的手机，不会直接发送。</p><div class="drop-chips"><span class="soft-chip">支持多选</span><span class="soft-chip">原图不压缩</span></div></section>';
   }
 
   /* -------------------------------- W3 ------------------------------------ */
   function winW3() {
     const overlay = '<div class="w3-backdrop" role="dialog" aria-modal="true" aria-label="选择接收的手机">' +
       '<div class="modal w3-modal">' +
-      '<div class="modal-head"><div><div class="kicker"><span class="kicker-bar"></span>SEND FILES · 发送文件</div><h2 class="modal-h2">选择接收的手机</h2><p class="modal-sub">文件已经选好。对方确认并保存后，才算发送成功。</p></div><button type="button" class="icon-btn" aria-label="关闭">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-head"><div><div class="kicker"><span class="kicker-bar"></span>SEND FILES</div><h2 class="modal-h2">选择接收的手机</h2></div><button type="button" class="icon-btn" aria-label="关闭">' + icon('x', 18) + '</button></div>' +
       '<div class="modal-sec"><div class="sec-row"><span class="sec-label">本次文件</span><span class="sec-count">2 个文件 · 6.5 MB</span><span class="sec-spacer"></span><button type="button" class="link-btn">' + icon('edit', 13) + '更改文件</button></div>' +
-      '<div class="file-list paper-list"><div class="fl-row">' + ftile('pdf', true) + '<div class="fl-main"><div class="fl-name">合同扫描.pdf</div><div class="fl-meta">PDF 文档 · 2.4 MB</div></div><span class="fl-size">2.4 MB</span></div><div class="fl-row">' + ftile('jpg', true) + '<div class="fl-main"><div class="fl-name">原图 IMG_2048.jpg</div><div class="fl-meta">JPG 图片 · 4.1 MB · 按原文件发送，不压缩</div></div><span class="fl-size">4.1 MB</span></div></div></div>' +
-      '<div class="modal-sec"><div class="sec-row"><span class="sec-label">发送给</span><span class="sec-hint">仅显示已配对设备</span></div><div class="target-list">' +
-      '<div class="target is-selected" role="radio" aria-checked="true"><span class="radio">' + icon('check', 12) + '</span><span class="target-ico">' + icon('phone', 19) + '</span><div class="target-main"><div class="target-name">手机A <span class="chip chip-on">在线</span></div><div class="target-sub">刚刚活跃 · 同一 Wi-Fi · 邀请会直接显示在对方手机的 LanClip 里</div></div><span class="target-pick">已选择</span></div>' +
-      '<div class="target is-disabled" role="radio" aria-checked="false" aria-disabled="true"><span class="radio"></span><span class="target-ico">' + icon('phone', 19) + '</span><div class="target-main"><div class="target-name">手机B <span class="chip chip-off">离线</span></div><div class="target-sub">离线，暂时不能发送；上线后可重新选择</div></div><span class="target-pick target-pick-off">不可选</span></div>' +
+      '<div class="file-list paper-list"><div class="fl-row">' + ftile('pdf', true) + '<div class="fl-main"><div class="fl-name">合同扫描.pdf</div></div><span class="fl-size">2.4 MB</span></div><div class="fl-row">' + ftile('jpg', true) + '<div class="fl-main"><div class="fl-name">原图 IMG_2048.jpg <span class="mini-tag">原图不压缩</span></div></div><span class="fl-size">4.1 MB</span></div></div></div>' +
+      '<div class="modal-sec"><div class="sec-row"><span class="sec-label">发送给</span><span class="sec-hint">已配对手机</span></div><div class="target-list">' +
+      '<div class="target is-selected" role="radio" aria-checked="true"><span class="radio">' + icon('check', 12) + '</span><span class="target-ico">' + icon('phone', 19) + '</span><div class="target-main"><div class="target-name">手机A <span class="chip chip-on">在线</span></div><div class="target-sub">刚刚活跃 · 同一 Wi-Fi</div></div><span class="target-pick">已选择</span></div>' +
+      '<div class="target" role="radio" aria-checked="false"><span class="radio"></span><span class="target-ico">' + icon('phone', 19) + '</span><div class="target-main"><div class="target-name">手机B <span class="chip chip-off">离线</span></div><div class="target-sub">离线也可发送 · 上线后 10 分钟内可接受</div></div><span class="target-pick target-pick-soft">可发送</span></div>' +
       '</div></div>' +
-      '<div class="modal-note">' + icon('lock', 15) + '<span>对方确认前，不会收到文件正文。邀请 10 分钟内有效；对方拒绝或超时，文件不会传输，也不会显示为已发送。</span></div>' +
-      '<div class="modal-foot"><span class="foot-hint">' + icon('shield', 13) + '只发给 手机A，手机B 看不到这次邀请</span><div class="modal-actions">' + btn('secondary', '取消', null, { size: 'md' }) + btn('primary', '发送邀请', 'send', { size: 'md' }) + '</div></div>' +
+      '<div class="modal-note">' + icon('lock', 15) + '<span>对方确认并保存后，才算发送成功。邀请 10 分钟内有效；对方接受前不发送正文。</span></div>' +
+      '<div class="modal-foot"><span class="foot-hint">' + icon('shield', 13) + '只发给选中的手机，其他设备看不到</span><div class="modal-actions">' + btn('secondary', '取消', null, { size: 'md' }) + btn('primary', '发送邀请', 'send', { size: 'md' }) + '</div></div>' +
       '</div></div>';
-    const page = winFilesIdle('idle');
-    return winFrame({ active: 'files', statusHtml: pill('手机A 已连接', 'on'), page: page, overlay: overlay, aria: 'W3 选择设备 · 发送文件' });
+    return winFrame({ active: 'files', statusHtml: pill('手机A 已连接', 'on'), page: filesIdlePage(), overlay: overlay, aria: 'W3 选择设备 · 发送文件' });
   }
 
   /* -------------------------------- W4 ------------------------------------ */
-  function winW4() {
-    const left = '<div class="win-col"><section class="card invite-card"><div class="invite-head"><span class="sender-ico">' + icon('phone', 21) + '</span><div class="invite-hmain"><div class="kicker"><span class="kicker-bar"></span>INCOMING · 待接收邀请</div><h2 class="invite-h2">手机A 想发送 3 个文件</h2><div class="invite-meta">' + icon('clock', 13) + '等待你确认 · 还剩 9 分 42 秒<span class="dot-sep">·</span>2 秒前发出</div></div><span class="chip chip-warn">' + icon('clock', 12) + '等待确认</span></div>' +
-      '<div class="file-list big-list">' +
-      '<div class="fl-row">' + ftile('zip', true) + '<div class="fl-main"><div class="fl-name">设计稿.zip</div><div class="fl-meta">ZIP 压缩包 · 18.4 MB</div></div><span class="fl-size">18.4 MB</span></div>' +
-      '<div class="fl-row">' + ftile('jpg', true) + '<div class="fl-main"><div class="fl-name">现场照片.jpg</div><div class="fl-meta">JPG 图片 · 4.2 MB · 按原文件接收</div></div><span class="fl-size">4.2 MB</span></div>' +
-      '<div class="fl-row">' + ftile('txt', true) + '<div class="fl-main"><div class="fl-name">说明.txt</div><div class="fl-meta">TXT 文本 · 12 KB</div></div><span class="fl-size">12 KB</span></div>' +
-      '</div>' +
-      '<div class="save-row"><span class="save-ico">' + icon('folder', 19) + '</span><div class="save-main"><div class="save-label">保存到</div><div class="save-path">下载\\LanClip\\</div></div><span class="save-space">' + icon('check-circle', 13) + '可用空间 86.4 GB</span>' + btn('secondary', '更改', 'edit', { size: 'sm', isize: 13 }) + '</div>' +
-      '<div class="soft-note soft-note-teal">' + icon('lock', 15) + '<span>你确认前，对方不会发送文件正文。同意后会先检查可用空间，再开始接收；同名文件不会覆盖。</span></div>' +
-      '<div class="recv-flow"><span class="recv-flow-k">接下来</span><div class="recv-step"><i>1</i><div><b>接收</b><span>确认保存位置</span></div></div><em>' + icon('chevron-right', 11) + '</em><div class="recv-step"><i>2</i><div><b>检查空间</b><span>不足会在写入前提示</span></div></div><em>' + icon('chevron-right', 11) + '</em><div class="recv-step"><i>3</i><div><b>写入临时文件</b><span>校验通过才落盘</span></div></div><em>' + icon('chevron-right', 11) + '</em><div class="recv-step"><i>4</i><div><b>显示已保存</b><span>此时手机才看到成功</span></div></div></div>' +
-      '<div class="invite-actions"><div class="actions-left">' + btn('secondary', '拒绝', 'x', { size: 'md', isize: 14 }) + '<span class="final-hint">拒绝后不会写入任何文件</span></div><div class="actions-right"><span class="final-hint">3 个文件 · 共 22.6 MB</span>' + btn('primary', '接收', 'download', { size: 'lg', isize: 16 }) + '</div></div></section>' +
-      '<div class="cont-note"><span class="cont-ico">' + icon('clipboard', 17) + '</span><div><b>等待确认时，剪贴板照常可用</b><span>你可以继续查看、复制或同步文字与图片；文件不会进入剪贴板历史，这条邀请也不会被历史记录覆盖。</span></div><button type="button" class="link-btn cont-link">去剪贴板' + icon('arrow-up-right', 12) + '</button></div></div>';
+  function fileRow(kind, name, size, opts) {
+    opts = opts || {};
+    return '<div class="fl-row">' + ftile(kind, true) + '<div class="fl-main"><div class="fl-name">' + name + (opts.tag ? ' <span class="mini-tag">' + opts.tag + '</span>' : '') + '</div></div><span class="fl-size">' + size + '</span></div>';
+  }
 
-    const rail = '<aside class="rail">' +
-      '<section class="rail-card"><div class="rail-head"><div class="rail-kicker">' + icon('history', 12) + 'RECENT · 最近文件</div><button type="button" class="link-ink rail-link">全部记录' + icon('chevron-right', 11) + '</button></div><div class="recent-row"><span class="ftile ft-pdf">PDF</span><div class="recent-main"><div class="recent-title">合同扫描.pdf</div><div class="recent-sub"><span class="ok-inline">' + icon('check', 11) + '已保存</span><i>·</i>2.4 MB<i>·</i>今天 14:20</div></div><button type="button" class="icon-link" title="打开所在位置" aria-label="打开所在位置">' + icon('folder-open', 15) + '</button></div></section>' +
-      '<section class="rail-card"><div class="rail-kicker">' + icon('inbox', 12) + 'CROSS-ENTRY · 两处入口</div><div class="rail-title">收件箱在剪贴板页也看得见</div><p class="rail-p">这条邀请同时显示在「剪贴板」顶部的收件箱条里。任一处接收或拒绝后，两处同步消失，文件始终不进入剪贴板历史。</p><button type="button" class="link-btn">去剪贴板页查看' + icon('arrow-up-right', 12) + '</button></section>' +
-      '<section class="rail-card"><div class="rail-kicker">' + icon('shield', 12) + 'BEFORE YOU ACCEPT · 接收须知</div><div class="rule-row"><span class="rule-no">01</span><div><b>确认前不传正文</b><span>邀请只包含文件清单、大小与发送方。</span></div></div><div class="rule-row"><span class="rule-no">02</span><div><b>不覆盖同名文件</b><span>若目录里已有同名文件，另存为「设计稿 (1).zip」。</span></div></div><div class="rule-row"><span class="rule-no">03</span><div><b>失败不显示成功</b><span>断网或校验失败时标为失败，可只重试失败项。</span></div></div></section>' +
-      '</aside>';
-    const page = pageHead('FILES · 收件箱', '文件传输', '文件有单独的轨道：先确认，再接收；不会进入剪贴板历史。', btn('secondary', '选择文件', 'plus', { size: 'md' })) +
-      '<div class="win-grid">' + left + rail + '</div>';
+  function winW4() {
+    const page = pageHead('INCOMING · 收件箱', '手机A 想发送 3 个文件', '还剩 9 分 42 秒 · 2 秒前发出', stateBadge('warn', 'clock', '等待确认')) +
+      '<div class="receive-wrap"><section class="card receive-card">' +
+      '<div class="file-list big-list receive-list">' + fileRow('zip', '设计稿.zip', '18.4 MB') + fileRow('jpg', '现场照片.jpg', '4.2 MB') + fileRow('txt', '说明.txt', '12 KB') + '<div class="receive-total"><span>3 个文件</span><b>共 22.6 MB</b></div></div>' +
+      '<div class="save-row"><span class="save-ico">' + icon('folder', 19) + '</span><div class="save-main"><div class="save-label">保存到</div><div class="save-path">下载\\LanClip\\</div></div><span class="save-space">' + icon('check-circle', 13) + '可用 86.4 GB</span>' + btn('secondary', '更改', 'edit', { size: 'md', isize: 14 }) + '</div>' +
+      '<div class="soft-note soft-note-teal">' + icon('lock', 15) + '<span>你确认前，对方不会发送文件正文。</span></div>' +
+      '<div class="receive-actions">' + btn('secondary', '拒绝', 'x', { size: 'lg', isize: 16 }) + btn('primary', '接收', 'download', { size: 'lg', isize: 17 }) + '</div>' +
+      '</section>' +
+      '<div class="receive-cross">' + icon('inbox', 13) + '同一邀请也在剪贴板页的收件箱里。<button type="button" class="link-btn">去剪贴板' + icon('arrow-up-right', 12) + '</button></div></div>';
     return winFrame({ active: 'files', badge: 1, statusHtml: pill('手机A 已连接', 'on'), page: page, aria: 'W4 待接收 · 来自手机A 的文件邀请' });
   }
 
   /* -------------------------------- W5 ------------------------------------ */
   function winW5() {
-    const left = '<div class="win-col"><section class="card transfer-card"><div class="tr-head"><div><div class="kicker"><span class="kicker-bar"></span>INCOMING · 正在接收</div><h2 class="tr-h2">正在接收 3 个文件 <span class="chip chip-on">' + icon('download', 12) + '来自 手机A</span></h2></div><div class="tr-overall"><span class="tr-pct">94<small>%</small></span><span class="tr-size">21.2 / 22.6 MB</span></div></div>' +
-      '<div class="bar bar-lg"><i style="width:94%"></i></div>' +
-      '<div class="tr-meta"><span class="tr-meta-item">' + icon('zap', 13) + '12.6 MB/s</span><span class="tr-meta-item">' + icon('clock', 13) + '预计剩余不到 1 秒</span><span class="tr-meta-item">' + icon('folder', 13) + '保存到 下载\\LanClip\\</span><span class="tr-meta-spacer"></span>' + btn('secondary', '取消传输', 'stop', { size: 'sm', isize: 14, cls: 'btn-cancel' }) + '</div></section>' +
-      '<section class="card queue-card"><div class="card-head"><h2 class="card-h2">接收队列</h2><span class="count-chip">3 个文件</span><span class="card-head-r">' + icon('check', 12) + '已保存 2 / 3</span></div>' +
-      '<div class="queue-row is-done">' + ftile('zip') + '<div class="q-main"><div class="q-name">设计稿.zip</div><div class="q-meta">18.4 MB · 保存到 下载\\LanClip\\设计稿.zip</div></div><span class="q-status q-ok">' + icon('check-circle', 15) + '已保存</span><button type="button" class="icon-link" title="打开所在位置" aria-label="打开所在位置">' + icon('folder-open', 15) + '</button></div>' +
-      '<div class="queue-row is-done">' + ftile('txt') + '<div class="q-main"><div class="q-name">说明.txt</div><div class="q-meta">12 KB · 保存到 下载\\LanClip\\说明.txt</div></div><span class="q-status q-ok">' + icon('check-circle', 15) + '已保存</span><button type="button" class="icon-link" title="打开所在位置" aria-label="打开所在位置">' + icon('folder-open', 15) + '</button></div>' +
-      '<div class="queue-row is-active">' + ftile('jpg') + '<div class="q-main"><div class="q-name">现场照片.jpg <span class="q-state">正在接收</span></div><div class="q-meta">2.8 / 4.2 MB · 保存到 下载\\LanClip\\现场照片.jpg</div><div class="bar bar-sm"><i style="width:66%"></i></div></div><span class="q-pct">66%</span></div>' +
-      '<div class="queue-foot">' + icon('info', 13) + '文件先写入临时文件，校验通过后才会显示「已保存」。同名文件不会覆盖，会另存为「现场照片 (1).jpg」。</div></section>' +
-      '<div class="cont-note"><span class="cont-ico">' + icon('clipboard', 17) + '</span><div><b>剪贴板同步照常进行</b><span>接收文件期间，复制文字或图片仍会同步给在线的 手机A；文件不会进入剪贴板历史。</span></div><button type="button" class="link-btn cont-link">去剪贴板' + icon('arrow-up-right', 12) + '</button></div></div>';
-
-    const rail = '<aside class="rail">' +
-      '<section class="rail-card"><div class="rail-kicker">' + icon('transfer', 12) + 'THIS TRANSFER · 本次传输</div><div class="kv"><span>来源</span><b>手机A</b></div><div class="kv"><span>保存到</span><b class="kv-mono">下载\\LanClip\\</b></div><div class="kv"><span>开始时间</span><b>今天 14:36</b></div><div class="kv"><span>本次大小</span><b>3 个文件 · 22.6 MB</b></div><div class="kv"><span>当前结果</span><b class="kv-ok">' + icon('check-circle', 13) + '已保存 2 / 3</b></div><button type="button" class="btn btn-secondary btn-sm btn-block rail-open">' + icon('folder-open', 14) + '<span>打开所在位置</span></button></section>' +
-      '<section class="rail-card"><div class="rail-kicker">' + icon('help', 12) + 'WHILE TRANSFERRING · 传输时</div><div class="rule-row"><span class="rule-no">01</span><div><b>手机留在 LanClip 前台</b><span>手机锁屏或切到别的 App，可能中断接收。</span></div></div><div class="rule-row"><span class="rule-no">02</span><div><b>电脑可以最小化到托盘</b><span>Windows 端无需一直开着窗口，传输与剪贴板照常。</span></div></div><div class="rule-row"><span class="rule-no">03</span><div><b>随时可以取消</b><span>取消后未完成项不保留成品；已保存的文件不受影响。</span></div></div></section>' +
-      '<section class="rail-deep"><div class="rail-deep-kicker">RULE · 设计规则</div><div class="rail-deep-title">进度只说明正在传</div><p>「已保存」只在接收端校验并写入完成后出现；发送方也要等你这边确认，才显示成功。</p></section>' +
-      '</aside>';
-    const page = pageHead('FILES · 传输队列', '文件传输', '接收时也能正常使用剪贴板；文件不会进入历史，也不会触发同步。', btn('secondary', '选择文件', 'plus', { size: 'md' })) +
-      '<div class="win-grid">' + left + rail + '</div>';
+    const page = pageHead('FILES · 接收中', '正在接收', '来自 手机A · 保存到 下载\\LanClip\\') +
+      '<section class="card w5-overall">' +
+      '<div class="w5o-left"><span class="state-badge state-live">' + icon('download', 13) + '接收中</span><div class="overall-pct">94<small>%</small></div><div class="overall-size">21.2 / 22.6 MB</div></div>' +
+      '<div class="w5o-mid"><div class="w5o-bar-row"><div class="bar bar-xl"><i style="width:94%"></i></div><span class="w5o-bar-note">' + icon('check', 12) + '已保存 2 / 3</span></div><div class="overall-meta"><span>' + icon('zap', 14) + '12.6 MB/s</span><span>' + icon('clock', 14) + '剩余不到 1 秒</span></div><div class="overall-foot">' + icon('clipboard', 13) + '剪贴板同步照常 · 文件不进历史</div></div>' +
+      '<div class="w5o-right">' + btn('secondary', '取消传输', 'stop', { size: 'lg', isize: 17, cls: 'w5-cancel' }) + '</div>' +
+      '</section>' +
+      '<section class="card queue-card w5-queue"><div class="card-head"><h2 class="card-h2">接收队列</h2><span class="count-chip">3 个文件</span><span class="card-head-r">' + icon('info', 12) + '校验通过并写入后，才显示「已保存」</span></div>' +
+      '<div class="queue-row is-done">' + ftile('zip') + '<div class="q-main"><div class="q-name">设计稿.zip</div><div class="q-meta">18.4 MB · 已保存</div></div><span class="q-status q-ok">' + icon('check-circle', 15) + '已保存</span><button type="button" class="icon-link" title="打开所在位置" aria-label="打开所在位置">' + icon('folder-open', 15) + '</button></div>' +
+      '<div class="queue-row is-done">' + ftile('txt') + '<div class="q-main"><div class="q-name">说明.txt</div><div class="q-meta">12 KB · 已保存</div></div><span class="q-status q-ok">' + icon('check-circle', 15) + '已保存</span><button type="button" class="icon-link" title="打开所在位置" aria-label="打开所在位置">' + icon('folder-open', 15) + '</button></div>' +
+      '<div class="queue-row is-active">' + ftile('jpg') + '<div class="q-main"><div class="q-name">现场照片.jpg <span class="q-state">正在接收</span></div><div class="q-meta">2.8 / 4.2 MB</div><div class="bar bar-sm"><i style="width:66%"></i></div></div><span class="q-pct">66%</span></div>' +
+      '</section>';
     return winFrame({ active: 'files', statusHtml: pill('手机A 已连接', 'on'), page: page, aria: 'W5 传输中 · 接收队列' });
   }
 
   /* -------------------------------- W6 ------------------------------------ */
   function winW6() {
-    const left = '<div class="win-col"><section class="card result-card"><div class="result-head"><span class="result-ico">' + icon('alert', 22) + '</span><div class="result-main"><div class="kicker"><span class="kicker-bar"></span>INCOMPLETE · 部分失败</div><h2 class="result-h2">传输中断，已保存 2 / 3</h2><p class="result-sub">来自 手机A · 14:36 开始 · 接收「现场照片.jpg」时网络中断（14:37）</p></div><div class="result-actions">' + btn('secondary', '打开所在位置', 'folder-open', { size: 'md', isize: 15 }) + btn('primary', '重试失败项', 'refresh', { size: 'md', isize: 15 }) + '</div></div>' +
-      '<div class="result-stats"><div class="rstat rstat-ok"><span class="rstat-ico">' + icon('check-circle', 15) + '</span><b>2</b><span>已保存</span></div><div class="rstat rstat-bad"><span class="rstat-ico">' + icon('alert-circle', 15) + '</span><b>1</b><span>失败，未写入文件</span></div><div class="rstat rstat-mute"><span class="rstat-ico">' + icon('clock', 15) + '</span><b>—</b><span>未完成项没有成品</span></div><div class="rstat-spacer"></div><div class="result-save">' + icon('folder', 13) + '保存到 下载\\LanClip\\</div></div></section>' +
-      '<section class="card queue-card"><div class="card-head"><h2 class="card-h2">逐文件结果</h2><span class="count-chip">3 个文件</span><span class="card-head-r">' + icon('info', 12) + '失败项从未完成的临时文件重新开始</span></div>' +
-      '<div class="queue-row is-done">' + ftile('zip') + '<div class="q-main"><div class="q-name">设计稿.zip</div><div class="q-meta">18.4 MB · 已保存到 下载\\LanClip\\设计稿.zip</div></div><span class="q-status q-ok">' + icon('check-circle', 15) + '已保存</span><button type="button" class="link-btn q-open">' + icon('folder-open', 14) + '打开</button></div>' +
-      '<div class="queue-row is-failed">' + ftile('jpg') + '<div class="q-main"><div class="q-name">现场照片.jpg <span class="q-state q-state-bad">' + icon('alert-circle', 12) + '失败</span></div><div class="q-meta">网络中断，未写入文件 · 已接收 1.6 / 4.2 MB 后中断</div><div class="q-error">' + icon('lock', 12) + '不会留下半个文件；重试将从 0 开始（首版不续传）</div></div><span class="q-status q-bad">未保存</span>' + btn('secondary', '重试', 'refresh', { size: 'sm', isize: 12, cls: 'q-retry' }) + '</div>' +
-      '<div class="queue-row is-done">' + ftile('txt') + '<div class="q-main"><div class="q-name">说明.txt</div><div class="q-meta">12 KB · 已保存到 下载\\LanClip\\说明.txt</div></div><span class="q-status q-ok">' + icon('check-circle', 15) + '已保存</span><button type="button" class="link-btn q-open">' + icon('folder-open', 14) + '打开</button></div>' +
-      '<div class="queue-foot">' + icon('shield', 13) + '重试只处理失败的「现场照片.jpg」；已保存的 2 个文件不会重复写入，也不会被覆盖。若目录里已有同名文件，将另存为「现场照片 (1).jpg」。</div></section></div>';
-
-    const rail = '<aside class="rail">' +
-      '<section class="rail-card"><div class="rail-kicker">' + icon('transfer', 12) + 'THIS TRANSFER · 本次传输</div><div class="kv"><span>来源</span><b>手机A</b></div><div class="kv"><span>保存到</span><b class="kv-mono">下载\\LanClip\\</b></div><div class="kv"><span>开始时间</span><b>今天 14:36</b></div><div class="kv"><span>本次大小</span><b>3 个文件 · 22.6 MB</b></div><div class="kv"><span>结果</span><b class="kv-bad">' + icon('alert-circle', 13) + '2 已保存 · 1 失败</b></div><button type="button" class="btn btn-secondary btn-sm btn-block rail-open">' + icon('folder-open', 14) + '<span>打开所在位置</span></button></section>' +
-      '<section class="rail-card"><div class="rail-kicker">' + icon('send', 12) + 'SENDER VIEW · 发送方看到什么</div><div class="rule-row"><span class="rule-no">01</span><div><b>已发送 ≠ 已保存</b><span>手机A 发出正文后，只看到「等待对方保存」。</span></div></div><div class="rule-row"><span class="rule-no">02</span><div><b>你确认写入后才算成功</b><span>这次只有 2 项「已保存」，手机A 也只看到 2 项成功。</span></div></div><div class="rule-row"><span class="rule-no">03</span><div><b>回执丢失不重发</b><span>若保存回执没送到，发送方显示「等待确认」并查询原任务，不会创建第二份。</span></div></div></section>' +
-      '<section class="rail-deep"><div class="rail-deep-kicker">RULE · 设计规则</div><div class="rail-deep-title">剪贴板没受影响</div><p>传输中断期间，剪贴板同步没有暂停，历史里也没有新增文件记录。清空历史不会动到已保存的文件。</p></section>' +
-      '</aside>';
-    const page = pageHead('FILES · 传输结果', '文件传输', '失败就是失败，不会显示成成功；重试只补没完成的那一项。', btn('secondary', '选择文件', 'plus', { size: 'md' })) +
-      '<div class="win-grid">' + left + rail + '</div>';
+    const page = pageHead('FILES · 结果', '传输中断，已保存 2 / 3', '来自 手机A · 接收 现场照片.jpg 时网络中断 · 保存到 下载\\LanClip\\',
+      btn('secondary', '打开所在位置', 'folder-open', { size: 'md' }) + btn('primary', '重试失败项', 'refresh', { size: 'md' })) +
+      '<div class="w6-wrap"><section class="card w6-card">' +
+      '<div class="w6-stats"><div class="w6-stat w6-ok">' + icon('check-circle', 17) + '<b>2</b><span>已保存</span></div><div class="w6-stat w6-bad">' + icon('alert-circle', 17) + '<b>1</b><span>失败 · 未写入</span></div><div class="w6-path">' + icon('folder', 14) + '下载\\LanClip\\</div></div>' +
+      '<div class="queue-row is-done">' + ftile('zip') + '<div class="q-main"><div class="q-name">设计稿.zip</div><div class="q-meta">18.4 MB · 已保存</div></div><span class="q-status q-ok">' + icon('check-circle', 15) + '已保存</span><button type="button" class="link-btn q-open">' + icon('folder-open', 14) + '打开</button></div>' +
+      '<div class="queue-row is-failed">' + ftile('jpg') + '<div class="q-main"><div class="q-name">现场照片.jpg <span class="q-state q-state-bad">' + icon('alert-circle', 12) + '失败</span></div><div class="q-meta">网络中断 · 未写入 · 已接收 1.6 / 4.2 MB</div><div class="q-error">' + icon('refresh', 12) + '重试从 0 开始，不会留下半个文件</div></div><span class="q-status q-bad">未保存</span>' + btn('secondary', '重试', 'refresh', { size: 'sm', isize: 12, cls: 'q-retry' }) + '</div>' +
+      '<div class="queue-row is-done">' + ftile('txt') + '<div class="q-main"><div class="q-name">说明.txt</div><div class="q-meta">12 KB · 已保存</div></div><span class="q-status q-ok">' + icon('check-circle', 15) + '已保存</span><button type="button" class="link-btn q-open">' + icon('folder-open', 14) + '打开</button></div>' +
+      '<div class="w6-notes"><div class="w6-note">' + icon('refresh', 14) + '<span><b>重试只补失败的 现场照片.jpg</b>，已保存的 2 个文件不会重复写入。</span></div><div class="w6-note">' + icon('send', 14) + '<span><b>发送方只看到已保存的 2 项</b>——「已发送」不等于「已保存」。</span></div></div>' +
+      '</section></div>';
     return winFrame({ active: 'files', statusHtml: pill('手机A 已连接', 'on'), page: page, aria: 'W6 部分失败 · 传输结果' });
+  }
+
+  /* -------------------------------- W7 ------------------------------------ */
+  function winW7() {
+    const page = pageHead('FILES · 发送队列', '发送给 手机A', '同一批次的三种进行中状态。') +
+      '<div class="send-batch"><span class="ftile ft-pdf">PDF</span><b>合同扫描.pdf</b><span class="send-batch-size">2.4 MB</span><span class="send-batch-sep"></span><span class="ftile ft-jpg">JPG</span><b>原图 IMG_2048.jpg</b><span class="send-batch-size">4.1 MB</span><span class="send-batch-total">2 个文件 · 6.5 MB</span></div>' +
+      '<div class="send-grid">' +
+      '<section class="send-card sc-accept"><div class="send-card-top"><span class="send-no">01</span>' + stateBadge('warn', 'clock', '等待接受') + '</div><h2 class="send-title">等待对方接受</h2><div class="send-big send-big-wait">09:42</div><div class="send-sub">邀请已发出 · 10 分钟内有效</div>' +
+      '<ul class="send-points"><li>已向 手机A 发出邀请</li><li>对方接受前不发送正文</li><li>手机A 离线也可等待，上线后 10 分钟内可接受</li></ul>' +
+      '<div class="send-actions">' + btn('secondary', '取消邀请', 'x', { size: 'lg', block: true, isize: 15 }) + '</div></section>' +
+      '<section class="send-card sc-send"><div class="send-card-top"><span class="send-no">02</span>' + stateBadge('live', 'send', '发送中') + '</div><h2 class="send-title">正在发送</h2><div class="send-pct">46<small>%</small></div><div class="send-sub"><b>3.0 / 6.5 MB</b> · 8.4 MB/s · 剩余约 1 秒</div><div class="bar bar-lg"><i style="width:46%"></i></div>' +
+      '<div class="send-files"><div class="send-file"><span class="ftile ft-pdf">PDF</span><span class="sf-name">合同扫描.pdf</span><span class="sf-state">已传完 2.4 MB</span></div><div class="send-file"><span class="ftile ft-jpg">JPG</span><span class="sf-name">原图 IMG_2048.jpg</span><span class="sf-state sf-live">37% · 0.6 / 4.1 MB</span></div></div>' +
+      '<div class="send-actions">' + btn('secondary', '取消发送', 'x', { size: 'lg', block: true, isize: 15 }) + '</div></section>' +
+      '<section class="send-card sc-save"><div class="send-card-top"><span class="send-no">03</span>' + stateBadge('wait', 'shield', '待保存') + '</div><h2 class="send-title">等待对方保存</h2><div class="send-big send-big-sm">6.5 / 6.5 MB</div><div class="send-sub">文件已传完，等待 手机A 校验并保存</div>' +
+      '<div class="send-alert">' + icon('alert-circle', 15) + '<span><b>已发送 ≠ 已保存</b>。对方确认写入后，才算成功。</span></div>' +
+      '<div class="send-actions send-actions-row">' + btn('secondary', '取消', null, { size: 'lg', isize: 15 }) + btn('primary', '继续等待', 'clock', { size: 'lg', isize: 15 }) + '</div></section>' +
+      '</div>' +
+      '<div class="send-rail"><span class="sr-step sr-1">等待接受</span><span class="sr-arr">→</span><span class="sr-step sr-2">正在发送</span><span class="sr-arr">→</span><span class="sr-step sr-3">等待保存</span><span class="sr-arr">→</span><span class="sr-step sr-4">' + icon('check-circle', 13) + '已保存 <em>对方确认写入后</em></span></div>';
+    return winFrame({ active: 'files', statusHtml: pill('手机A 已连接', 'on'), page: page, aria: 'W7 发送等待 · 等待接受 / 正在发送 / 等待对方保存' });
+  }
+
+  /* -------------------------------- W8 ------------------------------------ */
+  function winW8() {
+    const page = pageHead('FILES', '文件传输', '当前版本仅启用共享剪贴板。') +
+      '<div class="placeholder-wrap"><div class="placeholder">' +
+      '<span class="ph-ico">' + icon('transfer', 30) + '</span>' +
+      '<div class="kicker ph-kicker"><span class="kicker-bar"></span>NOT YET AVAILABLE · 暂未启用</div>' +
+      '<h2 class="ph-title">文件传输将在后续版本启用</h2>' +
+      '<p class="ph-body">文件传输默认关闭。剪贴板同步、配对与历史不受影响，无需重新配对。</p>' +
+      '<div class="ph-chips"><span class="soft-chip">' + icon('check', 12) + '剪贴板照常可用</span><span class="soft-chip">无需重新配对</span><span class="soft-chip">启用后在这里收件</span></div>' +
+      '<div class="ph-cap"><div class="ph-cap-item"><span>剪贴板</span><b class="ph-on">' + icon('check-circle', 14) + '已启用</b></div><div class="ph-cap-item"><span>文件传输</span><b class="ph-off"><i></i>未启用</b></div><div class="ph-cap-item"><span>手机A / 手机B</span><b class="ph-off"><i></i>仅剪贴板</b></div><div class="ph-cap-item"><span>文件端口 8766</span><b class="ph-off"><i></i>未启用</b></div></div>' +
+      '<p class="ph-note">本机未启用，或设备显示「需升级」时，都只显示这个占位；不会出现选择文件、发送或接收操作。</p>' +
+      '</div></div>';
+    return winFrame({ active: 'files', filesNote: '未启用', statusHtml: pill('手机A 已连接', 'on'), page: page, aria: 'W8 文件传输未启用 · 占位' });
   }
 
   /* ============================== ANDROID ================================= */
@@ -1414,7 +1890,7 @@ body.capture-board .board{display:block}
 
   function andTabFrame(o) {
     return '<div class="and-frame" role="img" aria-label="' + (o.aria || 'LanClip Android 界面设计稿') + '">' + andStatus() +
-      '<div class="and-appbar"><span class="and-mark">' + mark(25) + '</span><span class="and-word">LanClip</span>' + o.pillHtml + '<span class="and-appbar-spacer"></span><button type="button" class="and-gear" aria-label="设置">' + icon('settings', 20) + '</button></div>' +
+      '<div class="and-appbar"><span class="and-mark">' + brandMark(26, 'light') + '</span><span class="and-word">LanClip</span>' + o.pillHtml + '<span class="and-appbar-spacer"></span><button type="button" class="and-gear" aria-label="设置">' + icon('settings', 20) + '</button></div>' +
       '<div class="and-content">' + o.content + '</div>' + andNav(o.active, o.badge) + '</div>';
   }
 
@@ -1427,104 +1903,95 @@ body.capture-board .board{display:block}
   function aClipCard(o) {
     const isImage = o.kind === 'image';
     return '<article class="a-clip-card' + (o.latest ? ' is-latest' : '') + '">' +
-      '<div class="a-clip-top"><span class="type-chip ' + (isImage ? 'type-image' : 'type-text') + '">' + icon(isImage ? 'image' : 'text', 12) + (isImage ? '图片' : '文字') + '</span><span class="a-clip-meta">来自 ' + o.source + ' · ' + o.time + '</span>' + (o.latest ? '<span class="latest-tag">最新</span>' : '') + '<button type="button" class="a-copy">' + icon('copy', 13) + '复制</button></div>' +
+      '<div class="a-clip-top"><span class="type-chip ' + (isImage ? 'type-image' : 'type-text') + '">' + icon(isImage ? 'image' : 'text', 12) + (isImage ? '图片' : '文字') + '</span><span class="a-clip-meta">' + o.source + ' · ' + o.time + '</span>' + (o.latest ? '<span class="latest-tag">最新</span>' : '') + '<button type="button" class="a-copy">' + icon('copy', 13) + '复制</button></div>' +
       (isImage ? '<div class="a-img">' + imagePh() + '</div><div class="a-img-foot">设计稿速览.png · 1280 × 720 · PNG 1.2 MB</div>' : '<p class="a-clip-text">' + o.text + '</p>') +
       '</article>';
   }
 
   /* -------------------------------- A1 ------------------------------------ */
   function andA1() {
-    const content = '<div class="a-inbox"><div class="a-inbox-top"><span class="a-inbox-ico">' + icon('inbox', 17) + '</span><div class="a-inbox-main"><div class="a-inbox-title">ZPW-PC 想发送 2 个文件 <span class="a-inbox-dot">·</span> 6.0 MB</div><div class="a-inbox-sub">' + icon('clock', 11) + '收件箱 · 等待你确认</div></div></div><div class="a-inbox-foot"><span class="a-inbox-note">' + icon('lock', 11) + '同意前不会下载正文</span><div class="a-inbox-actions">' + btn('secondary', '拒绝', null, { size: 'xs' }) + btn('primary', '查看', 'eye', { size: 'xs', isize: 12 }) + '</div></div></div>' +
-      '<div class="a-sec-head"><div class="a-sec-title-wrap"><h2 class="a-sec-title">剪贴板</h2><span class="count-chip">8 条</span></div><button type="button" class="a-send-chip">' + icon('send', 13) + '发送手机剪贴板</button></div>' +
+    const content = '<div class="a-inbox"><div class="a-inbox-top"><span class="a-inbox-ico">' + icon('inbox', 17) + '</span><div class="a-inbox-main"><div class="a-inbox-title">ZPW-PC 想发送 2 个文件 <span class="a-inbox-dot">·</span> 6.0 MB</div><div class="a-inbox-sub">' + icon('clock', 11) + '收件箱 · 等待确认</div></div></div><div class="a-inbox-foot"><span class="a-inbox-note">' + icon('lock', 11) + '同意前不下载正文</span><div class="a-inbox-actions">' + btn('secondary', '拒绝', null, { size: 'xs' }) + btn('primary', '查看', 'eye', { size: 'xs', isize: 12 }) + '</div></div></div>' +
+      '<div class="a-sec-head"><div class="a-sec-title-wrap"><h2 class="a-sec-title">剪贴板</h2><span class="count-chip">8 条</span><span class="count-chip count-chip-quiet">不含文件</span></div><button type="button" class="a-send-chip">' + icon('send', 13) + '发送手机剪贴板</button></div>' +
       '<div class="a-clip-list">' +
       aClipCard({ kind: 'text', source: 'ZPW-PC', time: '14:32', latest: true, text: '下午的评审改到 3 点，地点 4F 青竹厅。' }) +
       aClipCard({ kind: 'image', source: 'ZPW-PC', time: '14:28' }) +
       aClipCard({ kind: 'text', source: 'ZPW-PC', time: '14:20', text: '把 3F 会议室换成 4F 青竹厅，其他不变。' }) +
       '</div>' +
-      '<div class="a-recent"><div class="a-recent-head"><span class="a-recent-label">' + icon('history', 13) + '最近文件</span><span class="a-recent-more">全部' + icon('chevron-right', 11) + '</span></div><div class="a-recent-row"><span class="ftile ft-pdf">PDF</span><div class="a-recent-main"><div class="a-recent-name">合同扫描.pdf</div><div class="a-recent-sub"><span class="ok-inline">' + icon('check', 11) + '已保存</span> · 2.4 MB · 刚刚</div></div><button type="button" class="a-open-btn">' + icon('folder-open', 13) + '打开</button></div></div>' +
-      '<div class="a-file-note">' + icon('shield', 12) + '文件只在收件箱和「文件」里，不会进入剪贴板历史</div>';
+      '<div class="a-recent"><div class="a-recent-head"><span class="a-recent-label">' + icon('history', 13) + '最近文件</span></div><div class="a-recent-row"><span class="ftile ft-pdf">PDF</span><div class="a-recent-main"><div class="a-recent-name">合同扫描.pdf</div><div class="a-recent-sub"><span class="ok-inline">' + icon('check', 11) + '已保存</span> · 2.4 MB · 刚刚</div></div><button type="button" class="a-open-btn">' + icon('folder-open', 13) + '打开</button></div></div>';
     return andTabFrame({ active: 'clip', badge: 1, pillHtml: pill('ZPW-PC 已连接', 'on', true), content: content, aria: 'A1 已连接 · 剪贴板' });
   }
 
   /* -------------------------------- A2 ------------------------------------ */
   function andA2() {
-    const content = '<section class="a-hero"><div class="a-hero-art">' + signalOffArt() + '</div><h1 class="a-hero-title">还没连上电脑</h1><p class="a-hero-sub">让手机和电脑连上同一个 Wi-Fi 或热点，然后扫码配对；不方便扫码时也可以手动输入地址。</p><div class="a-hero-actions">' + btn('primary', '扫码连接', 'qr', { block: true, size: 'lg', isize: 17 }) + btn('secondary', '手动输入地址', 'keyboard', { block: true, size: 'md', isize: 15 }) + '</div></section>' +
-      '<div class="a-sec-head a-sec-head-tight"><div class="a-sec-title-wrap"><h2 class="a-sec-title">已配对电脑</h2><span class="count-chip">1 台</span></div><span class="a-sec-hint">离线</span></div>' +
-      '<div class="a-pc-card"><span class="tile-ico tile-teal">' + icon('monitor', 19) + '</span><div class="a-pc-main"><div class="a-pc-name">ZPW-PC <span class="chip chip-off">离线</span></div><div class="a-pc-sub">最近在线：今天 14:32 · 上次连接中断</div></div>' + btn('secondary', '重试', 'refresh', { size: 'sm', isize: 13 }) + '</div>' +
-      '<div class="a-offline-note">' + icon('history', 15) + '<div><b>离线也能用本地历史</b><span>已缓存的剪贴板内容仍可查看、复制和清空。重新连接后只同步新内容。</span></div></div>' +
-      '<div class="a-sec-head a-sec-head-tight"><div class="a-sec-title-wrap"><h2 class="a-sec-title">本地历史</h2><span class="count-chip">8 条</span></div><span class="a-sec-hint">无需连接</span></div>' +
-      '<div class="a-clip-list">' +
-      aClipCard({ kind: 'text', source: 'ZPW-PC', time: '今天 14:32', text: '下午的评审改到 3 点，地点 4F 青竹厅。' }) +
-      aClipCard({ kind: 'text', source: 'ZPW-PC', time: '今天 14:20', text: '把 3F 会议室换成 4F 青竹厅，其他不变。' }) +
-      '</div>';
-    return andTabFrame({ active: 'clip', pillHtml: pill('未连接', 'warn', true), content: content, aria: 'A2 未连接 · 仍可使用本地历史' });
+    const content = '<section class="a-hero"><div class="a-hero-art">' + signalOffArt() + '</div><h1 class="a-hero-title">还没连上电脑</h1><p class="a-hero-sub">连接同一 Wi-Fi 或热点，扫码连接；也可以手动输入地址。</p><div class="a-hero-actions">' + btn('primary', '扫码连接', 'qr', { block: true, size: 'lg', isize: 17 }) + btn('secondary', '手动输入地址', 'keyboard', { block: true, size: 'md', isize: 15 }) + '</div></section>' +
+      '<div class="a-sec-head a-sec-head-tight"><div class="a-sec-title-wrap"><h2 class="a-sec-title">当前电脑</h2></div><span class="a-sec-hint">一次只连接一台</span></div>' +
+      '<div class="a-pc-card"><span class="tile-ico tile-teal">' + icon('monitor', 19) + '</span><div class="a-pc-main"><div class="a-pc-name">ZPW-PC <span class="chip chip-off">离线</span></div><div class="a-pc-sub">最近在线：今天 14:32</div></div>' + btn('secondary', '重试', 'refresh', { size: 'sm', isize: 13 }) + '</div>' +
+      '<div class="a-offline-empty"><span class="a-oe-ico">' + icon('history', 20) + '</span><div><b>连接电脑后查看剪贴板历史</b><span>离线期间不保存历史；换电脑需断开后重新扫码。</span></div></div>';
+    return andTabFrame({ active: 'clip', pillHtml: pill('未连接', 'warn', true), content: content, aria: 'A2 未连接 · 离线空态' });
   }
 
   /* -------------------------------- A3 ------------------------------------ */
   function andA3() {
-    const content = '<div class="a-steps"><span class="a-step is-done">' + icon('check', 11) + '选文件</span><i></i><span class="a-step is-active">2 选设备</span><i></i><span class="a-step">3 等对方确认</span></div>' +
-      '<div class="kicker"><span class="kicker-bar"></span>SEND FILES · 选择接收设备</div><h1 class="a-h1">发送给谁？</h1><p class="a-h1-sub">文件已经选好，对方确认后才会开始传输。</p>' +
+    const content = '<div class="kicker"><span class="kicker-bar"></span>SEND FILES · 选择接收设备</div><h1 class="a-h1">发送给谁？</h1><p class="a-h1-sub">文件已选好。</p>' +
       '<div class="a-sec-row"><span class="a-field-label">已选文件</span><button type="button" class="link-btn">' + icon('edit', 13) + '更换文件</button></div>' +
-      '<div class="a-file-card">' + ftile('zip', true) + '<div class="a-file-main"><div class="a-file-name">设计稿.zip</div><div class="a-file-meta">ZIP 压缩包 · 18.4 MB</div></div><span class="soft-chip">1 个文件</span></div>' +
-      '<div class="a-sec-row"><span class="a-field-label">发送给</span><span class="a-sec-hint">仅显示已配对电脑</span></div>' +
-      '<div class="a-target-list">' +
-      '<div class="a-target is-selected" role="radio" aria-checked="true"><span class="radio">' + icon('check', 12) + '</span><span class="a-target-ico">' + icon('monitor', 20) + '</span><div class="a-target-main"><div class="a-target-name">ZPW-PC <span class="chip chip-on">在线</span></div><div class="a-target-sub">同一 Wi-Fi · 刚刚在线</div></div><span class="a-target-pick">已选择</span></div>' +
-      '<div class="a-target is-disabled" role="radio" aria-checked="false" aria-disabled="true"><span class="radio"></span><span class="a-target-ico">' + icon('monitor', 20) + '</span><div class="a-target-main"><div class="a-target-name">ZPW-Laptop <span class="chip chip-off">离线</span></div><div class="a-target-sub">离线，暂时不能发送</div></div><span class="a-target-pick">不可选</span></div>' +
-      '</div>' +
-      '<p class="a-hint">' + icon('info', 12) + '离线电脑收不到邀请；等它重新上线后再发送。</p>' +
-      '<div class="a-callout">' + icon('lock', 15) + '<div><b>对方确认并保存后，才算发送成功</b><span>对方会先看到文件清单，同意后才开始传输。文件按原样发送，不压缩。</span></div></div>' +
-      '<section class="a-timeline"><div class="a-tl-head">' + icon('send', 13) + '发出邀请之后</div>' +
-      '<div class="a-tl-row"><span class="a-tl-no">1</span><div><b>对方收到邀请</b><span>对方手机保持在前台时可见；邀请 10 分钟内有效。</span></div></div>' +
-      '<div class="a-tl-row"><span class="a-tl-no">2</span><div><b>对方确认，开始传输</b><span>你可以随时取消；文件按原文件发送，不压缩。</span></div></div>' +
-      '<div class="a-tl-row"><span class="a-tl-no">3</span><div><b>对方保存成功才算完成</b><span>只有收到保存确认，才显示「已保存」；回执丢失时不重发第二份。</span></div></div></section>';
+      '<div class="a-file-card">' + ftile('zip', true) + '<div class="a-file-main"><div class="a-file-name">设计稿.zip</div><div class="a-file-meta">ZIP 压缩包 · 18.4 MB</div></div></div>' +
+      '<div class="a-sec-row"><span class="a-field-label">发送给</span><span class="a-sec-hint">当前电脑</span></div>' +
+      '<div class="a-target-list"><div class="a-target is-selected" role="radio" aria-checked="true"><span class="radio">' + icon('check', 12) + '</span><span class="a-target-ico">' + icon('monitor', 20) + '</span><div class="a-target-main"><div class="a-target-name">ZPW-PC <span class="chip chip-on">在线</span></div><div class="a-target-sub">同一 Wi-Fi · 刚刚在线</div></div><span class="a-target-pick">已选择</span></div></div>' +
+      '<p class="a-hint">' + icon('info', 12) + '只连接这一台电脑；电脑离线时不能发送，也不会排队。</p>' +
+      '<div class="a-callout">' + icon('lock', 15) + '<div><b>对方确认并保存后，才算发送成功</b><span>邀请 10 分钟内有效；对方接受前不发送正文。</span></div></div>';
     const bar = andBar(btn('secondary', '取消', null, { size: 'lg', cls: 'a-cancel-btn' }), btn('primary', '发送邀请', 'send', { size: 'lg', cls: 'a-primary-btn', isize: 16 }));
-    return andSubFrame({ title: '发送文件', pillHtml: pill('ZPW-PC 在线', 'on', true), content: content, bar: bar, aria: 'A3 选择设备 · 发送文件' });
+    return andSubFrame({ title: '发送文件', pillHtml: pill('ZPW-PC 在线', 'on', true), content: content, bar: bar, aria: 'A3 选择设备 · 发送文件（单电脑）' });
   }
 
   /* -------------------------------- A4 ------------------------------------ */
   function andA4() {
     const content = '<div class="kicker"><span class="kicker-bar"></span>INCOMING · 接收邀请</div>' +
-      '<div class="a-invite-head"><span class="a-sender-ico">' + icon('monitor', 21) + '</span><div><h1 class="a-h1 a-h1-invite">ZPW-PC 想发送 2 个文件</h1><p class="a-h1-sub">' + icon('clock', 12) + '等待你确认 · 9 分 42 秒后失效</p></div></div>' +
-      '<div class="a-filelist">' +
-      '<div class="a-fl-row">' + ftile('jpg', true) + '<div class="a-fl-main"><div class="a-fl-name">原图 IMG_2048.jpg</div><div class="a-fl-meta">JPG 图片 · 原图不压缩</div></div><span class="a-fl-size">4.2 MB</span></div>' +
-      '<div class="a-fl-row">' + ftile('pdf', true) + '<div class="a-fl-main"><div class="a-fl-name">合同.pdf</div><div class="a-fl-meta">PDF 文档</div></div><span class="a-fl-size">1.8 MB</span></div>' +
-      '<div class="a-fl-foot"><span>2 个文件</span><b>共 6.0 MB</b></div></div>' +
+      '<div class="a-invite-head"><span class="a-sender-ico">' + icon('monitor', 21) + '</span><div><h1 class="a-h1 a-h1-invite">ZPW-PC 想发送 2 个文件</h1><p class="a-h1-sub">' + icon('clock', 12) + '还剩 9 分 42 秒</p></div></div>' +
+      '<div class="a-filelist"><div class="a-fl-row">' + ftile('jpg', true) + '<div class="a-fl-main"><div class="a-fl-name">原图 IMG_2048.jpg</div><div class="a-fl-meta">JPG 图片 · 原图不压缩</div></div><span class="a-fl-size">4.2 MB</span></div><div class="a-fl-row">' + ftile('pdf', true) + '<div class="a-fl-main"><div class="a-fl-name">合同.pdf</div><div class="a-fl-meta">PDF 文档</div></div><span class="a-fl-size">1.8 MB</span></div><div class="a-fl-foot"><span>2 个文件</span><b>共 6.0 MB</b></div></div>' +
       '<div class="a-save-card"><div class="a-save-main"><span class="a-save-ico">' + icon('folder', 17) + '</span><div><div class="a-field-label">保存到</div><div class="a-save-path">下载/LanClip</div></div></div>' + btn('secondary', '更改', 'edit', { size: 'sm', isize: 13 }) + '</div>' +
-      '<p class="a-hint a-hint-in">' + icon('info', 12) + '可用空间 38.2 GB · 同名文件不会覆盖，将另存为「合同 (1).pdf」</p>' +
-      '<div class="a-callout a-callout-warm">' + icon('phone', 15) + '<div><b>接受后才开始下载文件正文</b><span>请保持 LanClip 在前台。切到后台、锁屏或打开其他应用可能中断传输；已保存的文件不受影响。</span></div></div>' +
-      '<p class="a-trust">' + icon('shield', 13) + '来自已配对电脑 ZPW-PC，文件只保存在这台手机。</p>' +
-      '<section class="a-timeline"><div class="a-tl-head">' + icon('download', 13) + '接受之后会发生什么</div>' +
-      '<div class="a-tl-row"><span class="a-tl-no">1</span><div><b>才开始下载文件正文</b><span>拒绝或让邀请过期，不会下载任何内容。</span></div></div>' +
-      '<div class="a-tl-row"><span class="a-tl-no">2</span><div><b>先写临时文件，校验后保存</b><span>通过后才保存到 下载/LanClip；同名另存，不覆盖。</span></div></div>' +
-      '<div class="a-tl-row"><span class="a-tl-no">3</span><div><b>保存成功才通知电脑</b><span>失败不显示成功，可只重试失败项；首版重试从 0 开始。</span></div></div></section>';
+      '<p class="a-hint a-hint-in">' + icon('info', 12) + '可用空间 38.2 GB · 同名文件将另存，不覆盖</p>' +
+      '<div class="a-callout a-callout-warm">' + icon('phone', 15) + '<div><b>接受后才开始下载文件正文</b><span>请保持 LanClip 在前台；切到后台或锁屏可能中断。</span></div></div>';
     const bar = andBar(btn('secondary', '拒绝', null, { size: 'lg', cls: 'a-cancel-btn' }), btn('primary', '接收并保存', 'download', { size: 'lg', cls: 'a-primary-btn', isize: 16 }));
     return andSubFrame({ title: '接收邀请', pillHtml: pill('ZPW-PC 在线', 'on', true), content: content, bar: bar, aria: 'A4 待接收 · 来自 ZPW-PC 的邀请' });
   }
 
   /* -------------------------------- A5 ------------------------------------ */
   function andA5() {
-    const content = '<div class="a-page-head"><div><div class="kicker"><span class="kicker-bar"></span>INCOMING · 来自 ZPW-PC</div><h1 class="a-h1">正在接收</h1><p class="a-h1-sub">保存到 下载/LanClip · 接收期间请让手机保持前台</p></div><span class="chip chip-on chip-lg">' + icon('download', 13) + '接收中</span></div>' +
-      '<section class="a-overall-card"><div class="a-overall-top"><span class="a-pct">85<small>%</small></span><div class="a-overall-side"><span class="a-overall-size">5.1 / 6.0 MB</span><span class="a-overall-done">' + icon('check-circle', 13) + '已保存 1 / 2</span></div></div><div class="bar bar-md"><i style="width:85%"></i></div><div class="a-overall-meta"><span>' + icon('zap', 13) + '6.4 MB/s</span><span>' + icon('clock', 13) + '预计剩余不到 1 秒</span><button type="button" class="a-cancel-link">' + icon('stop', 14) + '取消传输</button></div></section>' +
-      '<section class="a-queue-card"><div class="a-card-head"><h2 class="a-card-title">文件队列</h2><span class="a-card-head-r">2 个文件</span></div>' +
-      '<div class="a-q-row is-done">' + ftile('jpg') + '<div class="a-q-main"><div class="a-q-name">原图 IMG_2048.jpg</div><div class="a-q-meta">4.2 MB · 已保存到 下载/LanClip</div></div><span class="q-status q-ok">' + icon('check-circle', 15) + '已保存</span></div>' +
-      '<div class="a-q-row is-active">' + ftile('pdf') + '<div class="a-q-main"><div class="a-q-name">合同.pdf <span class="a-q-pct">50%</span></div><div class="a-q-meta">0.9 / 1.8 MB · 正在接收</div><div class="bar bar-sm"><i style="width:50%"></i></div></div></div></section>' +
-      '<div class="a-foreground">' + icon('phone', 17) + '<div><b>请保持 LanClip 在前台</b><span>退回桌面或锁屏可能中断传输；已保存的原图不受影响。</span></div></div>' +
-      '<div class="a-clip-note">' + icon('clipboard', 15) + '剪贴板同步照常进行，文件不会进入剪贴板历史。</div>' +
-      '<button type="button" class="a-cancel-wide">' + icon('stop', 15) + '取消传输</button>';
+    const content = '<div class="a-page-head"><div><div class="kicker"><span class="kicker-bar"></span>INCOMING · 来自 ZPW-PC</div><h1 class="a-h1">正在接收</h1><p class="a-h1-sub">保存到 下载/LanClip</p></div><span class="chip chip-on chip-lg">' + icon('download', 13) + '接收中</span></div>' +
+      '<section class="a-overall-card"><div class="a-overall-top"><span class="a-pct">85<small>%</small></span><div class="a-overall-side"><span class="a-overall-size">5.1 / 6.0 MB</span><span class="a-overall-done">' + icon('check-circle', 13) + '已保存 1 / 2</span></div></div><div class="bar bar-md"><i style="width:85%"></i></div><div class="a-overall-meta"><span>' + icon('zap', 13) + '6.4 MB/s</span><span>' + icon('clock', 13) + '剩余不到 1 秒</span></div></section>' +
+      '<section class="a-queue-card"><div class="a-card-head"><h2 class="a-card-title">文件队列</h2><span class="a-card-head-r">2 个文件</span></div><div class="a-q-row is-done">' + ftile('jpg') + '<div class="a-q-main"><div class="a-q-name">原图 IMG_2048.jpg</div><div class="a-q-meta">4.2 MB · 已保存到 下载/LanClip</div></div><span class="q-status q-ok">' + icon('check-circle', 15) + '已保存</span></div><div class="a-q-row is-active">' + ftile('pdf') + '<div class="a-q-main"><div class="a-q-name">合同.pdf <span class="a-q-pct">50%</span></div><div class="a-q-meta">0.9 / 1.8 MB · 正在接收</div><div class="bar bar-sm"><i style="width:50%"></i></div></div></div></section>' +
+      '<div class="a-foreground">' + icon('phone', 17) + '<div><b>请保持 LanClip 在前台</b><span>切到后台或锁屏可能中断传输。</span></div></div>' +
+      '<button type="button" class="a-cancel-wide">' + icon('stop', 15) + '取消传输</button>' +
+      '<div class="a-clip-note">' + icon('clipboard', 15) + '剪贴板同步照常，文件不进历史。</div>';
     return andTabFrame({ active: 'files', pillHtml: pill('ZPW-PC 已连接', 'on', true), content: content, aria: 'A5 传输中 · 接收队列' });
   }
 
   /* -------------------------------- A6 ------------------------------------ */
   function andA6() {
-    const content = '<div class="kicker"><span class="kicker-bar"></span>INCOMPLETE · 部分失败</div><h1 class="a-h1">传输中断</h1><p class="a-h1-sub">来自 ZPW-PC · 保存到 下载/LanClip</p>' +
-      '<section class="a-result-card"><div class="a-result-top"><span class="a-result-ico">' + icon('alert', 21) + '</span><div class="a-result-main"><div class="a-result-title">已保存 1 / 2</div><div class="a-result-sub">合同.pdf 没有保存：网络中断，文件未写入。</div></div></div><div class="a-result-bar"><span class="a-result-ok">' + icon('check-circle', 13) + '原图已保存</span><span class="a-result-bad">' + icon('alert-circle', 13) + '1 项失败 · 可重试</span></div></section>' +
-      '<section class="a-queue-card a-queue-fail"><div class="a-card-head"><h2 class="a-card-title">逐文件结果</h2><span class="a-card-head-r">2 个文件 · 6.0 MB</span></div>' +
-      '<div class="a-q-row is-done">' + ftile('jpg') + '<div class="a-q-main"><div class="a-q-name">原图 IMG_2048.jpg</div><div class="a-q-meta">4.2 MB · 已保存到 下载/LanClip</div></div><span class="q-status q-ok">' + icon('check-circle', 15) + '已保存</span><button type="button" class="a-open-mini">打开</button></div>' +
-      '<div class="a-q-row is-failed">' + ftile('pdf') + '<div class="a-q-main"><div class="a-q-name">合同.pdf <span class="q-state q-state-bad">' + icon('alert-circle', 12) + '失败</span></div><div class="a-q-meta">网络中断，未写入文件 · 已接收 0.7 MB</div><div class="q-error">' + icon('lock', 12) + '不会留下半个文件；重试从 0 开始</div></div><button type="button" class="a-retry-mini">' + icon('refresh', 12) + '重试</button></div></section>' +
-      '<div class="a-info-box">' + icon('info', 15) + '<div><b>重试只处理失败的「合同.pdf」</b><span>已保存的原图不会重复写入或覆盖。首版重试从文件开头重新传输，已接收的 0.7 MB 不保留；若已有同名文件，将另存为「合同 (1).pdf」。</span></div></div>' +
-      '<div class="a-result-actions">' + btn('secondary', '查看已保存', 'folder-open', { size: 'md', isize: 15, cls: 'a-view-btn' }) + btn('primary', '重试失败项', 'refresh', { size: 'md', isize: 15, cls: 'a-retry-btn' }) + '</div>' +
-      '<div class="a-clip-note">' + icon('clipboard', 15) + '剪贴板同步没有受影响；文件不会进入剪贴板历史。</div>';
+    const content = '<div class="kicker"><span class="kicker-bar"></span>INCOMPLETE · 部分失败</div><h1 class="a-h1">传输中断</h1><p class="a-h1-sub">已保存 1 / 2 · 来自 ZPW-PC</p>' +
+      '<section class="a-result-card"><div class="a-result-top"><span class="a-result-ico">' + icon('alert', 21) + '</span><div class="a-result-main"><div class="a-result-title">已保存 1 / 2</div><div class="a-result-sub">合同.pdf 未保存：网络中断，文件未写入。</div></div></div></section>' +
+      '<section class="a-queue-card a-queue-fail"><div class="a-q-row is-done">' + ftile('jpg') + '<div class="a-q-main"><div class="a-q-name">原图 IMG_2048.jpg</div><div class="a-q-meta">4.2 MB · 已保存到 下载/LanClip</div></div><span class="q-status q-ok">' + icon('check-circle', 15) + '已保存</span><button type="button" class="a-open-mini">打开</button></div><div class="a-q-row is-failed">' + ftile('pdf') + '<div class="a-q-main"><div class="a-q-name">合同.pdf <span class="q-state q-state-bad">' + icon('alert-circle', 12) + '失败</span></div><div class="a-q-meta">网络中断 · 未写入 · 已接收 0.7 MB</div><div class="q-error">' + icon('refresh', 12) + '重试从 0 开始，不会留下半个文件</div></div><button type="button" class="a-retry-mini">' + icon('refresh', 12) + '重试</button></div></section>' +
+      '<div class="a-info-box">' + icon('info', 15) + '<div>重试只补失败项；原图不会重复写入，首版从 0 开始。</div></div>' +
+      '<div class="a-result-actions">' + btn('secondary', '查看已保存', 'folder-open', { size: 'md', isize: 15, cls: 'a-view-btn' }) + btn('primary', '重试失败项', 'refresh', { size: 'md', isize: 15, cls: 'a-retry-btn' }) + '</div>';
     return andTabFrame({ active: 'files', pillHtml: pill('ZPW-PC 已连接', 'on', true), content: content, aria: 'A6 部分失败 · 传输中断' });
+  }
+
+  /* -------------------------------- A7 ------------------------------------ */
+  function andA7() {
+    const content = '<div class="kicker"><span class="kicker-bar"></span>SENDING · 发送队列</div><h1 class="a-h1">发送给 ZPW-PC</h1><p class="a-h1-sub">设计稿.zip · 18.4 MB · 三种进行中状态</p>' +
+      '<div class="a-ss-list">' +
+      '<section class="a-ss a-ss-accept"><div class="a-ss-head"><span class="a-ss-no">1</span><b class="a-ss-title">等待对方接受</b><span class="a-ss-flag">等待接受</span></div><div class="a-ss-main"><span class="a-ss-big a-ss-count">09:42</span><div class="a-ss-info"><b>邀请已发给 ZPW-PC</b><span>10 分钟内有效 · 接受前不传输正文</span></div></div><div class="a-ss-foot"><span class="a-ss-note">离线也可等待，上线后 10 分钟内可接受</span><button type="button" class="a-ss-btn">取消邀请</button></div></section>' +
+      '<section class="a-ss a-ss-send"><div class="a-ss-head"><span class="a-ss-no">2</span><b class="a-ss-title">正在发送</b><span class="a-ss-flag a-ss-flag-live">发送中</span></div><div class="a-ss-main"><span class="a-ss-big">68<small>%</small></span><div class="a-ss-info"><b>12.5 / 18.4 MB</b><span>6.4 MB/s · 剩余约 1 秒</span></div></div><div class="bar bar-md"><i style="width:68%"></i></div><div class="a-ss-foot"><span class="a-ss-note">字节进度，不代表对方已保存</span><button type="button" class="a-ss-btn">取消发送</button></div></section>' +
+      '<section class="a-ss a-ss-save"><div class="a-ss-head"><span class="a-ss-no">3</span><b class="a-ss-title">等待对方保存</b><span class="a-ss-flag a-ss-flag-wait">待保存</span></div><div class="a-ss-main"><span class="a-ss-big a-ss-big-sm">18.4 / 18.4 MB</span><div class="a-ss-info"><b>文件已传完</b><span>等待 ZPW-PC 校验并保存</span></div></div><div class="a-ss-alert">' + icon('alert-circle', 13) + '已发送 ≠ 已保存；对方确认写入后才算成功。</div><div class="a-ss-foot"><span class="a-ss-note">可继续等待，或取消这次发送</span><span class="a-ss-actions"><button type="button" class="a-ss-btn a-ss-btn-soft">取消</button><button type="button" class="a-ss-btn a-ss-btn-primary">继续等待</button></span></div></section>' +
+      '</div>' +
+      '<p class="a-send-foot">' + icon('lock', 12) + '对方保存成功后，才显示「已保存」。</p>';
+    return andTabFrame({ active: 'files', pillHtml: pill('ZPW-PC 已连接', 'on', true), content: content, aria: 'A7 发送等待 · 等待接受 / 正在发送 / 等待对方保存' });
+  }
+
+  /* -------------------------------- A8 ------------------------------------ */
+  function andA8() {
+    const content = '<div class="a-ph-wrap"><span class="a-ph-ico">' + icon('transfer', 26) + '</span><div class="kicker ph-kicker"><span class="kicker-bar"></span>NOT YET AVAILABLE · 暂未启用</div><h1 class="a-ph-title">文件传输将在后续版本启用</h1><p class="a-ph-body">当前版本只启用共享剪贴板。文件传输默认关闭，剪贴板照常同步。</p><div class="ph-chips"><span class="soft-chip">' + icon('check', 12) + '剪贴板照常可用</span><span class="soft-chip">无需重新配对</span></div><div class="a-ph-cap"><div class="a-ph-row"><span>剪贴板</span><b class="ph-on">' + icon('check-circle', 14) + '已启用</b></div><div class="a-ph-row"><span>文件传输</span><b class="ph-off"><i></i>未启用</b></div><div class="a-ph-row"><span>当前电脑 ZPW-PC</span><b class="ph-off"><i></i>仅剪贴板</b></div></div><p class="a-ph-note">本机未启用，或电脑显示「需升级」时，都只显示这个占位；不会出现选文件、发送或接收操作。</p></div>';
+    return andTabFrame({ active: 'files', pillHtml: pill('ZPW-PC 已连接', 'on', true), content: content, aria: 'A8 文件传输未启用 · 占位' });
   }
 
   /* ============================ state metadata ============================ */
@@ -1532,145 +1999,189 @@ body.capture-board .board{display:block}
     win: [
       {
         id: 'w1', no: 'W1', name: '已连接 · 剪贴板', en: 'Connected / Clipboard', png: 'windows-states/w1-connected-clipboard.png',
-        lead: '首次打开仍然落在剪贴板。收件箱与最近文件在顶部，历史里有文字和图片，没有文件。',
+        lead: '首开仍落在剪贴板：顶部收件箱条与最近文件；历史只有文字与图片。',
         notes: [
-          '收件箱条：手机A 的 2 个文件邀请，点「查看」进入 W4 的接收确认；点「拒绝」后两处同步消失。',
-          '最近文件行：合同扫描.pdf 显示「已保存」与「打开所在位置」，不进历史列表。',
-          '点文字/图片卡片或「复制」把内容写回电脑剪贴板，不新增历史；「发送当前剪贴板」只发给在线设备。',
-          '侧栏「文件传输」角标与 Android 底栏角标都只表示待处理邀请，不表示未读消息。'
+          '收件箱条展示手机A 的 2 个文件邀请；[查看] 进入 W4 的接收确认，[拒绝] 立即结束邀请，两处同步消失。',
+          '最近文件行展示已保存的 合同扫描.pdf 与 [打开所在位置]；失败、进行中、待确认的文件不会出现在这里。',
+          '点卡片或 [复制] 把内容写回电脑剪贴板，不新增历史；[发送当前剪贴板] 是唯一主操作，只发给在线设备。',
+          '历史标题旁常驻「文件不会进入历史」；侧栏角标只数待确认邀请（不数进行中任务、不是未读消息）。'
         ],
-        callouts: ['收件箱 · 待确认邀请（查看 / 拒绝）', '最近文件 · 已保存可定位', '剪贴板历史只含文字与图片', '侧栏角标 = 待处理邀请']
+        callouts: ['收件箱 · 查看 / 拒绝', '最近文件 · 打开所在位置', '文件不进历史', '侧栏角标 = 待处理邀请']
       },
       {
         id: 'w2', no: 'W2', name: '未连接 · 设备/配对', en: 'Disconnected / Devices', png: 'windows-states/w2-disconnected-devices.png',
-        lead: '没有手机在线时，把配对、重试与「历史仍可用」放在同一屏，避免用户以为数据没了。',
+        lead: '未连接：扫码/配对码、离线设备重试、历史仍在本机；只保留必要提示。',
         notes: [
-          '状态条明确「未连接任何手机 · 同步暂停」，同时说明电脑服务仍在运行。',
-          '配对码用 000 000 占位并标注「演示占位」；二维码为不可扫码的示例图案；点「重新生成」轮换真实配对码。',
-          '离线设备保留配对，[重试连接] 逐个重连；不要求重新扫码。',
-          '历史与清空操作不依赖连接；下方连接诊断直接显示服务、设备与最近错误。'
+          '状态条明确「未连接任何手机 · 剪贴板同步暂停」；右侧说明历史仍可用。',
+          '配对码 000 000 标注「演示占位」，二维码为不可扫码示例图案；[重新生成] 轮换真实配对码。',
+          '离线设备保留配对，逐个 [重试连接]；Windows 可配对多台手机。',
+          '历史与清空操作不依赖连接；离线只影响同步。端口：v1 剪贴板 8765；文件 HTTPS 8766 在文件模块未启用时不监听。'
         ],
-        callouts: ['未连接状态条', '扫码 / 配对码 / 重新生成', '离线设备单个重试', '历史仍在本机可用']
+        callouts: ['未连接状态条', '扫码 + 配对码占位', '离线设备逐个重试', '历史仍在本机']
       },
       {
         id: 'w3', no: 'W3', name: '选择设备 · 发送文件', en: 'Select Target', png: 'windows-states/w3-select-device.png',
-        lead: '拖入或选好文件后先出确认面板：文件清单可更改、目标只能选在线手机、明确发送成功条件。',
+        lead: '发送前确认：清单可改；在线或离线的已配对手机都可选；邀请 10 分钟内有效。',
         notes: [
-          '在「文件传输」页上覆盖居中面板（保留上下文）；拖入文件只打开此面板，绝不静默发送。',
-          '在线手机默认选中并高亮；离线手机保留可见但不可选，解释原因。',
-          '「更改文件」回到系统文件选择器；文件清单只读展示名称、大小与「原图不压缩」。',
-          '点「发送邀请」后进入等待对方确认；对方拒绝或 10 分钟超时不显示为已发送。'
+          '在文件页上覆盖 700px 居中面板；拖入/选择文件只打开此面板，不静默发送。',
+          '手机A 在线已选；手机B 离线仍可选——离线也可发送，对方上线后在 10 分钟内接受即可；超时可重发或取消邀请。',
+          '文件清单可 [更改文件]；原图按原文件发送不压缩。',
+          '发送成功 = 对方确认并保存。等待接受阶段不显示传输进度、不称已发送；三种进行中状态见 W7。'
         ],
-        callouts: ['批量清单可更换', '只选在线目标', '发送成功 = 对方确认并保存']
+        callouts: ['离线手机也可发送', '邀请 10 分钟内有效', '确认保存才算成功']
       },
       {
         id: 'w4', no: 'W4', name: '待接收 · 邀请确认', en: 'Incoming Invite', png: 'windows-states/w4-receive-invite.png',
-        lead: '接收前给足信息：谁发的、哪些文件、多大、存到哪、还剩多久；确认前对方拿不到正文通道。',
+        lead: '接收确认：来源、清单、总大小、保存位置与倒计时；确认前不传正文。',
         notes: [
-          '展示来源、3 个文件名、逐项大小、合计 22.6 MB、剩余有效时间。',
-          '保存位置默认 下载\\LanClip\\，[更改] 打开系统目录选择；空间不足在接收前提示。',
-          '[接收] 进入 W5 并开始接收；[拒绝] 立即结束邀请，不写任何文件。',
-          '侧栏「文件传输」角标为 1；同一邀请也出现在剪贴板页收件箱条，任一处处理后同步消失。'
+          '手机A 想发送 3 个文件（设计稿.zip 18.4 MB、现场照片.jpg 4.2 MB、说明.txt 12 KB），合计 22.6 MB；还剩 9 分 42 秒。',
+          '保存位置默认 下载\\LanClip\\，[更改] 打开系统目录选择；接收前检查可用空间。',
+          '[接收] 进入 W5；[拒绝] 立即结束邀请、不写任何文件。邀请 TTL 统一 10 分钟（两个方向）。',
+          '侧栏「文件传输」角标为 1；同一邀请也在剪贴板页收件箱条里，任一处处理后同步消失。'
         ],
-        callouts: ['来源 / 清单 / 总大小', '保存位置可更改', '确认前不传正文']
+        callouts: ['3 个文件 · 22.6 MB', '保存位置可更改', '确认前不传正文', 'TTL 10 分钟']
       },
       {
         id: 'w5', no: 'W5', name: '传输中 · 接收队列', en: 'Transferring', png: 'windows-states/w5-transferring.png',
-        lead: '一眼看出总体 94%、逐文件状态、速度与剩余时间；已保存和正在接收绝不混用同一种进度提示。',
+        lead: '接收中：94% 总进度、逐文件状态、速度 / ETA 与取消；剪贴板同步照常。',
         notes: [
-          '总进度 + 文件数 + 速度/ETA；「取消传输」始终可达，取消不会留下未完成成品。',
-          '逐文件：设计稿.zip、说明.txt 已保存（带勾与打开入口）；现场照片.jpg 66% 正在接收。',
-          '「已保存」只在临时文件校验通过并落盘后出现；发送方也以这个结果为准。',
-          '剪贴板提示条说明同步照常、文件不进历史；手机需保持前台，电脑可最小化到托盘。'
+          '总进度 94%（21.2 / 22.6 MB）、12.6 MB/s、剩余不到 1 秒；[取消传输] 始终可达，取消不清除已保存文件。',
+          '逐文件：设计稿.zip、说明.txt 已保存；现场照片.jpg 66% 正在接收（2.8 / 4.2 MB）。',
+          '「已保存」只在临时文件校验通过并写入后出现；发送方也以该结果为准。',
+          '剪贴板同步照常、文件不进历史；手机保持前台，电脑可最小化到托盘。'
         ],
-        callouts: ['总进度 + 速度 / ETA', '逐文件状态与进度', '取消传输', '剪贴板同步继续']
+        callouts: ['总进度 + 速度 / ETA', '已保存与接收中区分', '取消传输', '剪贴板同步继续']
       },
       {
         id: 'w6', no: 'W6', name: '部分失败 · 传输结果', en: 'Partial Failure', png: 'windows-states/w6-partial-failure.png',
-        lead: '把「已保存 2/3」「失败未写入」「重试从头开始」「发送方只认已保存」四件事同时讲清楚。',
+        lead: '部分失败：已保存 2 / 3；失败未写入、重试只补失败项；发送方只认已保存。',
         notes: [
-          '失败行明确：网络中断、未写入文件、已接收 1.6/4.2 MB 后中断、不会留下半个文件。',
-          '[重试失败项] 只重试 现场照片.jpg，从 0 开始；已保存的 2 个文件不重复写入、不覆盖。',
-          '[打开所在位置] 定位到 下载\\LanClip\\；同名文件存在时另存为「现场照片 (1).jpg」。',
-          '右栏「发送方看到什么」：已发送 ≠ 已保存；回执丢失时发送方显示「等待确认」并查询原任务，不创建第二份。'
+          '现场照片.jpg 因网络中断未写入（已接收 1.6 / 4.2 MB 后中断），不会留下半个文件；已保存 2 项不受影响。',
+          '[重试失败项] 只重试 现场照片.jpg，从 0 开始；已保存文件不重复写入。同名已存在时另存为「现场照片 (1).jpg」。',
+          '[打开所在位置] 定位 下载\\LanClip\\；文件记录与剪贴板历史互不影响。',
+          '发送方相同视角：只看到已保存的 2 项；「已发送」不等于「已保存」。回执丢失时显示「等待确认」并查询原任务，不重发第二份。'
         ],
-        callouts: ['原因 + 未写入', '仅重试失败项', '已保存 2/3 不重复写', '发送方只认已保存']
+        callouts: ['失败未写入', '仅重试失败项', '已保存不重写', '已发送 ≠ 已保存']
+      },
+      {
+        id: 'w7', no: 'W7', name: '发送等待 · 三种进行中状态', en: 'Sender Pending States', png: 'windows-states/w7-sender-pending.png',
+        lead: '发送方的三种进行中状态同屏对照：等待接受 → 正在发送 → 等待保存；三者都不是成功。',
+        notes: [
+          '① 等待对方接受：邀请已发出，倒计时 10 分钟；不显示传输进度、不称已发送；可取消邀请。手机离线也可发邀请并等待，10 分钟内上线可接受，超时可重发/取消。',
+          '② 正在发送：字节进度 46%（3.0 / 6.5 MB）、8.4 MB/s、剩余约 1 秒；文件「已传完」只指字节传完，不是已保存；可取消发送。',
+          '③ 等待对方保存：6.5 / 6.5 MB 已传完，等待 手机A 校验落盘与 saved 回执；不是成功，不显示已保存；可取消或继续等待。',
+          '转移：等待接受 →(接受) 正在发送 →(字节发完) 等待保存 →(saved 回执) 已保存（成功，同 W6/W5 的已保存语义）。拒绝/过期/取消 → 未发送/已取消；回执丢失保持等待确认并查询原任务，不重发第二份。'
+        ],
+        callouts: ['等待接受 · 可取消邀请', '正在发送 · 字节进度 + 取消', '等待保存 · 已发送 ≠ 已保存', '成功只在对方保存后']
+      },
+      {
+        id: 'w8', no: 'W8', name: '文件传输未启用 · 占位', en: 'Transfer Disabled Placeholder', png: 'windows-states/w8-transfer-disabled.png',
+        lead: 'Phase 07 文件模块默认关闭：入口可见，只显示统一占位；没有选择/发送/接收操作，剪贴板不受影响。',
+        notes: [
+          '文件页可达（侧栏「文件传输」带「未启用」注记），但页面不出现「选择文件」等任何文件操作；收件箱条与角标不出现。',
+          '统一占位同时用于两种情况：本机未启用（Phase 07 默认关闭）与对端版本过旧/需升级；设备页的文件能力显示「未启用 / 仅剪贴板 / 需升级」。',
+          '剪贴板配对、同步与历史照常，无需重新配对；文件端口 8766 未启用（v1 剪贴板 8765 不变）。',
+          '文件凭据 401：只清文件凭据/文件任务并提示重扫启用文件；剪贴板配对与同步有效，不跳回配对、不断开剪贴板。'
+        ],
+        callouts: ['文件传输未启用', '无文件操作按钮', '剪贴板照常', '设备显示仅剪贴板 / 需升级']
       }
     ],
     android: [
       {
         id: 'a1', no: 'A1', name: '已连接 · 剪贴板', en: 'Connected / Clipboard', png: 'android-states/a1-connected-clipboard.png',
-        lead: 'Android 默认页。收件箱在顶部、最近文件在列表下方，剪贴板历史保持原来的轻量阅读节奏。',
+        lead: '默认首屏：收件箱条在顶、历史居中、最近文件在下；底栏「文件」角标 1。',
         notes: [
-          '顶部 app bar：新品牌标记 + LanClip + 「ZPW-PC 已连接」胶囊 + 设置齿轮。',
-          '收件箱条来自 ZPW-PC 的 2 个文件邀请，[查看] 进入 A4，[拒绝] 直接结束邀请。',
-          '长按或点「复制」把内容写回手机剪贴板；「发送手机剪贴板」沿用现有主动发送动作。',
-          '底栏「文件」角标为 1；最近文件行可定位到已保存文件，文件不进入剪贴板历史。'
+          '顶栏：候选 F 应用图标 + LanClip + 「ZPW-PC 已连接」胶囊 + 设置。',
+          '收件箱条来自 ZPW-PC 的 2 个文件邀请；[查看] 进入 A4，[拒绝] 直接结束邀请。',
+          '历史只含文字与图片（「不含文件」标签）；点卡片或 [复制] 写回手机剪贴板；[发送手机剪贴板] 保留主动发送。',
+          '最近文件行可打开已保存文件（打开所在位置 / 系统查看器）；文件不进历史。底栏角标只数待确认邀请。'
         ],
-        callouts: ['连接胶囊', '收件箱：查看 / 拒绝', '最近文件 · 已保存', '底栏角标']
+        callouts: ['收件箱 · 查看 / 拒绝', '历史不含文件', '最近文件 · 打开', '底栏角标']
       },
       {
-        id: 'a2', no: 'A2', name: '未连接', en: 'Disconnected', png: 'android-states/a2-disconnected.png',
-        lead: '断线后先给两条恢复路径（扫码 / 手动输入），再告诉用户：本地历史还在，离线也能用。',
+        id: 'a2', no: 'A2', name: '未连接 · 离线空态', en: 'Disconnected', png: 'android-states/a2-disconnected.png',
+        lead: '未连接：扫码/手输两条路；离线空态不再展示历史列表；一次只连接一台电脑。',
         notes: [
-          '顶部胶囊变为「未连接」警示态；不弹窗打断，直接在页面内展示。',
-          '[扫码连接] 为主按钮，[手动输入地址] 为次按钮；已配对电脑 ZPW-PC 离线，可单独[重试]。',
-          '「离线也能用本地历史」：已缓存内容仍可查看、复制、清空；重新连接后只同步新内容。',
-          '连接中断时若正在传文件，转入 A6 的部分失败/可重试状态，不虚报成功。'
+          '顶部胶囊「未连接」；[扫码连接] 主按钮 + [手动输入地址] 次按钮；当前电脑 ZPW-PC 离线，可单独 [重试]。',
+          '首版 Android 不新增持久离线历史：离线不展示历史列表；本次打开期间已加载的内容仅在当前会话可见，重进/离线后需连接电脑重新拉取。',
+          'Android 一次只配对/连接一台电脑；换电脑 = 断开当前连接并重新扫码，不提供多电脑列表。',
+          '电脑不在线时手机不能发送文件（无队列）；重连后在 A3 选择当前电脑。'
         ],
-        callouts: ['清晰未连接态', '扫码 / 手动输入', '已配对电脑 + 重试', '本地历史仍可用']
+        callouts: ['未连接胶囊', '扫码 / 手动输入', '离线空态：连接后看历史', '一次只连接一台']
       },
       {
         id: 'a3', no: 'A3', name: '选择设备 · 发送文件', en: 'Select Target', png: 'android-states/a3-select-device.png',
-        lead: '系统文件选择器返回后进入全屏步骤页：确认文件、选在线电脑、发出邀请；底部固定操作栏取代底栏。',
+        lead: '选择目标：只列当前电脑 ZPW-PC；设计稿.zip 18.4 MB；电脑离线不能发送、不排队。',
         notes: [
-          '步骤条显示 1 选文件（完成）→ 2 选设备（当前）→ 3 等对方确认。',
-          '已选文件卡片支持「更换文件」；目标列表只允许在线电脑，离线项保留并置灰。',
-          '底部固定 [取消] [发送邀请]；隐藏底栏避免中途误触，返回等同取消。',
-          '提示对方确认并保存后才算成功；文件按原样发送，不压缩。'
+          '系统文件选择器返回后进入全屏步骤页：隐藏底栏，底部固定 [取消] [发送邀请]。',
+          '已选文件卡片可 [更换文件]；目标列表只有当前连接的电脑 ZPW-PC（在线已选）。',
+          '电脑离线时不能发送、也没有队列：提示先回设备页重连；不会出现多电脑列表。',
+          '邀请 10 分钟内有效；对方确认并保存后才算成功；等待接受阶段不显示进度、不称已发送（见 A7）。'
         ],
-        callouts: ['步骤条', '已选文件可更换', '离线目标不可选', '确认后才算成功']
+        callouts: ['只列当前电脑', '文件可更换', '离线不能发送、不排队', '邀请 10 分钟内有效']
       },
       {
         id: 'a4', no: 'A4', name: '待接收 · 来自电脑', en: 'Incoming Invite', png: 'android-states/a4-receive-invite.png',
-        lead: 'PC→手机：先看清单、总大小与保存位置，再决定是否接收；明确「接受后才下载正文」和前台限制。',
+        lead: 'PC→手机邀请：2 个文件 · 6.0 MB；保存位置可改；接受后才下载正文；保持前台。',
         notes: [
-          '显示来源 ZPW-PC、2 个文件名、逐项大小、合计 6.0 MB、9 分 42 秒有效期。',
-          '保存位置 下载/LanClip，[更改] 打开系统目录选择；提示可用空间与同名另存规则。',
+          '来源 ZPW-PC，原图 IMG_2048.jpg 4.2 MB + 合同.pdf 1.8 MB，合计 6.0 MB；还剩 9 分 42 秒（TTL 统一 10 分钟）。',
+          '保存位置 下载/LanClip，[更改] 打开系统目录选择；同名另存不覆盖；接收前检查可用空间。',
           '[接收并保存] 进入 A5 并主动拉取正文；[拒绝] 不下载任何内容。',
-          '橙色调提示条说明接受后才开始下载、请保持应用在前台；信任行强调只保存到本机。'
+          '接受后才开始下载；请保持应用在前台，切到后台或锁屏可能中断；已保存内容不受影响。'
         ],
-        callouts: ['来源 / 清单 / 总大小', '保存位置可更改', '接受后才下载正文', '前台限制提前说']
+        callouts: ['来源 / 清单 / 总大小', '保存位置可更改', '接受后才下载正文', '前台限制']
       },
       {
         id: 'a5', no: 'A5', name: '传输中 · 接收队列', en: 'Transferring', png: 'android-states/a5-transferring.png',
-        lead: '手机端把「总进度、逐文件、取消、前台提醒、剪贴板不受影响」压缩在一屏内，先保证可读。',
+        lead: '接收中：85%、逐文件、取消、前台提醒、剪贴板照常。',
         notes: [
-          '总进度 85%（5.1 / 6.0 MB），速度 6.4 MB/s 与 ETA；取消入口在总进度卡与底部各一处。',
-          '原图 IMG_2048.jpg 已保存；合同.pdf 50% 正在接收。两种状态用图标、文字、进度条三重区分。',
-          '「请保持 LanClip 在前台」：退回桌面、锁屏或打开其他应用可能中断，已保存内容不受影响。',
-          '底栏「文件」高亮；剪贴板提示说明同步照常，文件不进入历史。'
+          '总进度 85%（5.1 / 6.0 MB），6.4 MB/s，剩余不到 1 秒；只有一处通栏 [取消传输]。',
+          '原图 IMG_2048.jpg 已保存；合同.pdf 50% 正在接收。图标 + 文字 + 进度条三重区分。',
+          '「请保持 LanClip 在前台」：退回桌面或锁屏可能中断；已保存内容不受影响。',
+          '底栏「文件」高亮；剪贴板同步照常、文件不进历史。'
         ],
-        callouts: ['总进度 + 速度 / ETA', '已保存 / 接收中区分', '取消传输', '前台提醒 + 剪贴板提示']
+        callouts: ['总进度 + 速度 / ETA', '已保存 / 接收中区分', '取消传输', '前台提醒']
       },
       {
         id: 'a6', no: 'A6', name: '部分失败 · 传输中断', en: 'Partial Failure', png: 'android-states/a6-partial-failure.png',
-        lead: '手机端断网：1 个已保存、1 个失败且未写入；重试只补失败项，首版从 0 开始并说明不会重复写。',
+        lead: '部分失败：1 已保存 / 1 失败未写入；重试只补失败项、从 0 开始；原图不重写。',
         notes: [
-          '结果卡：已保存 1/2；失败行写明「网络中断，未写入文件 · 已接收 0.7 MB」。',
+          '结果 1 / 2：原图 IMG_2048.jpg 已保存；合同.pdf 因网络中断未写入（已接收 0.7 MB）。',
           '失败行与全局都提供 [重试]；[查看已保存] 打开 下载/LanClip 中的原图。',
-          '说明框：重试只处理 合同.pdf，已保存的原图不会重复写入；首版从文件开头重传，0.7 MB 不保留；同名另存为「合同 (1).pdf」。',
-          '剪贴板同步没受影响；底栏「文件」高亮，文件不进入历史。'
+          '重试只处理 合同.pdf，从 0 开始，0.7 MB 不保留；原图不重复写入；同名另存为「合同 (1).pdf」。',
+          '失败不显示成功；剪贴板同步不受影响；文件不进历史。'
         ],
-        callouts: ['1 已保存 / 1 失败', '失败原因与未写入', '仅重试失败项', '查看已保存']
+        callouts: ['1 已保存 / 1 失败', '失败未写入', '重试从 0 开始', '查看已保存']
+      },
+      {
+        id: 'a7', no: 'A7', name: '发送等待 · 三种进行中状态', en: 'Sender Pending States', png: 'android-states/a7-sender-pending.png',
+        lead: '发送方的三种进行中状态：等待接受 → 正在发送 → 等待保存；不显示已保存，不把已发送当成功。',
+        notes: [
+          '① 等待对方接受：邀请已发给 ZPW-PC，倒计时 09:42；10 分钟内有效；接受前不传输正文；[取消邀请]。电脑离线也可等待，上线后 10 分钟内可接受。',
+          '② 正在发送：68%（12.5 / 18.4 MB）、6.4 MB/s、剩余约 1 秒；字节进度不代表已保存；[取消发送]。',
+          '③ 等待对方保存：18.4 / 18.4 MB 已传完，等待 ZPW-PC 校验写入；「已发送 ≠ 已保存」；[取消] 或 [继续等待]。',
+          '转移：接受 → 正在发送 → 发送完毕 → 等待保存 →(saved 回执) 已保存（成功）。拒绝/过期/取消 → 未发送/已取消；回执丢失保持等待确认并查询原任务，不重发第二份。'
+        ],
+        callouts: ['等待接受 · 取消邀请', '正在发送 · 取消发送', '等待保存 · 继续等待 / 取消', '已发送 ≠ 已保存']
+      },
+      {
+        id: 'a8', no: 'A8', name: '文件传输未启用 · 占位', en: 'Transfer Disabled Placeholder', png: 'android-states/a8-transfer-disabled.png',
+        lead: '文件模块未启用占位：无选文件 / 发送 / 接收操作；剪贴板照常；设备只显示仅剪贴板。',
+        notes: [
+          '底栏「文件」仍可见并可达，但页面只有统一占位，没有选择文件、发送、接收、收件箱或角标。',
+          '统一占位同时用于：本机未启用（Phase 07 默认关闭）与电脑端版本过旧/需升级；设备页当前电脑文件能力显示「未启用 / 仅剪贴板 / 需升级」。',
+          '剪贴板配对与同步不受影响，无需重新配对；电脑离线时仍按 A2 处理。',
+          '文件凭据 401：只清文件凭据/任务并提示重扫启用文件；剪贴板配对与同步有效，不回到配对页。'
+        ],
+        callouts: ['未启用占位', '无文件操作', '剪贴板照常可用', '仅剪贴板']
       }
     ]
   };
 
   function renderFrame(platform, id) {
     const map = {
-      w1: winW1, w2: winW2, w3: winW3, w4: winW4, w5: winW5, w6: winW6,
-      a1: andA1, a2: andA2, a3: andA3, a4: andA4, a5: andA5, a6: andA6
+      w1: winW1, w2: winW2, w3: winW3, w4: winW4, w5: winW5, w6: winW6, w7: winW7, w8: winW8,
+      a1: andA1, a2: andA2, a3: andA3, a4: andA4, a5: andA5, a6: andA6, a7: andA7, a8: andA8
     };
     return map[id] ? map[id]() : '<div class="missing">未知画面：' + id + '</div>';
   }
@@ -1689,13 +2200,13 @@ body.capture-board .board{display:block}
         '<div class="b-label"><span class="b-no">' + st.no.slice(1) + '</span><div class="b-label-main"><h3>' + st.name + '</h3><span>' + st.no + ' · ' + st.en.toUpperCase() + '</span></div></div>' +
         '<div class="b-frame-wrap b-frame-' + kind + '">' + renderFrame(isWin ? 'win' : 'android', st.id) + '</div>' + boardCaption(st) + '</section>';
     }).join('');
-    const head = '<header class="b-head"><div class="b-head-top"><div class="b-brand">' + mark(40) + '<div><div class="b-brand-word">LanClip <span>Signal Paper · 信号纸</span></div><div class="b-brand-sub">PHASE 06 · UI DESIGN REVIEW · 设计原型，非生产界面</div></div></div>' +
-      '<div class="b-head-meta"><span>' + (isWin ? 'WINDOWS DESKTOP' : 'ANDROID MOBILE') + '</span><b>06 STATES</b><span>' + (isWin ? '1360 × 860' : '393 × 852') + '</span><span>NO. 06—' + (isWin ? 'W' : 'A') + '</span></div></div>' +
+    const head = '<header class="b-head"><div class="b-head-top"><div class="b-brand">' + brandMark(40) + '<div><div class="b-brand-word">LanClip <span>Signal Paper · 信号纸</span></div><div class="b-brand-sub">PHASE 06-R · UI DESIGN REVIEW · 设计原型，非生产界面</div></div></div>' +
+      '<div class="b-head-meta"><span>' + (isWin ? 'WINDOWS DESKTOP' : 'ANDROID MOBILE') + '</span><b>08 STATES</b><span>' + (isWin ? '1360 × 860' : '393 × 852') + '</span><span>NO. 06—' + (isWin ? 'W' : 'A') + '</span></div></div>' +
       '<h1 class="b-title">' + (isWin ? '把协作，放在一张安静的纸上。' : '一只手，也能完成确认。') + '</h1>' +
       '<p class="b-sub">' + (isWin
-        ? 'Windows 桌面端 · 深色侧栏负责去向，暖纸内容区负责当下。收件箱、历史与传输各自有边界：文件从不进入剪贴板历史。'
-        : 'Android 手机端 · 底部三栏（剪贴板 / 文件 / 设备）沿用同一套纸色、朱红与青绿。邀请先确认，传输可取消，失败不伪装成功。') + '</p></header>';
-    const foot = '<footer class="b-foot"><div class="b-foot-l">' + mark(20) + '<span>LanClip · Phase 06 交互设计与原型 · 仅设计评审用，未改动生产代码、图标资源或应用数据。</span></div><div class="b-foot-r">Signal Paper / 信号纸 · ' + (isWin ? 'Windows' : 'Android') + ' board · v1.0</div></footer>';
+        ? 'Windows 桌面端 · 保留已连接 / 未连接 / 选择设备 / 待接收 / 传输中 / 部分失败，并新增发送等待三态（W7）与文件模块未启用占位（W8）。辅助说明文字大幅删减：画面只留必要提示，技术流程与状态转移写进设计文档。'
+        : 'Android 手机端 · 保留六态并新增发送等待三态（A7）与文件模块未启用占位（A8）。只连接当前这一台电脑；离线空态不再展示本地历史；文件不进剪贴板历史。') + '</p></header>';
+    const foot = '<footer class="b-foot"><div class="b-foot-l">' + brandMark(20) + '<span>LanClip · Phase 06-R 交互设计与原型 · 应用图标暂用推荐候选 F「双屏一线」；最终图标待确认，定稿前不改生产资源。</span></div><div class="b-foot-r">Signal Paper / 信号纸 · ' + (isWin ? 'Windows' : 'Android') + ' board · v1.1</div></footer>';
     return '<div class="board board-' + kind + '">' + head + '<div class="b-grid b-grid-' + kind + '">' + frames + '</div>' + foot + '</div>';
   }
 
@@ -1703,7 +2214,7 @@ body.capture-board .board{display:block}
     STATES: STATES,
     renderFrame: renderFrame,
     renderBoard: renderBoard,
-    mark: mark,
+    brandMark: brandMark,
     icon: icon
   };
 })();

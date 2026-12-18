@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06-R candidate F 双屏一线 / Screen Link — 24 px optical master.
+  Hand-tuned on a 24-unit grid; export at 24×24 only (1:1).
+  Colors: ink #13282D · paper #F7F2E9 · vermilion #E4573B.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="LanClip icon F · Screen Link · 24 px">
+  <g id="tile"><rect width="24" height="24" rx="5.5" fill="#13282D"/></g>
+  <g id="monitor">
+    <rect x="4" y="6.6" width="11.6" height="7.8" rx="2" fill="#F7F2E9"/>
+    <rect x="6" y="8.8" width="5.8" height="1.3" rx="0.65" fill="#13282D"/>
+    <rect x="6" y="10.8" width="3.6" height="1.3" rx="0.65" fill="#13282D"/>
+  </g>
+  <g id="monitor-stand" fill="#F7F2E9">
+    <rect x="9" y="14.4" width="1.7" height="1.4"/>
+    <rect x="7.1" y="15.7" width="5.6" height="1.3" rx="0.65"/>
+  </g>
+  <g id="phone">
+    <rect x="16.8" y="5" width="4.7" height="13" rx="1.8" fill="#F7F2E9"/>
+    <rect x="18.2" y="6.1" width="1.7" height="0.55" rx="0.275" fill="#13282D"/>
+    <rect x="17.6" y="8.4" width="3" height="1.3" rx="0.65" fill="#13282D"/>
+  </g>
+  <g id="link"><path d="M 13.2 11.8 L 18.3 11.8" fill="none" stroke="#E4573B" stroke-width="2.1" stroke-linecap="round"/></g>
+</svg>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06-R candidate E 切流 / Cutflow — 32 px optical master.
+  Hand-tuned on a 32-unit grid; export at 32×32 only (1:1).
+  Colors: ink #13282D · vermilion #E4573B · lifted teal #2AA198.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="LanClip icon E · Cutflow · 32 px">
+  <defs>
+    <mask id="e32-cut-top" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+      <rect width="32" height="32" fill="#FFFFFF"/>
+      <g fill="#000000" stroke="#000000">
+        <rect x="8" y="7.8" width="8.5" height="3" rx="1.5" stroke="none"/>
+        <path d="M 16.2 5.6 L 22 9 L 16.2 12.4 Z" stroke-width="1" stroke-linejoin="round"/>
+      </g>
+    </mask>
+    <mask id="e32-cut-bottom" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+      <rect width="32" height="32" fill="#FFFFFF"/>
+      <g fill="#000000" stroke="#000000">
+        <rect x="15.5" y="21.5" width="8.5" height="3" rx="1.5" stroke="none"/>
+        <path d="M 15.8 19.6 L 10 23 L 15.8 26.4 Z" stroke-width="1" stroke-linejoin="round"/>
+      </g>
+    </mask>
+  </defs>
+  <g id="tile"><rect width="32" height="32" rx="7.3" fill="#13282D"/></g>
+  <g id="flow">
+    <rect x="5" y="4" width="22" height="10" rx="5" fill="#E4573B" mask="url(#e32-cut-top)"/>
+    <rect x="5" y="18" width="22" height="10" rx="5" fill="#2AA198" mask="url(#e32-cut-bottom)"/>
+  </g>
+</svg>

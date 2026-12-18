@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06-R icon candidate D — 搭档 / Screen Pair (paper-field inverse)
+  Light variant: warm paper #F7F2E9 tile; monitor + stand in deep ink #13282D with paper
+  content lines; the phone stays vermilion with ink speaker slot + paper content line.
+  512-unit master.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">LanClip 图标候选 D（浅底反白版）· 搭档 / Screen Pair</title>
+  <desc id="desc">暖纸圆角底上，深墨色显示器与叠在右前方的朱砂色手机，带纸色内容线与深墨听筒槽。</desc>
+
+  <g id="tile">
+    <rect width="512" height="512" rx="116" fill="#F7F2E9"/>
+  </g>
+
+  <g id="monitor">
+    <rect x="84" y="126" width="288" height="170" rx="40" fill="#13282D"/>
+    <rect x="118" y="160" width="148" height="26" rx="13" fill="#F7F2E9"/>
+    <rect x="118" y="200" width="92" height="26" rx="13" fill="#F7F2E9"/>
+  </g>
+  <g id="monitor-stand" fill="#13282D">
+    <rect x="192" y="296" width="36" height="32"/>
+    <rect x="148" y="328" width="124" height="26" rx="13"/>
+  </g>
+
+  <g id="phone">
+    <rect x="322" y="168" width="108" height="222" rx="34" fill="#E4573B"/>
+    <rect x="356" y="186" width="40" height="10" rx="5" fill="#13282D"/>
+    <rect x="342" y="226" width="68" height="24" rx="12" fill="#F7F2E9"/>
+  </g>
+</svg>

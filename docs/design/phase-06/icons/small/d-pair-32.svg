@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06-R candidate D 搭档 / Screen Pair — 32 px optical master.
+  Hand-tuned on a 32-unit grid; export at 32×32 only (1:1).
+  Colors: ink #13282D · paper #F7F2E9 · vermilion #E4573B.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="LanClip icon D · Screen Pair · 32 px">
+  <g id="tile"><rect width="32" height="32" rx="7.3" fill="#13282D"/></g>
+  <g id="monitor">
+    <rect x="5" y="8" width="18" height="10.6" rx="2.8" fill="#F7F2E9"/>
+    <rect x="7.4" y="10.1" width="9.2" height="1.8" rx="0.9" fill="#13282D"/>
+    <rect x="7.4" y="12.6" width="5.8" height="1.8" rx="0.9" fill="#13282D"/>
+  </g>
+  <g id="monitor-stand" fill="#F7F2E9">
+    <rect x="12.4" y="18.6" width="2.2" height="1.9"/>
+    <rect x="9.6" y="20.3" width="8.2" height="1.9" rx="0.95"/>
+  </g>
+  <g id="phone">
+    <rect x="20" y="10.5" width="6.8" height="13.8" rx="2.4" fill="#E4573B"/>
+    <rect x="22.2" y="11.9" width="2.4" height="0.8" rx="0.4" fill="#13282D"/>
+    <rect x="21.1" y="14.2" width="4.6" height="1.7" rx="0.85" fill="#F7F2E9"/>
+  </g>
+</svg>

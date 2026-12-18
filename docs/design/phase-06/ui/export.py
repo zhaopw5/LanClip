@@ -1,19 +1,23 @@
 # -*- coding: utf-8 -*-
-"""Export the Phase 06 mockups as PNG with headless Edge.
+"""Export the Phase 06-R mockups as PNG with headless Edge (CLI screenshots only).
 
-- Uses a unique temp user-data-dir per Edge run (cleaned up afterwards, only our own).
-- Never touches the user's Edge profile or processes.
-- Screenshot pages: capture.html?board=win|android  and  capture.html?id=w1..a6
-- Board height is measured from the page (<title>H=.. W=..</title>) so captures are not cropped.
-- Writes only inside docs/design/phase-06/ui/.
+Safety / process hygiene (after the 06-R leak review):
+  * ONE blocking Edge CLI process per screenshot (`subprocess.run` waits for exit);
+  * a fresh `--user-data-dir` in %TEMP% for every run, removed in a finally block;
+  * NO remote-debugging / CDP / long-lived headless instances are started here;
+  * at most 3 attempts per image, then a hard error (no unbounded retry);
+  * never touches the user's Edge profile and never kills browser processes by name.
 
-Usage:  python export.py            # all frames + boards
+Board heights are fixed layout constants (Windows 2×4 grid → 4519 px; Android 4×2 grid
+→ 2371 px). If the board markup/CSS changes, re-check the exported PNG size and update
+BOARDS (verify.py asserts the expected sizes). Frame sizes are fixed by the design.
+
+Writes only inside docs/design/phase-06/ui/.
+Usage:  python export.py            # all 16 frames + 2 boards
         python export.py frames     # individual frames only
         python export.py boards     # boards only
-        python export.py w1 w3 a1   # selected
+        python export.py w7 a8      # selected frames
 """
-import os
-import re
 import shutil
 import subprocess
 import sys
@@ -31,6 +35,8 @@ WIN = [
     ("w4", "windows-states/w4-receive-invite.png", 1360, 860),
     ("w5", "windows-states/w5-transferring.png", 1360, 860),
     ("w6", "windows-states/w6-partial-failure.png", 1360, 860),
+    ("w7", "windows-states/w7-sender-pending.png", 1360, 860),
+    ("w8", "windows-states/w8-transfer-disabled.png", 1360, 860),
 ]
 AND = [
     ("a1", "android-states/a1-connected-clipboard.png", 393, 852),
@@ -39,10 +45,12 @@ AND = [
     ("a4", "android-states/a4-receive-invite.png", 393, 852),
     ("a5", "android-states/a5-transferring.png", 393, 852),
     ("a6", "android-states/a6-partial-failure.png", 393, 852),
+    ("a7", "android-states/a7-sender-pending.png", 393, 852),
+    ("a8", "android-states/a8-transfer-disabled.png", 393, 852),
 ]
 BOARDS = [
-    ("win", "windows-board.png", 2880, None),
-    ("android", "android-board.png", 1480, None),
+    ("win", "windows-board.png", 2880, 4519),
+    ("android", "android-board.png", 1840, 2371),
 ]
 
 BASE_FLAGS = [
@@ -66,14 +74,14 @@ def file_url(rel: str) -> str:
 
 
 def run_edge(extra, timeout=180):
+    """Run one blocking headless-Edge screenshot; always clean our own temp profile."""
     profile = tempfile.mkdtemp(prefix="lanclip-ui-edge-")
     args = [EDGE] + BASE_FLAGS + [f"--user-data-dir={profile}"] + extra
     try:
         proc = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
         return proc.returncode, proc.stdout.decode("utf-8", "replace"), proc.stderr.decode("utf-8", "replace")
     finally:
-        # best effort: only remove the unique profile dir we just created
-        for _ in range(6):
+        for _ in range(8):
             try:
                 shutil.rmtree(profile)
                 break
@@ -81,30 +89,12 @@ def run_edge(extra, timeout=180):
                 time.sleep(0.35)
 
 
-def measure(url: str):
-    # Edge on Windows does not print --dump-dom to stdout; use our own headless
-    # instance over CDP (cdp.py) to read the rendered dimensions instead.
-    from cdp import EdgePage
-    page = EdgePage(url, width=1600, height=1000, budget=3000)
-    try:
-        data = page.eval(
-            "(() => { const b = document.querySelector('.board') || document.querySelector('.win-frame,.and-frame') || document.body;"
-            " const r = b.getBoundingClientRect();"
-            " return JSON.stringify({ w: Math.ceil(r.width), h: Math.ceil(r.height), sh: document.documentElement.scrollHeight, sw: document.documentElement.scrollWidth }); })()"
-        )
-    finally:
-        page.close()
-    import json
-    d = json.loads(data)
-    return max(d["h"], d["sh"]), max(d["w"], d["sw"])
-
-
 def shot(url: str, out_rel: str, w: int, h: int, budget=2600):
     out = (ROOT / out_rel).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     last = None
-    # Large board captures occasionally fail to produce a file on the first
-    # headless run (Edge exits 0 without writing); retry with a fresh profile.
+    # Large board captures occasionally fail to produce a file on the first headless
+    # run; retry at most 3 times, each with a fresh (cleaned) profile.
     for attempt in range(1, 4):
         if out.exists():
             out.unlink()
@@ -114,7 +104,6 @@ def shot(url: str, out_rel: str, w: int, h: int, budget=2600):
             f"--screenshot={out}",
             url,
         ])
-        # wait for the file to settle (Edge writes it on exit, but be forgiving)
         for _ in range(80):
             if out.exists() and out.stat().st_size > 500:
                 break
@@ -124,7 +113,7 @@ def shot(url: str, out_rel: str, w: int, h: int, budget=2600):
         last = (attempt, code, se[-400:])
         print(f"  retry {attempt} for {out_rel} (no file written)", flush=True)
         time.sleep(1.2)
-    raise RuntimeError(f"screenshot failed: {out_rel} attempts={last!r}")
+    raise RuntimeError(f"screenshot failed after 3 attempts: {out_rel} {last!r}")
 
 
 def size_of(rel: str):
@@ -148,16 +137,13 @@ def main() -> None:
             shot(file_url(f"capture.html?id={sid}"), rel, w, h)
             print("frame", sid, size_of(rel), rel, flush=True)
 
-    for kind, rel, w, _ in BOARDS:
+    for kind, rel, w, h in BOARDS:
         if do_boards or kind in wanted or f"board-{kind}" in wanted:
-            url = file_url(f"capture.html?board={kind}")
-            mh, mw = measure(url)
-            h = mh + 2
-            shot(url, rel, w, h, budget=3200)
+            shot(file_url(f"capture.html?board={kind}"), rel, w, h, budget=3200)
             sz = size_of(rel)
-            print("board", kind, "measured", (mw, mh), "shot", sz, rel, flush=True)
-            if sz and (sz[0] != w or abs(sz[1] - h) > 1):
-                print(f"  WARNING: screenshot size {sz} differs from target {(w, h)}", flush=True)
+            print("board", kind, "shot", sz, rel, flush=True)
+            if sz and (sz[0] != w or sz[1] != h):
+                print(f"  WARNING: screenshot size {sz} differs from expected {(w, h)}; update BOARDS after checking layout.", flush=True)
 
 
 if __name__ == "__main__":

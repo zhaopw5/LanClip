@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06-R icon candidate F — 双屏一线 / Screen Link（A 的改良稿）
+  Replaces A's overhead arch with a straight vermilion link, and makes both devices read
+  as screens: a monitor with stand + two ink content lines, a phone with an ink speaker
+  slot + one ink content line. No arch → no headphone / padlock silhouette.
+  Default tile: ink #13282D; paper #F7F2E9 devices; vermilion #E4573B link; ink details.
+  512-unit master. Editable groups: #tile, #monitor, #monitor-stand, #phone, #link.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">LanClip 图标候选 F · 双屏一线 / Screen Link</title>
+  <desc id="desc">深墨圆角底上，一台带底座的暖纸显示器（两条深墨内容短线）与一部暖纸手机（听筒槽与一条内容短线）并排，由一道朱砂色圆头横线相连。</desc>
+
+  <g id="tile">
+    <rect width="512" height="512" rx="116" fill="#13282D"/>
+  </g>
+
+  <!-- Monitor: rounded screen + two ink content lines; stand stem and base sit below. -->
+  <g id="monitor">
+    <rect x="88" y="148" width="244" height="164" rx="38" fill="#F7F2E9"/>
+    <rect x="124" y="188" width="122" height="26" rx="13" fill="#13282D"/>
+    <rect x="124" y="228" width="74" height="26" rx="13" fill="#13282D"/>
+  </g>
+  <g id="monitor-stand" fill="#F7F2E9">
+    <rect x="192" y="312" width="36" height="30"/>
+    <rect x="152" y="336" width="116" height="26" rx="13"/>
+  </g>
+
+  <!-- Phone: tall rounded screen, ink speaker slot near the top, one ink content line. -->
+  <g id="phone">
+    <rect x="358" y="108" width="98" height="274" rx="34" fill="#F7F2E9"/>
+    <rect x="390" y="128" width="34" height="10" rx="5" fill="#13282D"/>
+    <rect x="376" y="180" width="62" height="24" rx="12" fill="#13282D"/>
+  </g>
+
+  <!-- The one link: a straight vermilion round-capped bar from the monitor's blank screen area into the phone. -->
+  <g id="link">
+    <path d="M 280 250 L 390 250" fill="none" stroke="#E4573B" stroke-width="42" stroke-linecap="round"/>
+  </g>
+</svg>
