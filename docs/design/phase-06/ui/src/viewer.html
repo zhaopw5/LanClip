@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LanClip · Signal Paper · Phase 06 交互原型（Windows + Android 共 12 屏）</title>
+<style>
+/*__FRAMES_CSS__*/
+/*__SHELL_CSS__*/
+</style>
+</head>
+<body class="vw">
+<header class="vw-top">
+  <div class="vw-brand"><svg class="mark" width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="#E4573B"/><path d="M11.4 25.2c3.9 0 5-10.6 8.9-10.6s4.8 10.6 8.4 10.6" stroke="#FFFDF8" stroke-width="2.7" fill="none" stroke-linecap="round"/><circle cx="11.4" cy="25.2" r="3" fill="#FFFDF8"/><circle cx="28.7" cy="25.2" r="3" fill="#FFFDF8"/><circle cx="20.2" cy="14.7" r="2" fill="#E4573B" stroke="#FFFDF8" stroke-width="1.8"/></svg><span>LanClip</span><small>Signal Paper · 信号纸 · 设计原型</small></div>
+  <nav class="vw-links" aria-label="相关页面">
+    <a href="overview.html">总览画廊</a>
+    <a href="windows-board.png" target="_blank" rel="noopener">Windows 总览图 ↗</a>
+    <a href="android-board.png" target="_blank" rel="noopener">Android 总览图 ↗</a>
+    <a href="../../../roadmap/06-ui-prototypes.md" target="_blank" rel="noopener">设计说明 .md</a>
+    <a class="vw-link-primary" href="#w1" id="vwReset">从 W1 开始</a>
+  </nav>
+</header>
+<main class="vw-layout">
+  <aside class="vw-side">
+    <div class="vw-tabs" role="tablist" aria-label="平台">
+      <button type="button" class="vw-tab is-active" data-plat="win" role="tab" aria-selected="true">Windows <span>6 屏</span></button>
+      <button type="button" class="vw-tab" data-plat="android" role="tab" aria-selected="false">Android <span>6 屏</span></button>
+    </div>
+    <div class="vw-list" id="vwList" aria-label="状态列表"></div>
+    <p class="vw-side-note"><b>怎么用：</b>左侧切换 12 个状态，或按键盘 ← / →。<br>右上角「适应 / 1:1」切换缩放；「下载 PNG」保存当前屏。<br><br>这是 <b>Phase 06 设计评审稿</b>：仅用于确认信息架构、视觉与交互；未改动生产代码、资源、包名或应用图标。</p>
+  </aside>
+  <section class="vw-stage-wrap" aria-live="polite">
+    <div class="vw-stage-head">
+      <div class="vw-stage-title"><span class="vw-no" id="vwNo">W1</span><h1 id="vwName">已连接 · 剪贴板</h1><span class="vw-en" id="vwEn">Connected / Clipboard</span></div>
+      <div class="vw-stage-tools">
+        <button type="button" id="vwFit" class="is-on">适应宽度</button>
+        <button type="button" id="vwNative">1:1 原尺寸</button>
+        <a id="vwPng" href="windows-states/w1-connected-clipboard.png" download>下载当前 PNG ↓</a>
+      </div>
+    </div>
+    <div class="vw-stage" id="vwStage">
+      <div class="vw-scaler" id="vwScaler"><div class="vw-frame" id="vwFrame"></div></div>
+    </div>
+    <div class="vw-info" id="vwInfo"></div>
+    <div class="vw-foot">
+      <span>LanClip · Phase 06 · <b>Signal Paper / 信号纸</b> · 设计评审稿 v1.0 · 2026-12-18 · 所有文件不联网、不加载外部字体与 CDN；二维码为不可扫码的示例图案，配对码为占位符。</span>
+      <span><a href="overview.html">打开总览画廊（含 PNG 总览图）→</a></span>
+    </div>
+  </section>
+</main>
+<script>
+/*__FRAMES_JS__*/
+</script>
+<script>
+/*__VIEWER_JS__*/
+</script>
+</body>
+</html>

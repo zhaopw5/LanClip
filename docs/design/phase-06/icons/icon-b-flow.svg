@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06 icon candidate B — 对流结 / Counterflow
+  Default tile: deep ink #13282D, warm paper #F7F2E9 + vermilion #E4573B currents.
+  Two opposing rounded chevron currents cross like a woven knot; no arrowheads, no letters.
+  512-unit master. Editable groups: #tile, #current-vermilion, #current-paper.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">LanClip 图标候选 B · 对流结 / Counterflow</title>
+  <desc id="desc">深墨圆角底上，朱砂色与暖纸色两道圆头水流反向交错，交点处编成一个结，表达双向流动。</desc>
+
+  <g id="tile">
+    <rect width="512" height="512" rx="116" fill="#13282D"/>
+  </g>
+
+  <!-- Vermilion current: enters from the left, crests at the right, flows back to the left. -->
+  <g id="current-vermilion">
+    <path d="M 128 148 Q 242 148 350 256 Q 242 364 128 364" fill="none" stroke="#E4573B" stroke-width="56" stroke-linecap="round"/>
+  </g>
+
+  <!-- Paper current: mirror direction; crosses over the vermilion current at the centre. -->
+  <g id="current-paper">
+    <path d="M 384 148 Q 270 148 162 256 Q 270 364 384 364" fill="none" stroke="#F7F2E9" stroke-width="56" stroke-linecap="round"/>
+  </g>
+</svg>

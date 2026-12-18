@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Candidate C · 三叶集 / Trio Hub — Android adaptive icon FOREGROUND layer.
+  108×108 dp canvas. The mark is centred by its minimum enclosing circle, scaled so that
+  circle has radius 32 dp (< 33 dp safe zone; content bbox is fully inside it).
+  Transform derived from measured MEC: centre (256.0, 284.23), radius 201.76.
+  Same 512-unit coordinates as icon-*.svg — edit the mark here, then re-run build/.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" role="img" aria-label="LanClip adaptive icon foreground">
+  <g id="mark" transform="translate(13.397 8.920) scale(0.15860)">
+  <!-- hub + three arms -->
+  <g fill="#F7F2E9">
+    <circle cx="256" cy="276" r="58"/>
+    <path d="M 256 276 L 256 146 M 256 276 L 142 344 M 256 276 L 370 344" fill="none" stroke="#F7F2E9" stroke-width="56" stroke-linecap="round"/>
+  </g>
+  <!-- three modules -->
+  <g>
+    <rect x="194" y="84" width="124" height="124" rx="42" fill="#E4573B"/>
+    <rect x="78" y="286" width="124" height="124" rx="42" fill="#F0C36A"/>
+    <rect x="310" y="286" width="124" height="124" rx="42" fill="#2AA198"/>
+  </g>
+  </g>
+</svg>

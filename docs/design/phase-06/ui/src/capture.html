@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>capture</title>
+<style>
+/*__FRAMES_CSS__*/
+body.capture-frame{margin:0;padding:0;background:#F6F2EA;overflow:hidden;width:100vw;height:100vh}
+body.capture-frame .win-frame,body.capture-frame .and-frame{border-radius:0}
+body.capture-board{margin:0;padding:0;background:#F6F2EA;overflow:hidden}
+body.capture-board .board{display:block}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+/*__FRAMES_JS__*/
+</script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var board = q.get('board');
+  var root = document.getElementById('root');
+  if (board) {
+    document.body.className = 'capture-board';
+    root.innerHTML = LanClip.renderBoard(board === 'android' ? 'android' : 'win');
+  } else {
+    document.body.className = 'capture-frame';
+    var id = q.get('id') || 'w1';
+    var platform = q.get('platform') || (id.charAt(0) === 'a' ? 'android' : 'win');
+    root.innerHTML = LanClip.renderFrame(platform, id);
+  }
+  function report() {
+    document.title = 'H=' + document.documentElement.scrollHeight + ' W=' + document.documentElement.scrollWidth;
+    if (q.get('debug')) {
+      var frame = document.querySelector('.win-frame,.and-frame');
+      var out = { frame: null, items: [] };
+      if (frame) {
+        var fb = frame.getBoundingClientRect();
+        out.frame = [Math.round(fb.width), Math.round(fb.height)];
+        var sels = '.win-page, .win-page > *, .hist-list, .hist-list > *, .rail, .rail > *, .w2-left, .w2-left > *, .w2-right, .w2-right > *, .w3-modal, .w3-modal > *, .invite-card > *, .queue-card, .result-card, .queue-card > *, .and-content, .and-content > *, .a-clip-list > *, .a-hero, .a-filelist, .a-callout, .a-result-card, .a-actionbar, .and-actionbar, .and-nav, .win-side, .side-version';
+        var nodes = document.querySelectorAll(sels);
+        for (var i = 0; i < nodes.length; i++) {
+          var e = nodes[i];
+          if (e.closest && e.closest('.hist-fade')) continue;
+          var r = e.getBoundingClientRect();
+          out.items.push({
+            s: (e.className || e.tagName).toString().slice(0, 40),
+            r: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)],
+            sh: e.scrollHeight, ch: e.clientHeight, sw: e.scrollWidth, cw: e.clientWidth
+          });
+        }
+        // elements that stick out of the frame horizontally or below it (excluding clipped scroll content)
+        var over = [];
+        var all = frame.querySelectorAll('*');
+        for (var j = 0; j < all.length; j++) {
+          var el2 = all[j];
+          if (el2.closest('.hist-list') || el2.closest('.and-content') || el2.closest('.w3-backdrop > .modal')) continue;
+          var b = el2.getBoundingClientRect();
+          if (b.width === 0 || b.height === 0) continue;
+          if (b.bottom > fb.bottom + 1 || b.right > fb.right + 1 || b.left < fb.left - 1) {
+            over.push((el2.className || el2.tagName).toString().slice(0, 36) + '@' + [Math.round(b.left), Math.round(b.top), Math.round(b.right), Math.round(b.bottom)].join(','));
+          }
+        }
+        out.over = over.slice(0, 40);
+      }
+      var pre = document.createElement('pre');
+      pre.id = '__metrics';
+      pre.style.display = 'none';
+      pre.textContent = JSON.stringify(out);
+      document.body.appendChild(pre);
+      document.title = 'H=' + document.documentElement.scrollHeight + ' W=' + document.documentElement.scrollWidth + ' DBG=1';
+    }
+  }
+  window.addEventListener('load', function () {
+    requestAnimationFrame(function () { setTimeout(report, 250); });
+  });
+  setTimeout(report, 1200);
+})();
+</script>
+</body>
+</html>

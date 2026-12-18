@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1800">
+<title>LanClip 图标方向评审 · Phase 06</title>
+<style>
+  :root{
+    --page:#EDE6D9;
+    --card:#FBF8F1;
+    --line:#DCD3C3;
+    --ink:#10272C;
+    --ink-2:#13282D;
+    --paper:#F7F2E9;
+    --red:#E4573B;
+    --teal:#1B7F78;
+    --teal-lift:#2AA198;
+    --butter:#F0C36A;
+    --muted:#5F6C6B;
+    --faint:#858D88;
+    --sans:"Noto Sans SC","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+    --serif:"Noto Serif SC","Songti SC","STSong","SimSun",Georgia,serif;
+    --latin:"Georgia","Times New Roman",serif;
+    --mono:"Cascadia Mono","Consolas","Courier New",monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--page);}
+  body{width:1800px;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision;}
+  .page{width:1800px;padding:26px 42px 22px;background:var(--page);}
+  img{max-width:none;}
+  code{font-family:var(--mono);font-size:.92em;}
+
+  /* ---------- header ---------- */
+  .topline{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.16em;color:var(--ink);font-weight:600;}
+  .brand{display:flex;align-items:center;gap:9px;text-transform:uppercase;}
+  .brand .mk{width:9px;height:9px;background:var(--red);border-radius:2px;display:inline-block;margin-right:2px;}
+  .brand .sl{color:var(--red);font-weight:700;letter-spacing:0;}
+  .meta{font-weight:500;letter-spacing:.09em;color:var(--muted);font-size:10.5px;}
+  .meta .sep{color:var(--faint);margin:0 4px;}
+
+  .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-top:13px;}
+  .hero-l{min-width:0;}
+  h1{font-family:var(--serif);font-weight:700;font-size:50px;line-height:1.12;letter-spacing:1px;margin:0 0 10px;color:var(--ink);}
+  h1 .h1-note{font-family:var(--serif);font-weight:500;font-size:19px;letter-spacing:1.5px;color:#6A6F66;margin-left:18px;white-space:nowrap;}
+  .lede{font-size:14px;line-height:1.7;color:#3E4E4E;margin:0;max-width:900px;text-wrap:pretty;}
+  .lede b{color:var(--ink);font-weight:600;}
+
+  .palette{flex:none;width:560px;padding:12px 16px 11px;border-radius:14px;background:rgba(251,248,241,.72);border:1px solid rgba(16,39,44,.10);}
+  .pal-title{font-size:10px;letter-spacing:.16em;font-weight:700;color:var(--ink);margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+  .pal-title span{font-weight:500;letter-spacing:.08em;color:var(--muted);}
+  .chips{display:flex;gap:0;justify-content:space-between;}
+  .chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:9px;line-height:1.2;}
+  .chip i{display:block;width:54px;height:26px;border-radius:6px;margin-bottom:3px;}
+  .chip b{font-size:11px;font-weight:600;color:var(--ink);letter-spacing:.03em;}
+  .chip span{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:0;}
+  .pal-note{font-size:10px;color:var(--muted);margin-top:8px;padding-top:7px;border-top:1px solid rgba(16,39,44,.09);line-height:1.45;}
+
+  /* ---------- verdict band ---------- */
+  .verdict{display:flex;align-items:center;gap:16px;margin-top:17px;padding:10px 18px 10px 16px;border-radius:16px;background:var(--ink);color:var(--paper);}
+  .v-pill{background:var(--red);color:#FFF8F0;font-size:12px;font-weight:700;letter-spacing:.12em;border-radius:999px;padding:5px 13px 5px 14px;flex:none;}
+  .v-icon{flex:none;display:block;}
+  .v-text{display:flex;align-items:baseline;gap:12px;flex:none;white-space:nowrap;}
+  .v-text b{font-family:var(--serif);font-size:22px;font-weight:700;letter-spacing:.5px;color:#FBF6EC;}
+  .v-text em{font-style:normal;font-size:10px;letter-spacing:.16em;color:var(--butter);font-family:var(--sans);text-transform:uppercase;}
+  .v-sub{font-size:12px;color:rgba(247,242,233,.74);line-height:1.4;white-space:nowrap;}
+  .v-rest{margin-left:auto;font-size:12px;color:var(--butter);text-align:right;line-height:1.55;white-space:nowrap;letter-spacing:.01em;}
+  .v-rest i{font-style:normal;color:rgba(247,242,233,.45);margin:0 5px;}
+
+  .legend{display:flex;justify-content:space-between;gap:20px;margin:11px 2px 9px;font-size:11px;color:var(--muted);line-height:1.5;}
+  .legend b{color:var(--ink);font-weight:600;letter-spacing:.06em;margin-right:6px;}
+  .legend-r{color:var(--faint);white-space:nowrap;}
+
+  /* ---------- candidate rows ---------- */
+  .cand{display:grid;grid-template-columns:252px 500px 470px 1fr;column-gap:22px;align-items:start;
+    background:var(--card);border:1px solid var(--line);border-radius:20px;padding:21px 22px 19px;margin-top:13px;position:relative;}
+  .cand:first-of-type{margin-top:0;}
+  .cand.rec{border-color:rgba(228,87,59,.62);box-shadow:0 0 0 1px rgba(228,87,59,.10) inset;background:linear-gradient(0deg,rgba(228,87,59,.025),rgba(228,87,59,.025)),var(--card);}
+  .cand.rec::before{content:"";position:absolute;left:-1px;top:26px;bottom:26px;width:4px;border-radius:0 4px 4px 0;background:var(--red);}
+
+  .kicker{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#334748;letter-spacing:.02em;}
+  .idx{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:var(--ink);color:var(--paper);font-family:var(--latin);font-size:13px;font-weight:700;flex:none;}
+  .cand.rec .idx{background:var(--red);color:#FFF8F0;}
+  .cat{font-weight:600;color:var(--ink);letter-spacing:.08em;}
+  .cat-en{font-size:9px;letter-spacing:.14em;color:var(--faint);font-weight:600;margin-left:auto;}
+  .name{font-family:var(--serif);font-size:31px;font-weight:700;letter-spacing:1.5px;line-height:1.2;margin:12px 0 3px;color:var(--ink);display:flex;align-items:center;gap:9px;}
+  .badge{display:inline-block;background:var(--red);color:#FFF8F0;font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.14em;padding:4px 9px 4px 10px;border-radius:999px;line-height:1;vertical-align:middle;}
+  .en-name{font-size:10px;letter-spacing:.22em;color:var(--muted);font-weight:600;margin-bottom:9px;}
+  .why{font-size:13px;line-height:1.75;color:#22393D;margin:0 0 9px;letter-spacing:.01em;text-wrap:pretty;}
+  .tradeoff{font-size:11.5px;line-height:1.65;color:#465858;background:#F3EDE1;border-radius:9px;padding:8px 10px;letter-spacing:.01em;text-wrap:pretty;}
+  .cand.rec .tradeoff{background:#F8EDE4;}
+  .tradeoff .mini{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.14em;color:var(--red);margin-right:5px;}
+  .smallnote{font-size:10.5px;line-height:1.6;color:#7B837E;margin-top:8px;letter-spacing:.01em;text-wrap:pretty;}
+  .nw{white-space:nowrap;}
+  .smallnote .mini{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.12em;color:var(--muted);border:1px solid rgba(16,39,44,.18);border-radius:4px;padding:1px 4px;margin-right:5px;vertical-align:1px;}
+
+  /* large presentation */
+  .large{display:flex;flex-wrap:wrap;gap:8px 10px;align-content:flex-start;}
+  .lb{width:242px;}
+  .art{width:242px;height:242px;border-radius:16px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+  .art.light{background-color:#E9E2D5;background-image:radial-gradient(rgba(16,39,44,.11) 1px, transparent 1.1px);background-size:12px 12px;box-shadow:inset 0 0 0 1px rgba(16,39,44,.08);}
+  .art.dark{background-color:#13282D;background-image:radial-gradient(rgba(247,242,233,.10) 1px, transparent 1.1px);background-size:12px 12px;box-shadow:inset 0 0 0 1px rgba(247,242,233,.10);}
+  .art img{display:block;position:relative;}
+  .cap{display:flex;align-items:center;gap:6px;font-size:11px;color:#33484A;margin-top:7px;white-space:nowrap;}
+  .cap b{font-weight:600;color:var(--ink);letter-spacing:.04em;}
+  .cap i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red);flex:none;}
+  .cap i.ink{background:var(--ink);}
+  .cap i.paper{background:var(--paper);box-shadow:0 0 0 1px rgba(16,39,44,.35);}
+  .large-note{width:100%;font-size:10.5px;color:#7E8782;line-height:1.55;margin-top:1px;letter-spacing:.01em;}
+
+  /* column heads */
+  .colhead{display:flex;justify-content:space-between;align-items:baseline;font-size:10px;font-weight:700;letter-spacing:.13em;color:var(--ink);margin-bottom:8px;text-transform:uppercase;}
+  .colhead .tag{font-family:var(--mono);font-size:9px;font-weight:400;letter-spacing:.03em;color:var(--muted);background:rgba(16,39,44,.055);border-radius:4px;padding:2px 6px;text-transform:none;}
+
+  /* taskbar mock */
+  .tb-cap{font-size:9.5px;letter-spacing:.12em;color:#78817D;font-weight:600;margin:0 2px 4px;text-transform:uppercase;}
+  .tb-cap + .taskbar{margin-bottom:7px;}
+  .taskbar{display:flex;align-items:center;gap:7px;height:60px;padding:0 10px;border-radius:12px;overflow:hidden;}
+  .taskbar.light{background:#F3F0EA;color:var(--ink);border:1px solid rgba(16,39,44,.11);}
+  .taskbar.dark{background:#1E2427;color:var(--paper);border:1px solid rgba(247,242,233,.10);}
+  .tb-start{display:grid;grid-template-columns:7px 7px;gap:2px;width:16px;flex:none;margin-right:1px;}
+  .tb-start i{display:block;width:7px;height:7px;border-radius:1.5px;background:currentColor;opacity:.55;}
+  .tb-search{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:11px;font-size:9.5px;letter-spacing:.03em;flex:none;white-space:nowrap;}
+  .taskbar.light .tb-search{background:rgba(16,39,44,.065);color:rgba(16,39,44,.56);}
+  .taskbar.dark .tb-search{background:rgba(247,242,233,.075);color:rgba(247,242,233,.60);}
+  .tb-search i{display:block;width:7px;height:7px;border:1.2px solid currentColor;border-radius:50%;position:relative;flex:none;}
+  .tb-search i::after{content:"";position:absolute;width:1.3px;height:4px;background:currentColor;border-radius:1px;transform:rotate(-45deg);left:6px;top:6px;}
+  .tb-div{width:1px;height:20px;flex:none;}
+  .taskbar.light .tb-div{background:rgba(16,39,44,.13);}
+  .taskbar.dark .tb-div{background:rgba(247,242,233,.14);}
+  .tb-ghost{width:22px;height:22px;border-radius:6px;flex:none;}
+  .tb-ghost.round{border-radius:50%;}
+  .taskbar.light .tb-ghost{background:rgba(16,39,44,.135);}
+  .taskbar.dark .tb-ghost{background:rgba(247,242,233,.125);}
+  .tb-slot{width:48px;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5px;gap:2px;position:relative;flex:none;}
+  .tb-sz{font-size:9.5px;line-height:11px;letter-spacing:.02em;white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .taskbar.light .tb-sz{color:rgba(16,39,44,.68);}
+  .taskbar.dark .tb-sz{color:rgba(247,242,233,.68);}
+  .tb-ico{height:34px;display:flex;align-items:center;justify-content:center;width:100%;}
+  .tb-ico img{display:block;flex:none;}
+  .tb-slot.active::after{content:"";position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:12px;height:3px;border-radius:2px;background:var(--red);}
+  .tb-spacer{flex:1 1 auto;min-width:2px;}
+  .tb-clock{font-size:10.5px;letter-spacing:.02em;flex:none;font-variant-numeric:tabular-nums;}
+  .taskbar.light .tb-clock{color:rgba(16,39,44,.62);}
+  .taskbar.dark .tb-clock{color:rgba(247,242,233,.66);}
+
+  /* tray */
+  .tray-head{display:flex;justify-content:space-between;align-items:baseline;margin:8px 2px 5px;}
+  .tray-head b{font-size:10px;letter-spacing:.12em;font-weight:700;color:var(--ink);text-transform:uppercase;}
+  .tray-head span{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.02em;}
+  .tray-row{display:flex;gap:8px;}
+  .tray-strip{flex:1;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;gap:11px;}
+  .tray-strip.light{background:#F3F0EA;border:1px solid rgba(16,39,44,.11);}
+  .tray-strip.dark{background:#1E2427;border:1px solid rgba(247,242,233,.10);}
+  .tray-strip img{display:block;flex:none;}
+  .win-note{font-size:10.5px;color:#7E8782;line-height:1.55;margin-top:6px;letter-spacing:.01em;}
+
+  /* android */
+  .and-row{display:flex;gap:16px;align-items:flex-start;margin-top:2px;}
+  .and-item{width:116px;flex:none;}
+  .mask{width:116px;height:116px;overflow:hidden;background:var(--ink-2);}
+  .mask.circle{border-radius:50%;}
+  .mask.squircle{border-radius:31px;}
+  .mask img{display:block;width:116px;height:116px;flex:none;}
+  .and-cap{font-size:11px;color:#33484A;text-align:center;margin-top:6px;letter-spacing:.01em;white-space:nowrap;}
+  .and-note{font-size:10.5px;line-height:1.6;color:#74807B;margin-top:8px;letter-spacing:.01em;max-width:366px;text-wrap:pretty;}
+  .and-mono{display:flex;align-items:center;gap:9px;margin-top:9px;padding-top:8px;border-top:1px dashed rgba(16,39,44,.13);max-width:350px;}
+  .mono-circle{width:38px;height:38px;border-radius:50%;overflow:hidden;background:var(--ink-2);flex:none;position:relative;}
+  .mono-circle img{display:block;width:57px;height:57px;margin:-9.5px 0 0 -9.5px;}
+  .and-mono span{font-size:10px;color:#74807B;line-height:1.55;letter-spacing:.01em;}
+
+  /* footer */
+  .foot{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-top:14px;padding:0 3px;font-size:10.5px;color:#6B7470;line-height:1.7;letter-spacing:.01em;}
+  .foot-l{max-width:1010px;}
+  .foot-l div+div,.foot-r div+div{margin-top:2px;}
+  .foot-l b{color:var(--ink);font-weight:600;letter-spacing:.05em;}
+  .foot-r{text-align:right;white-space:nowrap;color:#6B7470;}
+  .foot-r .sub{color:#8B918C;font-size:9.5px;letter-spacing:.03em;}
+</style>
+</head>
+<body>
+<main class="page">
+
+  <!-- ===================== HEADER ===================== -->
+  <div class="topline">
+    <div class="brand"><span class="mk"></span>LANCLIP <span class="sl">/</span> PHASE 06 <span class="sl">/</span> ICON DIRECTION REVIEW</div>
+    <div class="meta">DESIGN REVIEW ONLY<span class="sep">·</span>2026-12-18<span class="sep">·</span>未改动生产资源</div>
+  </div>
+
+  <header class="hero">
+    <div class="hero-l">
+      <h1>三套图标方向<span class="h1-note">给 LanClip 的下一个记号</span></h1>
+      <p class="lede">从<b>双设备互联</b>、<b>双向流动</b>到<b>模块组合</b>，三套原创几何标记共用同一套墨、纸、朱砂的「信号纸」语言。先看方向，再定终稿。</p>
+    </div>
+    <div class="palette">
+      <div class="pal-title">PALETTE <span>信号纸 · Signal Paper</span></div>
+      <div class="chips">
+        <div class="chip"><i style="background:#13282D"></i><b>墨</b><span>#13282D</span></div>
+        <div class="chip"><i style="background:#10272C"></i><b>深墨</b><span>#10272C</span></div>
+        <div class="chip"><i style="background:#F7F2E9;border:1px solid rgba(16,39,44,.22)"></i><b>暖纸</b><span>#F7F2E9</span></div>
+        <div class="chip"><i style="background:#E4573B"></i><b>朱砂</b><span>#E4573B</span></div>
+        <div class="chip"><i style="background:#1B7F78"></i><b>青绿</b><span>#1B7F78</span></div>
+        <div class="chip"><i style="background:#F0C36A"></i><b>黄油</b><span>#F0C36A</span></div>
+      </div>
+      <div class="pal-note">暗底青绿提亮为 <code>#2AA198</code>；黄油只用于墨底；暖纸亦可用 <code>#F6F2EA</code>。</div>
+    </div>
+  </header>
+
+  <!-- ===================== VERDICT ===================== -->
+  <section class="verdict">
+    <span class="v-pill">推荐</span>
+    <img class="v-icon" src="png/a-linked-64.png" width="64" height="64" alt="候选 A 双屏牵桥 64 px">
+    <div class="v-text"><b>主图标选 A · 双屏牵桥</b><em>Linked Screens</em></div>
+    <div class="v-sub">最贴合「设备协作」总纲；16px 仍读作「两块 + 一桥」。</div>
+    <div class="v-rest">B 对流 <i>→</i> 文件传输功能图标<br>C 枢纽 <i>→</i> 「更多工具」入口</div>
+  </section>
+
+  <div class="legend">
+    <div><b>读图</b>每行自左向右：概念与取舍 → 浅底 / 深底大图（224 px）→ Windows 任务栏 1:1 尺寸与单色托盘 → Android 自适应预览。</div>
+    <div class="legend-r">16 / 24 / 32 px 为导出 PNG 实像素，未缩放；其余为展示放大。</div>
+  </div>
+
+  <!-- ===================== A ===================== -->
+  <article class="cand rec" id="cand-a">
+    <div class="concept">
+      <div class="kicker"><span class="idx">A</span><span class="cat">双设备互联</span><span class="cat-en">DUAL-DEVICE</span></div>
+      <h2 class="name">双屏牵桥 <span class="badge">推荐</span></h2>
+      <div class="en-name">LINKED SCREENS</div>
+      <p class="why">一高一低两块设备剪影，共跨一道朱砂拱桥——把「连上了」画成一座桥。</p>
+      <div class="tradeoff"><span class="mini">取舍</span>最贴合应用总纲，小尺寸最稳；不足是<span class="nw">桥的意象</span>偏「连接」，双向传输的动势更适合交给 B。</div>
+      <div class="smallnote"><span class="mini">16px</span>保留两块 + 一桥，桥加粗至 2.2px；<span class="nw">24 / 32px</span> 单独重排网格。</div>
+    </div>
+
+    <div class="large">
+      <div class="lb">
+        <div class="art light"><img src="png/a-linked-256.png" width="224" height="224" alt="A 双屏牵桥 · 浅底默认墨底纸标"></div>
+        <div class="cap"><i></i><b>浅底</b>· 墨底纸标（默认）</div>
+      </div>
+      <div class="lb">
+        <div class="art dark"><img src="png/a-linked-light-256.png" width="224" height="224" alt="A 双屏牵桥 · 深底反白纸底墨标"></div>
+        <div class="cap"><i class="paper"></i><b>深底</b>· 纸底墨标（反白）</div>
+      </div>
+      <div class="large-note">默认墨底用于任务栏与安装图标；反白版用于深色展示、启动页或浅色主题备选。</div>
+    </div>
+
+    <div class="win">
+      <div class="colhead"><span>WINDOWS · 任务栏实际尺寸</span><span class="tag">1:1 px</span></div>
+      <div class="tb-cap">浅色任务栏 · Light</div>
+      <div class="taskbar light">
+        <span class="tb-start"><i></i><i></i><i></i><i></i></span>
+        <span class="tb-search"><i></i>搜索</span>
+        <span class="tb-div"></span>
+        <span class="tb-ghost"></span><span class="tb-ghost round"></span>
+        <span class="tb-div"></span>
+        <span class="tb-slot"><span class="tb-sz">16 px</span><span class="tb-ico"><img src="png/a-linked-16.png" width="16" height="16" alt="A · 16 px"></span></span>
+        <span class="tb-slot"><span class="tb-sz">24 px</span><span class="tb-ico"><img src="png/a-linked-24.png" width="24" height="24" alt="A · 24 px"></span></span>
+        <span class="tb-slot active"><span class="tb-sz">32 px</span><span class="tb-ico"><img src="png/a-linked-32.png" width="32" height="32" alt="A · 32 px"></span></span>
+        <span class="tb-spacer"></span>
+        <span class="tb-clock">19:06</span>
+      </div>
+      <div class="tb-cap">深色任务栏 · Dark</div>
+      <div class="taskbar dark">
+        <span class="tb-start"><i></i><i></i><i></i><i></i></span>
+        <span class="tb-search"><i></i>搜索</span>
+        <span class="tb-div"></span>
+        <span class="tb-ghost"></span><span class="tb-ghost round"></span>
+        <span class="tb-div"></span>
+        <span class="tb-slot"><span class="tb-sz">16 px</span><span class="tb-ico"><img src="png/a-linked-16.png" width="16" height="16" alt="A · 16 px"></span></span>
+        <span class="tb-slot"><span class="tb-sz">24 px</span><span class="tb-ico"><img src="png/a-linked-24.png" width="24" height="24" alt="A · 24 px"></span></span>
+        <span class="tb-slot active"><span class="tb-sz">32 px</span><span class="tb-ico"><img src="png/a-linked-32.png" width="32" height="32" alt="A · 32 px"></span></span>
+        <span class="tb-spacer"></span>
+        <span class="tb-clock">19:06</span>
+      </div>
+      <div class="tray-head"><b>单色托盘稿</b><span>TRAY · 16 / 24 / 32 px</span></div>
+      <div class="tray-row">
+        <div class="tray-strip light"><img src="png/tray-a-linked-ink-16.png" width="16" height="16" alt="A 托盘 16"><img src="png/tray-a-linked-ink-24.png" width="24" height="24" alt="A 托盘 24"><img src="png/tray-a-linked-ink-32.png" width="32" height="32" alt="A 托盘 32"></div>
+        <div class="tray-strip dark"><img src="png/tray-a-linked-paper-16.png" width="16" height="16" alt="A 托盘 16"><img src="png/tray-a-linked-paper-24.png" width="24" height="24" alt="A 托盘 24"><img src="png/tray-a-linked-paper-32.png" width="32" height="32" alt="A 托盘 32"></div>
+      </div>
+      <div class="win-note">16 / 24 / 32 px 为导出 PNG 的 1:1 实像素；托盘为单色 currentColor 稿，按托盘明暗取墨 / 纸色。</div>
+    </div>
+
+    <div class="android">
+      <div class="colhead"><span>ANDROID · 自适应图标</span><span class="tag">108 → 72 dp</span></div>
+      <div class="and-row">
+        <div class="and-item"><div class="mask circle"><img src="android/a-linked-adaptive-72.svg" width="116" height="116" alt="A Android 圆形预览"></div><div class="and-cap">Android 圆形</div></div>
+        <div class="and-item"><div class="mask squircle"><img src="android/a-linked-adaptive-72.svg" width="116" height="116" alt="A Android 圆角方形预览"></div><div class="and-cap">Android 圆角方形</div></div>
+      </div>
+      <div class="and-note">同一组自适应层：墨底 + 按最小外接圆居中的前景（半径 32dp，落在 66dp 安全区）；上为 72dp 可见窗口内的遮罩效果。</div>
+      <div class="and-mono"><div class="mono-circle"><img src="android/a-linked-monochrome.svg" width="57" height="57" alt="A 主题单色层"></div><span>主题单色层 · Android 13+ 由系统取色<br>也用作单色托盘的 32px 原稿参考</span></div>
+    </div>
+  </article>
+
+  <!-- ===================== B ===================== -->
+  <article class="cand" id="cand-b">
+    <div class="concept">
+      <div class="kicker"><span class="idx">B</span><span class="cat">双向流动</span><span class="cat-en">COUNTERFLOW</span></div>
+      <h2 class="name">对流结</h2>
+      <div class="en-name">COUNTERFLOW</div>
+      <p class="why">两道反向的圆头水流在中心交叠成结；<span class="nw">不用箭头</span>，也不画刷新环。</p>
+      <div class="tradeoff"><span class="mini">取舍</span>动势最强，最像「双向传输」；但作为<span class="nw">应用图标</span>更像在说「同步 / 交换」，<span class="nw">设备协作的指向</span>稍弱。</div>
+      <div class="smallnote"><span class="mini">16px</span>交错改为上下对置的两道短流，避免糊成 X；24px 起恢复交织结。</div>
+    </div>
+
+    <div class="large">
+      <div class="lb">
+        <div class="art light"><img src="png/b-flow-256.png" width="224" height="224" alt="B 对流结 · 浅底默认墨底纸标"></div>
+        <div class="cap"><i></i><b>浅底</b>· 墨底纸标（默认）</div>
+      </div>
+      <div class="lb">
+        <div class="art dark"><img src="png/b-flow-light-256.png" width="224" height="224" alt="B 对流结 · 深底反白纸底墨标"></div>
+        <div class="cap"><i class="paper"></i><b>深底</b>· 纸底墨标（反白）</div>
+      </div>
+      <div class="large-note">朱砂与暖纸各代表一个方向；反白版里暖纸换成深墨，墨与朱砂的对比更硬朗。</div>
+    </div>
+
+    <div class="win">
+      <div class="colhead"><span>WINDOWS · 任务栏实际尺寸</span><span class="tag">1:1 px</span></div>
+      <div class="tb-cap">浅色任务栏 · Light</div>
+      <div class="taskbar light">
+        <span class="tb-start"><i></i><i></i><i></i><i></i></span>
+        <span class="tb-search"><i></i>搜索</span>
+        <span class="tb-div"></span>
+        <span class="tb-ghost"></span><span class="tb-ghost round"></span>
+        <span class="tb-div"></span>
+        <span class="tb-slot"><span class="tb-sz">16 px</span><span class="tb-ico"><img src="png/b-flow-16.png" width="16" height="16" alt="B · 16 px"></span></span>
+        <span class="tb-slot"><span class="tb-sz">24 px</span><span class="tb-ico"><img src="png/b-flow-24.png" width="24" height="24" alt="B · 24 px"></span></span>
+        <span class="tb-slot active"><span class="tb-sz">32 px</span><span class="tb-ico"><img src="png/b-flow-32.png" width="32" height="32" alt="B · 32 px"></span></span>
+        <span class="tb-spacer"></span>
+        <span class="tb-clock">19:06</span>
+      </div>
+      <div class="tb-cap">深色任务栏 · Dark</div>
+      <div class="taskbar dark">
+        <span class="tb-start"><i></i><i></i><i></i><i></i></span>
+        <span class="tb-search"><i></i>搜索</span>
+        <span class="tb-div"></span>
+        <span class="tb-ghost"></span><span class="tb-ghost round"></span>
+        <span class="tb-div"></span>
+        <span class="tb-slot"><span class="tb-sz">16 px</span><span class="tb-ico"><img src="png/b-flow-16.png" width="16" height="16" alt="B · 16 px"></span></span>
+        <span class="tb-slot"><span class="tb-sz">24 px</span><span class="tb-ico"><img src="png/b-flow-24.png" width="24" height="24" alt="B · 24 px"></span></span>
+        <span class="tb-slot active"><span class="tb-sz">32 px</span><span class="tb-ico"><img src="png/b-flow-32.png" width="32" height="32" alt="B · 32 px"></span></span>
+        <span class="tb-spacer"></span>
+        <span class="tb-clock">19:06</span>
+      </div>
+      <div class="tray-head"><b>单色托盘稿</b><span>TRAY · 16 / 24 / 32 px</span></div>
+      <div class="tray-row">
+        <div class="tray-strip light"><img src="png/tray-b-flow-ink-16.png" width="16" height="16" alt="B 托盘 16"><img src="png/tray-b-flow-ink-24.png" width="24" height="24" alt="B 托盘 24"><img src="png/tray-b-flow-ink-32.png" width="32" height="32" alt="B 托盘 32"></div>
+        <div class="tray-strip dark"><img src="png/tray-b-flow-paper-16.png" width="16" height="16" alt="B 托盘 16"><img src="png/tray-b-flow-paper-24.png" width="24" height="24" alt="B 托盘 24"><img src="png/tray-b-flow-paper-32.png" width="32" height="32" alt="B 托盘 32"></div>
+      </div>
+      <div class="win-note">单色托盘里两道水流合成一体：24 / 32 px 读作一个交织的环，16 px 读作两笔反向短流。</div>
+    </div>
+
+    <div class="android">
+      <div class="colhead"><span>ANDROID · 自适应图标</span><span class="tag">108 → 72 dp</span></div>
+      <div class="and-row">
+        <div class="and-item"><div class="mask circle"><img src="android/b-flow-adaptive-72.svg" width="116" height="116" alt="B Android 圆形预览"></div><div class="and-cap">Android 圆形</div></div>
+        <div class="and-item"><div class="mask squircle"><img src="android/b-flow-adaptive-72.svg" width="116" height="116" alt="B Android 圆角方形预览"></div><div class="and-cap">Android 圆角方形</div></div>
+      </div>
+      <div class="and-note">圆形与圆角方形共用同一组墨底 + 前景层；交叠的结完全落在安全区，<span class="nw">遮罩</span>不会切到任何笔画。</div>
+      <div class="and-mono"><div class="mono-circle"><img src="android/b-flow-monochrome.svg" width="57" height="57" alt="B 主题单色层"></div><span>主题单色层 · Android 13+ 由系统取色<br>两道水流合并为一个白色剪影</span></div>
+    </div>
+  </article>
+
+  <!-- ===================== C ===================== -->
+  <article class="cand" id="cand-c">
+    <div class="concept">
+      <div class="kicker"><span class="idx">C</span><span class="cat">模块组合</span><span class="cat-en">MODULAR HUB</span></div>
+      <h2 class="name">三叶集</h2>
+      <div class="en-name">TRIO HUB</div>
+      <p class="why">暖纸色枢纽伸出三根短臂，托起朱砂、<span class="nw">黄油</span>、青绿三枚等大模块——三叶成集。</p>
+      <div class="tradeoff"><span class="mini">取舍</span>扩展性最强、最有平台感；三枚模块<span class="nw">不直接</span>指向两台设备，作为首版总图标<span class="nw">略偏「工具集」</span>。</div>
+      <div class="smallnote"><span class="mini">16px</span>模块 4px、枢纽 1.8px，块边对齐像素；颜色承担主要辨识。</div>
+    </div>
+
+    <div class="large">
+      <div class="lb">
+        <div class="art light"><img src="png/c-modules-256.png" width="224" height="224" alt="C 三叶集 · 浅底默认墨底纸标"></div>
+        <div class="cap"><i></i><b>浅底</b>· 墨底纸标（默认）</div>
+      </div>
+      <div class="lb">
+        <div class="art dark"><img src="png/c-modules-light-256.png" width="224" height="224" alt="C 三叶集 · 深底反白纸底墨标"></div>
+        <div class="cap"><i class="paper"></i><b>深底</b>· 纸底墨标（反白）</div>
+      </div>
+      <div class="large-note">反白版把枢纽换成朱砂、模块换成深墨 / 青绿——黄油在暖纸上对比不足，故不上纸底。</div>
+    </div>
+
+    <div class="win">
+      <div class="colhead"><span>WINDOWS · 任务栏实际尺寸</span><span class="tag">1:1 px</span></div>
+      <div class="tb-cap">浅色任务栏 · Light</div>
+      <div class="taskbar light">
+        <span class="tb-start"><i></i><i></i><i></i><i></i></span>
+        <span class="tb-search"><i></i>搜索</span>
+        <span class="tb-div"></span>
+        <span class="tb-ghost"></span><span class="tb-ghost round"></span>
+        <span class="tb-div"></span>
+        <span class="tb-slot"><span class="tb-sz">16 px</span><span class="tb-ico"><img src="png/c-modules-16.png" width="16" height="16" alt="C · 16 px"></span></span>
+        <span class="tb-slot"><span class="tb-sz">24 px</span><span class="tb-ico"><img src="png/c-modules-24.png" width="24" height="24" alt="C · 24 px"></span></span>
+        <span class="tb-slot active"><span class="tb-sz">32 px</span><span class="tb-ico"><img src="png/c-modules-32.png" width="32" height="32" alt="C · 32 px"></span></span>
+        <span class="tb-spacer"></span>
+        <span class="tb-clock">19:06</span>
+      </div>
+      <div class="tb-cap">深色任务栏 · Dark</div>
+      <div class="taskbar dark">
+        <span class="tb-start"><i></i><i></i><i></i><i></i></span>
+        <span class="tb-search"><i></i>搜索</span>
+        <span class="tb-div"></span>
+        <span class="tb-ghost"></span><span class="tb-ghost round"></span>
+        <span class="tb-div"></span>
+        <span class="tb-slot"><span class="tb-sz">16 px</span><span class="tb-ico"><img src="png/c-modules-16.png" width="16" height="16" alt="C · 16 px"></span></span>
+        <span class="tb-slot"><span class="tb-sz">24 px</span><span class="tb-ico"><img src="png/c-modules-24.png" width="24" height="24" alt="C · 24 px"></span></span>
+        <span class="tb-slot active"><span class="tb-sz">32 px</span><span class="tb-ico"><img src="png/c-modules-32.png" width="32" height="32" alt="C · 32 px"></span></span>
+        <span class="tb-spacer"></span>
+        <span class="tb-clock">19:06</span>
+      </div>
+      <div class="tray-head"><b>单色托盘稿</b><span>TRAY · 16 / 24 / 32 px</span></div>
+      <div class="tray-row">
+        <div class="tray-strip light"><img src="png/tray-c-modules-ink-16.png" width="16" height="16" alt="C 托盘 16"><img src="png/tray-c-modules-ink-24.png" width="24" height="24" alt="C 托盘 24"><img src="png/tray-c-modules-ink-32.png" width="32" height="32" alt="C 托盘 32"></div>
+        <div class="tray-strip dark"><img src="png/tray-c-modules-paper-16.png" width="16" height="16" alt="C 托盘 16"><img src="png/tray-c-modules-paper-24.png" width="24" height="24" alt="C 托盘 24"><img src="png/tray-c-modules-paper-32.png" width="32" height="32" alt="C 托盘 32"></div>
+      </div>
+      <div class="win-note">单色托盘里三枚模块与枢纽连成一枚三叶 Y 形剪影；32 px 仍能分出三个圆角叶瓣。</div>
+    </div>
+
+    <div class="android">
+      <div class="colhead"><span>ANDROID · 自适应图标</span><span class="tag">108 → 72 dp</span></div>
+      <div class="and-row">
+        <div class="and-item"><div class="mask circle"><img src="android/c-modules-adaptive-72.svg" width="116" height="116" alt="C Android 圆形预览"></div><div class="and-cap">Android 圆形</div></div>
+        <div class="and-item"><div class="mask squircle"><img src="android/c-modules-adaptive-72.svg" width="116" height="116" alt="C Android 圆角方形预览"></div><div class="and-cap">Android 圆角方形</div></div>
+      </div>
+      <div class="and-note">三枚彩色模块是记忆点；前景按最小外接圆居中，遮罩不会切到任何模块。</div>
+      <div class="and-mono"><div class="mono-circle"><img src="android/c-modules-monochrome.svg" width="57" height="57" alt="C 主题单色层"></div><span>主题单色层 · Android 13+ 由系统取色<br>三叶 + 枢纽合并为单色 Y 形</span></div>
+    </div>
+  </article>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="foot">
+    <div class="foot-l">
+      <div><b>仅设计评审（Phase 06）</b> · 未改动生产图标 / 应用名 / 包名 / 签名 / 配对 URI / 安装与数据路径；产品名暂用 LanClip。</div>
+      <div>图形均为原创几何：不含剪贴板、文件夹、字母或既有品牌标志；无位图、无渐变、无图案文字。</div>
+    </div>
+    <div class="foot-r">
+      <div>完整取舍 · Android 方案 · 5 个评审问题 → <code>docs/roadmap/06-icon-candidates.md</code></div>
+      <div class="sub">源码、小尺寸光学校正稿与导出 → <code>docs/design/phase-06/icons/</code> · README.md</div>
+    </div>
+  </footer>
+
+</main>
+</body>
+</html>

@@ -11,6 +11,16 @@ LanClip 是一个 Windows 桌面端 + Android 客户端的个人局域网协同�
 
 > 交接文档（2026-12-17）：[`HANDOFF.md`](HANDOFF.md) — 记录尚未解决的 Windows 托盘问题、已做的完整性实验、当前状态与下一步建议。
 
+## Phase 06 设计评审（未实施，待审阅）
+
+远程计划分支 `plan/device-transfer`（`636dbea`）已合并（`964d4be`）。下一阶段把 LanClip 从「共享剪贴板」扩展为**通用局域网设备协作**：剪贴板是独立模块，新增**隔空传送文件**为第二模块；先打通 Windows↔Android 双向文件传输、保留旧剪贴板/设备/数据/安装路径，再逐步扩展。**本轮只交付设计，不改生产代码/资源/图标/包名/安装与数据路径，也未开始 Phase 07。** 请先审阅：
+
+- 入口与待确认事项：[docs/roadmap/06-design-review.md](docs/roadmap/06-design-review.md)
+- 架构设计：[docs/roadmap/06-architecture.md](docs/roadmap/06-architecture.md)
+- 界面原型（12 屏 + HTML）：[docs/roadmap/06-ui-prototypes.md](docs/roadmap/06-ui-prototypes.md) · [Windows 总览](docs/design/phase-06/ui/windows-board.png) · [Android 总览](docs/design/phase-06/ui/android-board.png)
+- 三套原创图标候选：[docs/roadmap/06-icon-candidates.md](docs/roadmap/06-icon-candidates.md) · [并排对比图](docs/design/phase-06/icons/icon-candidates-comparison.png)
+- 计划原文：[docs/roadmap/06-12-checklist.md](docs/roadmap/06-12-checklist.md) · [transfer-contract.md](docs/roadmap/transfer-contract.md)
+
 ## 0. 0.1.4 更新（Phase 05 复审修复，**源码/隔离验证已构建，尚未部署**）
 
 > ⚠️ **本轮没有安装、没有替换正式实例，也没有读写真实用户数据**。已安装生产版仍是 **0.1.3**（`C:\Users\zpw\AppData\Local\Programs\LanClip\LanClip.exe`、数据 `%LOCALAPPDATA%\LanClip\data`）。0.1.4 只构建了隔离验证产物（`%LOCALAPPDATA%\LanClipTrayAB\phase05\artifact\LanClip.exe`）与 Android APK（`android\build\outputs\LanClip-android.apk`），等复审后再部署。完整说明见 [`docs\windows-tray-phase05.md`](docs/windows-tray-phase05.md)。

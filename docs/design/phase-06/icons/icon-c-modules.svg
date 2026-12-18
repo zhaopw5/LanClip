@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06 icon candidate C — 三叶集 / Trio Hub
+  Default tile: deep ink #13282D; warm paper #F7F2E9 hub + three arms;
+  modules = vermilion #E4573B, butter #F0C36A, lifted teal #2AA198 (teal lifted only for the ink field).
+  512-unit master. Editable groups: #tile, #hub-and-arms, #module-*, and module rects.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">LanClip 图标候选 C · 三叶集 / Trio Hub</title>
+  <desc id="desc">深墨圆角底上，暖纸色的圆心与三根短臂托起三枚圆角模块：朱砂、黄油与提亮青绿，表达可扩展的工具模块围绕同一个枢纽。</desc>
+
+  <g id="tile">
+    <rect width="512" height="512" rx="116" fill="#13282D"/>
+  </g>
+
+  <!-- Shared hub: one paper circle + three rounded arms (same colour, overprinted into one piece). -->
+  <g id="hub-and-arms" fill="#F7F2E9">
+    <circle cx="256" cy="276" r="58"/>
+    <path d="M 256 276 L 256 146 M 256 276 L 142 344 M 256 276 L 370 344" fill="none" stroke="#F7F2E9" stroke-width="56" stroke-linecap="round"/>
+  </g>
+
+  <!-- Three rounded modules sit on the arm ends; slightly different colours, equal size and rhythm. -->
+  <g id="modules">
+    <rect id="module-vermilion" x="194" y="84" width="124" height="124" rx="42" fill="#E4573B"/>
+    <rect id="module-butter" x="78" y="286" width="124" height="124" rx="42" fill="#F0C36A"/>
+    <rect id="module-teal" x="310" y="286" width="124" height="124" rx="42" fill="#2AA198"/>
+  </g>
+</svg>

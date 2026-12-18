@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06 icon candidate A — 双屏牵桥 / Linked Screens (paper-field inverse)
+  Light variant: warm paper #F7F2E9 tile, deep ink #13282D devices, vermilion #E4573B bridge.
+  Use on dark surfaces, in marketing, or as a light-theme alternate. 512-unit master.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">LanClip 图标候选 A（浅底反白版）· 双屏牵桥 / Linked Screens</title>
+  <desc id="desc">暖纸色圆角底上，深墨色设备剪影与朱砂色拱桥。</desc>
+
+  <g id="tile">
+    <rect width="512" height="512" rx="116" fill="#F7F2E9"/>
+  </g>
+
+  <g id="devices" fill="#13282D">
+    <rect x="104" y="126" width="136" height="264" rx="48"/>
+    <rect x="276" y="200" width="136" height="190" rx="48"/>
+  </g>
+
+  <g id="bridge">
+    <path d="M 172 158 C 172 56 344 56 344 228" fill="none" stroke="#E4573B" stroke-width="54" stroke-linecap="round"/>
+  </g>
+</svg>

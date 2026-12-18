@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06 icon candidate A — 双屏牵桥 / Linked Screens
+  Default tile: deep ink #13282D, warm paper #F7F2E9 marks, vermilion #E4573B bridge.
+  512-unit master. All geometry is hand-authored; no raster, no gradients, no text.
+  Editable groups: #tile, #devices, #bridge.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">LanClip 图标候选 A · 双屏牵桥 / Linked Screens</title>
+  <desc id="desc">深墨圆角底上，一高一宽两块暖纸色设备剪影，由一道朱砂色圆头拱桥相连。</desc>
+
+  <g id="tile">
+    <rect width="512" height="512" rx="116" fill="#13282D"/>
+  </g>
+
+  <!-- One tall phone-like slab + one wider screen-like slab; both stand on the same baseline (y=390). -->
+  <g id="devices" fill="#F7F2E9">
+    <rect x="104" y="126" width="136" height="264" rx="48"/>
+    <rect x="276" y="200" width="136" height="190" rx="48"/>
+  </g>
+
+  <!-- Continuous arch bridge: enters the centre-top of each slab. 54-unit stroke keeps it legible at 16 px. -->
+  <g id="bridge">
+    <path d="M 172 158 C 172 56 344 56 344 228" fill="none" stroke="#E4573B" stroke-width="54" stroke-linecap="round"/>
+  </g>
+</svg>

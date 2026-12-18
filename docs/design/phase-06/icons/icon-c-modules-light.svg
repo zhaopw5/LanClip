@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Phase 06 icon candidate C — 三叶集 / Trio Hub (paper-field inverse)
+  Light variant: warm paper #F7F2E9 tile; vermilion #E4573B hub + arms;
+  modules = ink #13282D (top), teal #1B7F78 (bottom-left), ink #13282D (bottom-right).
+  Butter stays off the paper field (too low contrast) — documented in 06-icon-candidates.md.
+  512-unit master.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">LanClip 图标候选 C（浅底反白版）· 三叶集 / Trio Hub</title>
+  <desc id="desc">暖纸色圆角底上，朱砂色圆心与三根短臂连接三枚圆角模块：深墨、青绿、深墨。</desc>
+
+  <g id="tile">
+    <rect width="512" height="512" rx="116" fill="#F7F2E9"/>
+  </g>
+
+  <g id="hub-and-arms" fill="#E4573B">
+    <circle cx="256" cy="276" r="58"/>
+    <path d="M 256 276 L 256 146 M 256 276 L 142 344 M 256 276 L 370 344" fill="none" stroke="#E4573B" stroke-width="56" stroke-linecap="round"/>
+  </g>
+
+  <g id="modules">
+    <rect id="module-ink-top" x="194" y="84" width="124" height="124" rx="42" fill="#13282D"/>
+    <rect id="module-teal" x="78" y="286" width="124" height="124" rx="42" fill="#1B7F78"/>
+    <rect id="module-ink-right" x="310" y="286" width="124" height="124" rx="42" fill="#13282D"/>
+  </g>
+</svg>

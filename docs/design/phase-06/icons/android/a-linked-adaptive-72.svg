@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Candidate A · 双屏牵桥 / Linked Screens — 72 dp REVIEW PREVIEW of the masked adaptive icon
+  (the central 72×72 dp visible window of the 108 dp layer, composited: background + foreground).
+  Used on the comparison sheet inside 1:1 circular / rounded-square masks. Not a launcher resource.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="LanClip adaptive icon preview">
+  <rect width="72" height="72" fill="#13282D"/>
+  <g id="mark" transform="translate(-7.623 -6.092) scale(0.16908)">
+  <!-- device slabs -->
+  <g fill="#F7F2E9">
+    <rect x="104" y="126" width="136" height="264" rx="48"/>
+    <rect x="276" y="200" width="136" height="190" rx="48"/>
+  </g>
+  <!-- vermilion bridge -->
+  <path d="M 172 158 C 172 56 344 56 344 228" fill="none" stroke="#E4573B" stroke-width="54" stroke-linecap="round"/>
+  </g>
+</svg>

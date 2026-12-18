@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Candidate B · 对流结 / Counterflow — Android adaptive icon FOREGROUND layer.
+  108×108 dp canvas. The mark is centred by its minimum enclosing circle, scaled so that
+  circle has radius 32 dp (< 33 dp safe zone; content bbox is fully inside it).
+  Transform derived from measured MEC: centre (256.0, 256.0), radius 195.73.
+  Same 512-unit coordinates as icon-*.svg — edit the mark here, then re-run build/.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" role="img" aria-label="LanClip adaptive icon foreground">
+  <g id="mark" transform="translate(12.146 12.146) scale(0.16349)">
+  <!-- vermilion current -->
+  <path d="M 128 148 Q 242 148 350 256 Q 242 364 128 364" fill="none" stroke="#E4573B" stroke-width="56" stroke-linecap="round"/>
+  <!-- paper current -->
+  <path d="M 384 148 Q 270 148 162 256 Q 270 364 384 364" fill="none" stroke="#F7F2E9" stroke-width="56" stroke-linecap="round"/>
+  </g>
+</svg>

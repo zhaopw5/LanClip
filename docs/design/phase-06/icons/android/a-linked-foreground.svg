@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Candidate A · 双屏牵桥 / Linked Screens — Android adaptive icon FOREGROUND layer.
+  108×108 dp canvas. The mark is centred by its minimum enclosing circle, scaled so that
+  circle has radius 32 dp (< 33 dp safe zone; content bbox is fully inside it).
+  Transform derived from measured MEC: centre (258.0, 248.95), radius 189.26.
+  Same 512-unit coordinates as icon-*.svg — edit the mark here, then re-run build/.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" role="img" aria-label="LanClip adaptive icon foreground">
+  <g id="mark" transform="translate(10.377 11.908) scale(0.16908)">
+  <!-- device slabs -->
+  <g fill="#F7F2E9">
+    <rect x="104" y="126" width="136" height="264" rx="48"/>
+    <rect x="276" y="200" width="136" height="190" rx="48"/>
+  </g>
+  <!-- vermilion bridge -->
+  <path d="M 172 158 C 172 56 344 56 344 228" fill="none" stroke="#E4573B" stroke-width="54" stroke-linecap="round"/>
+  </g>
+</svg>

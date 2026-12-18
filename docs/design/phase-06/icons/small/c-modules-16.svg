@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Candidate C 三叶集 / Trio Hub — 16 px optical master.
+  Three 4-unit modules on whole-pixel edges, a 1.8-unit hub, 1.8-unit arms.
+  Export at 16×16 only (1:1).
+  Colors: ink #13282D · paper #F7F2E9 · vermilion #E4573B · butter #F0C36A · lifted teal #2AA198.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" role="img" aria-label="LanClip icon C · Trio Hub · 16 px">
+  <g id="tile"><rect width="16" height="16" rx="3.6" fill="#13282D"/></g>
+  <g id="hub-and-arms" fill="#F7F2E9">
+    <circle cx="8" cy="8.4" r="1.8"/>
+    <path d="M 8 8.4 L 8 4.2 M 8 8.4 L 4.4 10.8 M 8 8.4 L 11.6 10.8" fill="none" stroke="#F7F2E9" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+  <g id="modules">
+    <rect id="module-vermilion" x="6" y="2" width="4" height="4" rx="1.4" fill="#E4573B"/>
+    <rect id="module-butter" x="2" y="9" width="4" height="4" rx="1.4" fill="#F0C36A"/>
+    <rect id="module-teal" x="10" y="9" width="4" height="4" rx="1.4" fill="#2AA198"/>
+  </g>
+</svg>

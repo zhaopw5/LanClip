@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Candidate C · 三叶集 / Trio Hub — Android 13+ themed / monochrome layer (and tray-safe silhouette).
+  Single white fill+stroke; the launcher tints it. Same transform as the foreground layer.
+  Safe-zone note: monochrome layers are displayed inside a 48–66 dp circle; verify in the launcher.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" role="img" aria-label="LanClip adaptive monochrome layer">
+  <g id="mark-mono" transform="translate(13.397 8.920) scale(0.15860)">
+  <g fill="#FFFFFF">
+    <circle cx="256" cy="276" r="58"/>
+    <path d="M 256 276 L 256 146 M 256 276 L 142 344 M 256 276 L 370 344" fill="none" stroke="#FFFFFF" stroke-width="56" stroke-linecap="round"/>
+    <rect x="194" y="84" width="124" height="124" rx="42"/>
+    <rect x="78" y="286" width="124" height="124" rx="42"/>
+    <rect x="310" y="286" width="124" height="124" rx="42"/>
+  </g>
+  </g>
+</svg>

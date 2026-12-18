@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Candidate C 三叶集 / Trio Hub — monochrome tray glyph, 32 px.
+  Single ink colour via currentColor; hub, arms and modules merge into one Y-shaped cluster.
+  Export at 32×32 (1:1).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="LanClip tray glyph C · Trio Hub · 32 px">
+  <g fill="currentColor">
+    <circle cx="16" cy="17.4" r="3.7"/>
+    <path d="M 16 17.4 L 16 9 M 16 17.4 L 8 22 M 16 17.4 L 24 22" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>
+    <rect x="12" y="5" width="8" height="8" rx="2.7"/>
+    <rect x="4" y="18" width="8" height="8" rx="2.7"/>
+    <rect x="20" y="18" width="8" height="8" rx="2.7"/>
+  </g>
+</svg>

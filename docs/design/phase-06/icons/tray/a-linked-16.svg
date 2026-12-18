@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Candidate A 双屏牵桥 / Linked Screens — monochrome tray glyph, 16 px.
+  Single ink colour via currentColor (set CSS color to #13282D on light trays or #F7F2E9 on dark trays).
+  No tile; the bridge and slabs deliberately merge into one silhouette. Export at 16×16 (1:1).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" role="img" aria-label="LanClip tray glyph A · Linked Screens · 16 px">
+  <g fill="currentColor">
+    <rect x="3" y="4" width="4" height="9" rx="1.5"/>
+    <rect x="9" y="6" width="4" height="7" rx="1.5"/>
+  </g>
+  <path d="M 5 5.5 C 5 2.2 11 2.2 11 8.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

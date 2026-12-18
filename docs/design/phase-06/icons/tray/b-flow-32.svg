@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Candidate B 对流结 / Counterflow — monochrome tray glyph, 32 px.
+  Single ink colour via currentColor; both currents merge at the crossing.
+  Export at 32×32 (1:1).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="LanClip tray glyph B · Counterflow · 32 px">
+  <g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round">
+    <path d="M 8 9.25 Q 15.1 9.25 21.9 16 Q 15.1 22.75 8 22.75"/>
+    <path d="M 24 9.25 Q 16.9 9.25 10.1 16 Q 16.9 22.75 24 22.75"/>
+  </g>
+</svg>

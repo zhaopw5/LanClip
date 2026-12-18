@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Candidate B · 对流结 / Counterflow — Android 13+ themed / monochrome layer (and tray-safe silhouette).
+  Single white fill+stroke; the launcher tints it. Same transform as the foreground layer.
+  Safe-zone note: monochrome layers are displayed inside a 48–66 dp circle; verify in the launcher.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" role="img" aria-label="LanClip adaptive monochrome layer">
+  <g id="mark-mono" transform="translate(12.146 12.146) scale(0.16349)">
+  <path d="M 128 148 Q 242 148 350 256 Q 242 364 128 364" fill="none" stroke="#FFFFFF" stroke-width="56" stroke-linecap="round"/>
+  <path d="M 384 148 Q 270 148 162 256 Q 270 364 384 364" fill="none" stroke="#FFFFFF" stroke-width="56" stroke-linecap="round"/>
+  </g>
+</svg>

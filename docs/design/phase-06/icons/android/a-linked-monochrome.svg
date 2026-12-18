@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Candidate A · 双屏牵桥 / Linked Screens — Android 13+ themed / monochrome layer (and tray-safe silhouette).
+  Single white fill+stroke; the launcher tints it. Same transform as the foreground layer.
+  Safe-zone note: monochrome layers are displayed inside a 48–66 dp circle; verify in the launcher.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" role="img" aria-label="LanClip adaptive monochrome layer">
+  <g id="mark-mono" transform="translate(10.377 11.908) scale(0.16908)">
+  <g fill="#FFFFFF">
+    <rect x="104" y="126" width="136" height="264" rx="48"/>
+    <rect x="276" y="200" width="136" height="190" rx="48"/>
+  </g>
+  <path d="M 172 158 C 172 56 344 56 344 228" fill="none" stroke="#FFFFFF" stroke-width="54" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Candidate A 双屏牵桥 / Linked Screens — 16 px optical master.
+  Hand-tuned on a 16-unit grid (not a mechanical downscale of the 512 master):
+  slab edges sit on whole pixels, the gap is a clear 2 px, the bridge is 2.2 px.
+  Export at 16×16 only (1:1). Colors: ink #13282D · paper #F7F2E9 · vermilion #E4573B.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" role="img" aria-label="LanClip icon A · Linked Screens · 16 px">
+  <g id="tile"><rect width="16" height="16" rx="3.6" fill="#13282D"/></g>
+  <g id="devices" fill="#F7F2E9">
+    <rect x="3" y="4" width="4" height="9" rx="1.5"/>
+    <rect x="9" y="6" width="4" height="7" rx="1.5"/>
+  </g>
+  <g id="bridge"><path d="M 5 5.5 C 5 2.2 11 2.2 11 8.2" fill="none" stroke="#E4573B" stroke-width="2.2" stroke-linecap="round"/></g>
+</svg>

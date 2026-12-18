@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanClip · Candidate C · 三叶集 / Trio Hub — 72 dp REVIEW PREVIEW of the masked adaptive icon
+  (the central 72×72 dp visible window of the 108 dp layer, composited: background + foreground).
+  Used on the comparison sheet inside 1:1 circular / rounded-square masks. Not a launcher resource.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="LanClip adaptive icon preview">
+  <rect width="72" height="72" fill="#13282D"/>
+  <g id="mark" transform="translate(-4.603 -9.080) scale(0.15860)">
+  <!-- hub + three arms -->
+  <g fill="#F7F2E9">
+    <circle cx="256" cy="276" r="58"/>
+    <path d="M 256 276 L 256 146 M 256 276 L 142 344 M 256 276 L 370 344" fill="none" stroke="#F7F2E9" stroke-width="56" stroke-linecap="round"/>
+  </g>
+  <!-- three modules -->
+  <g>
+    <rect x="194" y="84" width="124" height="124" rx="42" fill="#E4573B"/>
+    <rect x="78" y="286" width="124" height="124" rx="42" fill="#F0C36A"/>
+    <rect x="310" y="286" width="124" height="124" rx="42" fill="#2AA198"/>
+  </g>
+  </g>
+</svg>
