@@ -8,10 +8,20 @@ namespace LanClip.UI;
 /// distinguish "Shell_NotifyIcon(NIM_ADD) returned true" from "the shell actually knows the icon".
 /// A shell-owned icon is confirmed with Shell_NotifyIconGetRect (S_OK + rect). No WinForms
 /// NotifyIcon is involved; its private registration state cannot be relied on.
+///
+/// Phase 05-R: the icon and its callback/TaskbarCreated messages are bound to a dedicated hidden
+/// top-level message window (TrayMessageWindow), NOT to MainForm.Handle. HideToTray's
+/// ShowInTaskbar=false recreates the WinForms main-window handle on every hide/restore; a tray icon
+/// bound to that handle survives as a stale registration whose shell callbacks target a dead HWND.
+/// The dedicated window's HWND stays stable for the whole process lifetime.
 /// </summary>
 internal sealed class TrayIconHost : IDisposable
 {
     public const int CallbackMessage = 0x8000 + 0x51; // WM_APP + 0x51
+    public const string MessageWindowTitle = "LanClip Tray Host";
+
+    internal static readonly int TaskbarCreatedMessage =
+        unchecked((int)RegisterWindowMessage("TaskbarCreated"));
 
     private const uint NIM_ADD = 0;
     private const uint NIM_MODIFY = 1;
@@ -25,7 +35,8 @@ internal sealed class TrayIconHost : IDisposable
     private const uint NIIF_ERROR = 3;
     private const uint IconId = 1;
 
-    private readonly IntPtr _hwnd;
+    private TrayMessageWindow? _messageWindow;
+    private IntPtr _hwnd;
     private readonly Icon _icon;
     private string _tooltip;
     private bool _everRegistered;
@@ -38,17 +49,64 @@ internal sealed class TrayIconHost : IDisposable
     public int LastDeleteError { get; private set; }
     public int LastHResult { get; private set; }
     public string LastDetail { get; private set; } = "";
+    public IntPtr BoundHwnd => _hwnd;
+    public bool IsBoundWindowAlive => _hwnd != IntPtr.Zero && IsWindow(_hwnd);
 
-    public TrayIconHost(IntPtr hwnd, Icon icon, string tooltip)
+    /// <summary>Left click / double click on the real tray icon (delivered by the shell callback).</summary>
+    public event Action? LeftClicked;
+    /// <summary>Right click / context-menu request on the real tray icon.</summary>
+    public event Action? ContextMenuRequested;
+    /// <summary>Broadcast TaskbarCreated received by the dedicated tray window.</summary>
+    public event Action? TaskbarRecreated;
+
+    public TrayIconHost(Icon icon, string tooltip)
     {
-        _hwnd = hwnd;
         _icon = icon;
         _tooltip = tooltip ?? "";
+        EnsureMessageWindow();
+    }
+
+    private void EnsureMessageWindow()
+    {
+        if (_messageWindow is not null && !_messageWindow.IsDisposed && IsWindow(_hwnd)) return;
+        if (_hwnd != IntPtr.Zero && IsWindow(_hwnd))
+        {
+            // Recovering from an unexpectedly dead message window: remove the old registration
+            // best-effort before binding a new HWND.
+            TryDelete();
+        }
+        try { _messageWindow?.Dispose(); } catch { /* best effort */ }
+        _messageWindow = new TrayMessageWindow(this);
+        _hwnd = _messageWindow.Handle;
+        Logs.App.Info($"tray message window ready: hwnd=0x{_hwnd.ToInt64():X}; IsWindow={IsWindow(_hwnd)}; title={MessageWindowTitle}");
+    }
+
+    internal void HandleCallbackMessage(IntPtr lParam)
+    {
+        var ev = (int)((long)lParam & 0xFFFF);
+        switch (ev)
+        {
+            case 0x0202: // WM_LBUTTONUP
+            case 0x0203: // WM_LBUTTONDBLCLK
+                LeftClicked?.Invoke();
+                break;
+            case 0x0205: // WM_RBUTTONUP
+            case 0x007B: // WM_CONTEXTMENU
+                ContextMenuRequested?.Invoke();
+                break;
+        }
+    }
+
+    internal void HandleTaskbarCreated()
+    {
+        Logs.App.Info($"tray message window received TaskbarCreated: hwnd=0x{_hwnd.ToInt64():X}; IsWindow={IsWindow(_hwnd)}");
+        TaskbarRecreated?.Invoke();
     }
 
     public bool Register()
     {
         if (_disposed) return false;
+        EnsureMessageWindow();
         var wasEverRegistered = _everRegistered;
         // Fault-injection hooks used only by isolated tests; never set in normal use.
         var forceFail = Environment.GetEnvironmentVariable("LANCLIP_TEST_FAIL_TRAY_ADD") == "1";
@@ -59,8 +117,8 @@ internal sealed class TrayIconHost : IDisposable
             IsConfirmed = false;
             State = "Failed";
             LastHResult = unchecked((int)0x80004005);
-            LastDetail = "test hook forced Shell_NotifyIcon failure";
-            Logs.App.Warn("tray registration failed: forced by test hook");
+            LastDetail = $"test hook forced Shell_NotifyIcon failure; trayHwnd=0x{_hwnd.ToInt64():X}; IsWindow={IsWindow(_hwnd)}";
+            Logs.App.Warn($"tray registration failed: {LastDetail}");
             return false;
         }
 
@@ -90,7 +148,7 @@ internal sealed class TrayIconHost : IDisposable
                     IsConfirmed = true;
                     State = "Confirmed";
                     LastAddReturned = true;
-                    LastDetail = $"existing registration still confirmed: Shell_NotifyIconGetRect=0x00000000; rect=({existingRect.Left},{existingRect.Top},{existingRect.Right},{existingRect.Bottom}); no NIM_ADD needed";
+                    LastDetail = $"existing registration still confirmed: Shell_NotifyIconGetRect=0x00000000; rect=({existingRect.Left},{existingRect.Top},{existingRect.Right},{existingRect.Bottom}); trayHwnd=0x{_hwnd.ToInt64():X}; IsWindow={IsWindow(_hwnd)}; no NIM_ADD needed";
                     Logs.App.Info($"tray icon re-registration: {LastDetail}; systemRegistration=confirmed; userVisibility=unverified");
                     return true;
                 }
@@ -175,7 +233,7 @@ internal sealed class TrayIconHost : IDisposable
             {
                 IsConfirmed = true;
                 State = "Confirmed";
-                LastDetail = $"NIM_ADD=true; Shell_NotifyIconGetRect=0x00000000; rect=({rect.Left},{rect.Top},{rect.Right},{rect.Bottom})";
+                LastDetail = $"NIM_ADD=true; Shell_NotifyIconGetRect=0x00000000; rect=({rect.Left},{rect.Top},{rect.Right},{rect.Bottom}); trayHwnd=0x{_hwnd.ToInt64():X}; IsWindow={IsWindow(_hwnd)}";
                 Logs.App.Info($"tray icon registered: {LastDetail}; systemRegistration=confirmed; userVisibility=unverified");
                 return true;
             }
@@ -258,6 +316,21 @@ internal sealed class TrayIconHost : IDisposable
         IsConfirmed = false;
         State = "Removed";
         _disposed = true;
+        try
+        {
+            if (_messageWindow is not null)
+            {
+                var old = _hwnd;
+                _messageWindow.Dispose();
+                _messageWindow = null;
+                _hwnd = IntPtr.Zero;
+                Logs.App.Info($"tray message window disposed: oldHwnd=0x{old.ToInt64():X}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logs.App.Warn($"tray message window dispose failed: {ex.GetType().Name}: {ex.Message}");
+        }
     }
 
     private bool TryDelete()
@@ -345,4 +418,64 @@ internal sealed class TrayIconHost : IDisposable
 
     [DllImport("shell32.dll", SetLastError = true)]
     private static extern int Shell_NotifyIconGetRect(ref NOTIFYICONIDENTIFIER identifier, out RECT iconLocation);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint RegisterWindowMessage(string lpString);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindow(IntPtr hWnd);
+}
+
+/// <summary>
+/// Hidden top-level window dedicated to the tray icon. It is intentionally independent of the
+/// main form handle: WinForms recreates MainForm.Handle on ShowInTaskbar changes, while this window
+/// is never shown/hidden and its HWND stays stable. Being a top-level (not message-only) window lets
+/// it receive the TaskbarCreated broadcast; it has WS_EX_TOOLWINDOW and is never visible, so it
+/// cannot appear in Alt+Tab or the taskbar.
+/// </summary>
+internal sealed class TrayMessageWindow : Form
+{
+    private readonly TrayIconHost _host;
+
+    public TrayMessageWindow(TrayIconHost host)
+    {
+        _host = host;
+        Text = TrayIconHost.MessageWindowTitle;
+        ShowInTaskbar = false;
+        FormBorderStyle = FormBorderStyle.None;
+        StartPosition = FormStartPosition.Manual;
+        Location = new Point(-32000, -32000);
+        Size = new Size(1, 1);
+        MinimizeBox = false;
+        MaximizeBox = false;
+        ControlBox = false;
+        // Accessing Handle creates the top-level HWND without showing the window.
+        var h = Handle;
+        Logs.App.Info($"tray message window created: hwnd=0x{h.ToInt64():X}; visible={Visible}");
+    }
+
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var cp = base.CreateParams;
+            cp.ExStyle |= 0x00000080; // WS_EX_TOOLWINDOW (no taskbar / Alt+Tab entry)
+            return cp;
+        }
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == TrayIconHost.CallbackMessage)
+        {
+            _host.HandleCallbackMessage(m.LParam);
+            return;
+        }
+        if (TrayIconHost.TaskbarCreatedMessage != 0 && m.Msg == TrayIconHost.TaskbarCreatedMessage)
+        {
+            _host.HandleTaskbarCreated();
+            return;
+        }
+        base.WndProc(ref m);
+    }
 }

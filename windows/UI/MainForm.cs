@@ -23,13 +23,8 @@ public sealed class MainForm : Form
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool RemoveClipboardFormatListener(IntPtr hwnd);
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern uint RegisterWindowMessage(string lpString);
-
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
-
-    private static readonly int TaskbarCreatedMessage = unchecked((int)RegisterWindowMessage("TaskbarCreated"));
 
     private readonly LaunchOptions _options;
     private readonly SettingsStore _settingsStore;
@@ -526,11 +521,16 @@ public sealed class MainForm : Form
     {
         if (_trayHost is null)
         {
-            _trayHost = new TrayIconHost(Handle, _trayIcon, L10n.T("windows.tray_tooltip"));
+            // TrayIconHost owns a dedicated hidden message window (stable HWND). The icon is NOT
+            // bound to MainForm.Handle, which WinForms recreates on HideToTray/ShowInTaskbar changes.
+            _trayHost = new TrayIconHost(_trayIcon, L10n.T("windows.tray_tooltip"));
+            _trayHost.LeftClicked += () => ShowFromTray();
+            _trayHost.ContextMenuRequested += ShowTrayMenu;
+            _trayHost.TaskbarRecreated += RecreateTrayIcon;
         }
         BuildTrayMenu();
         var confirmed = _trayHost.Register();
-        Logs.App.Info($"tray icon registration attempt finished: objectCreated=True; systemRegistration={_trayHost.State}; nimAddReturned={_trayHost.LastAddReturned}; getRectHr=0x{_trayHost.LastHResult:X8}; userVisibility=unverified; detail={_trayHost.LastDetail}");
+        Logs.App.Info($"tray icon registration attempt finished: objectCreated=True; trayHwnd=0x{_trayHost.BoundHwnd.ToInt64():X}; trayHwndAlive={_trayHost.IsBoundWindowAlive}; mainHwnd=0x{Handle.ToInt64():X}; systemRegistration={_trayHost.State}; nimAddReturned={_trayHost.LastAddReturned}; getRectHr=0x{_trayHost.LastHResult:X8}; userVisibility=unverified; detail={_trayHost.LastDetail}");
         if (!confirmed)
         {
             Logs.App.Warn("tray icon is not confirmed by the shell; minimize-to-tray option will stay unavailable and the window will remain recoverable from the taskbar");
@@ -550,7 +550,7 @@ public sealed class MainForm : Form
                 _trayHost.Register();
             }
             var confirmed = _trayHost?.IsConfirmed == true;
-            Logs.App.Info($"tray icon re-registration after taskbar recreation: state={_trayHost?.State}; nimAddReturned={_trayHost?.LastAddReturned}; getRectHr=0x{_trayHost?.LastHResult ?? 0:X8}; detail={_trayHost?.LastDetail}");
+            Logs.App.Info($"tray icon re-registration after taskbar recreation: state={_trayHost?.State}; trayHwnd=0x{_trayHost?.BoundHwnd.ToInt64() ?? 0:X}; trayHwndAlive={_trayHost?.IsBoundWindowAlive}; mainHwnd=0x{Handle.ToInt64():X}; nimAddReturned={_trayHost?.LastAddReturned}; getRectHr=0x{_trayHost?.LastHResult ?? 0:X8}; detail={_trayHost?.LastDetail}");
             if (!confirmed)
             {
                 if (!Visible || !ShowInTaskbar)
@@ -615,22 +615,6 @@ public sealed class MainForm : Form
         catch (Exception ex)
         {
             Logs.App.Warn($"show tray menu failed: {ex.GetType().Name}: {ex.Message}");
-        }
-    }
-
-    private void OnTrayCallback(Message m)
-    {
-        var ev = (int)((long)m.LParam & 0xFFFF);
-        switch (ev)
-        {
-            case 0x0202: // WM_LBUTTONUP
-            case 0x0203: // WM_LBUTTONDBLCLK
-                if (_trayHost?.IsConfirmed == true) ShowFromTray();
-                break;
-            case 0x0205: // WM_RBUTTONUP
-            case 0x007B: // WM_CONTEXTMENU
-                ShowTrayMenu();
-                break;
         }
     }
 
@@ -1938,6 +1922,7 @@ public sealed class MainForm : Form
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
+        Logs.App.Info($"main window handle created: mainHwnd=0x{Handle.ToInt64():X}; trayHwnd=0x{_trayHost?.BoundHwnd.ToInt64() ?? 0:X}");
         try
         {
             var ok = AddClipboardFormatListener(Handle);
@@ -1957,8 +1942,7 @@ public sealed class MainForm : Form
             {
                 RemoveClipboardFormatListener(Handle);
                 Logs.Clipboard.Info("clipboard format listener removed");
-                _trayHost?.Dispose();
-                Logs.App.Info("tray icon removed on handle destroy");
+                Logs.App.Info($"main window handle destroyed: mainHwnd=0x{Handle.ToInt64():X}; trayHwnd=0x{_trayHost?.BoundHwnd.ToInt64() ?? 0:X}; tray host stays bound to its own window");
             }
         }
         catch (Exception ex)
@@ -1980,24 +1964,6 @@ public sealed class MainForm : Form
             {
                 Logs.Clipboard.Exception("clipboard update dispatch failed", ex);
             }
-        }
-        if (TaskbarCreatedMessage != 0 && m.Msg == TaskbarCreatedMessage && _uiReady && !IsDisposed)
-        {
-            Logs.App.Info("taskbar recreated (Explorer restarted); re-registering tray icon");
-            // Run the Shell_NotifyIcon re-registration after returning from WndProc (posted to the
-            // normal message loop) so it is not executed re-entrantly inside the broadcast handler.
-            try
-            {
-                BeginInvoke(new Action(RecreateTrayIcon));
-            }
-            catch
-            {
-                RecreateTrayIcon();
-            }
-        }
-        if (m.Msg == TrayIconHost.CallbackMessage && !IsDisposed)
-        {
-            OnTrayCallback(m);
         }
         base.WndProc(ref m);
     }

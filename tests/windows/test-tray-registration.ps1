@@ -36,6 +36,8 @@ public static class LanClipWinTest {
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern uint RegisterWindowMessage(string name);
+    [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] private static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
     private static string Title(IntPtr h) { var sb = new StringBuilder(512); GetWindowText(h, sb, sb.Capacity); return sb.ToString(); }
     public static string[] VisibleTitles(int pid) {
         var list = new List<string>();
@@ -66,6 +68,16 @@ public static class LanClipWinTest {
         // require IsWindowVisible.
         EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == (uint)pid) { var t = Title(h); if (t.Contains("LanClip") && !t.Contains("关闭")) { if (PostMessage(h, 0x8051, IntPtr.Zero, (IntPtr)(ev & 0xFFFF))) n++; } } return true; }, IntPtr.Zero);
         return n;
+    }
+    public static void RealLeftClick(int x, int y) {
+        SetCursorPos(x, y); System.Threading.Thread.Sleep(140);
+        mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(70);
+        mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
+    }
+    public static void RealRightClick(int x, int y) {
+        SetCursorPos(x, y); System.Threading.Thread.Sleep(140);
+        mouse_event(0x0008, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(70);
+        mouse_event(0x0010, 0, 0, 0, UIntPtr.Zero);
     }
 }
 '@
@@ -238,6 +250,21 @@ function Open-OverflowIfNeeded {
     Start-Sleep -Milliseconds 800
 }
 
+function Get-OverflowIconElement([string]$name = 'LanClip · 局域网剪贴板') {
+    $wins = $uiaRoot.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
+    foreach ($w in $wins) {
+        if ($w.Current.ClassName -eq 'TopLevelWindowForOverflowXamlIsland') {
+            $els = $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+            foreach ($e in $els) {
+                if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' -and $e.Current.Name -and ((($e.Current.Name -split "`n")[0]) -eq $name)) {
+                    return $e
+                }
+            }
+        }
+    }
+    return $null
+}
+
 try {
     Copy-Item -LiteralPath $sourceFull -Destination (Join-Path $workFull 'app') -Recurse -Force
     Write-Host "Isolated app: $script:appExe"
@@ -288,7 +315,7 @@ try {
     Start-Sleep -Milliseconds 500
     $log2b = Get-AppLog $d2
     Assert 'T2 TaskbarCreated delivered while hidden' ($posted2 -ge 1)
-    Assert 'T2 re-registration failure logged with API evidence' (($log2b -match 'tray icon re-registration after taskbar recreation: state=Failed') -and ($log2b -match 'forced by test hook'))
+    Assert 'T2 re-registration failure logged with API evidence' (($log2b -match 'tray icon re-registration after taskbar recreation: state=Failed') -and ($log2b -match 'test hook forced Shell_NotifyIcon failure'))
     Assert 'T2 hidden window restored after rebuild failure' ($recovered2 -and ((Get-AppLog $d2) -match 'taskbar was recreated and tray registration failed while the window was hidden; restoring the main window and taskbar entry'))
     [void](Close-MainAndWaitDialog $p2.Id)
     $btns2 = Get-UiaButtons $p2.Id
@@ -347,7 +374,7 @@ try {
     [void](Wait-Until { (Get-AppLog $d3) -match 'tray initialization finished' } 15000)
     Start-Sleep -Milliseconds 600
     $log3 = Get-AppLog $d3
-    Assert 'T3 initial registration failure logged' (($log3 -match 'tray registration failed: forced by test hook') -and ($log3 -match 'systemRegistration=Failed'))
+    Assert 'T3 initial registration failure logged' (($log3 -match 'tray registration failed: test hook forced Shell_NotifyIcon failure') -and ($log3 -match 'systemRegistration=Failed'))
     Assert 'T3 main window remains visible/recoverable' ([LanClipWinTest]::HasVisibleMain($p3.Id))
     [void](Close-MainAndWaitDialog $p3.Id)
     $btns3 = Get-UiaButtons $p3.Id
@@ -383,8 +410,10 @@ try {
     [void](Click-UiaButton $p5.Id '退出程序')
     Assert 'T5 process exits cleanly' (Wait-Until { -not (Test-PidAlive $p5.Id) } 8000)
 
-    # T6: native tray callback paths (left click restores; right click menu opens/quit works).
-    Write-Host "`n=== T6 native tray callbacks: left-click restore + right-click menu quit ==="
+    # T6 (Phase 05-R): REAL shell tray callback chain while the window is hidden:
+    # - UIA Invoke on the actual overflow icon -> shell callback to the dedicated tray window -> restore.
+    # - right-click with real mouse at the actual icon -> context menu -> quit.
+    Write-Host "`n=== T6 real Shell tray interaction while hidden (icon UIA Invoke + real right-click) ==="
     $d6 = Join-Path $workFull 'data6'; $port6 = Get-FreePort
     $p6 = Start-TestApp -DataDir $d6 -Port $port6
     [void](Wait-Until { (Get-AppLog $d6) -match 'tray initialization finished' } 15000)
@@ -392,22 +421,34 @@ try {
     [void](Wait-Until { (Get-UiaButtons $p6.Id) -contains '最小化到托盘' } 5000)
     [void](Click-UiaButton $p6.Id '最小化到托盘')
     $hidden6 = Wait-Until { ((Get-AppLog $d6) -match 'window hidden to tray') -and -not ([LanClipWinTest]::HasVisibleMain($p6.Id)) } 7000
-    Assert 'T6 window hidden before tray callback' $hidden6
-    $postedLeft = [LanClipWinTest]::PostTrayCallback($p6.Id, 0x0202)
+    Assert 'T6 window hidden before real tray interaction' $hidden6
+    Open-OverflowIfNeeded
+    $icon6 = Get-OverflowIconElement
+    $iconFound6 = $null -ne $icon6
+    $logBeforeClick6 = Get-AppLog $d6
+    Assert 'T6 real tray icon exists in overflow while window hidden' $iconFound6
+    if ($iconFound6) {
+        try { $icon6.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { }
+    }
     $leftRestored = Wait-Until { [LanClipWinTest]::HasVisibleMain($p6.Id) } 6000
-    Assert 'T6 tray left-click callback restores window' (($postedLeft -ge 1) -and $leftRestored)
+    Assert 'T6 real tray icon activation (Shell callback) restores hidden window' $leftRestored
     [void](Close-MainAndWaitDialog $p6.Id)
     [void](Wait-Until { (Get-UiaButtons $p6.Id) -contains '最小化到托盘' } 5000)
     [void](Click-UiaButton $p6.Id '最小化到托盘')
     [void](Wait-Until { ((Get-AppLog $d6) -match 'window hidden to tray') -and -not ([LanClipWinTest]::HasVisibleMain($p6.Id)) } 7000)
-    $postedRight = [LanClipWinTest]::PostTrayCallback($p6.Id, 0x0205)
+    Open-OverflowIfNeeded
+    $icon6b = Get-OverflowIconElement
+    $br6 = if ($icon6b) { $icon6b.Current.BoundingRectangle } else { $null }
+    if ($br6 -and $br6.Width -gt 0) {
+        [LanClipWinTest]::RealRightClick([int]($br6.Left + $br6.Width / 2), [int]($br6.Top + $br6.Height / 2))
+    }
     $menuItems = @()
     $menuShown = Wait-Until { $script:lastMenuItems = @(Get-UiaMenuItems $p6.Id); return ($script:lastMenuItems -contains '退出') } 6000
     $menuItems = @($script:lastMenuItems)
-    Assert 'T6 right-click callback opens tray menu (打开/同步/日志/退出)' (($postedRight -ge 1) -and $menuShown -and ($menuItems -contains '打开 LanClip') -and ($menuItems -contains '同步当前剪贴板') -and ($menuItems -contains '查看日志')) ("items=" + ($menuItems -join ' | '))
-    $quitInvoked = Invoke-UiaMenuItem $p6.Id '退出'
+    Assert 'T6 real right-click on tray icon opens menu (打开/同步/日志/退出)' (($null -ne $icon6b) -and $menuShown -and ($menuItems -contains '打开 LanClip') -and ($menuItems -contains '同步当前剪贴板') -and ($menuItems -contains '查看日志')) ("items=" + ($menuItems -join ' | '))
+    [void](Invoke-UiaMenuItem $p6.Id '退出')
     $quit6 = Wait-Until { -not (Test-PidAlive $p6.Id) } 8000
-    Assert 'T6 tray menu quit exits the app' ($menuShown -and $quit6)
+    Assert 'T6 real tray menu quit exits the app' ($menuShown -and $quit6)
 
     Write-Host ''
     if ($script:failed -gt 0) {

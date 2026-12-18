@@ -21,6 +21,15 @@ LanClip 是一个 Windows 桌面端 + Android 客户端的个人局域网协同�
 - 三套原创图标候选：[docs/roadmap/06-icon-candidates.md](docs/roadmap/06-icon-candidates.md) · [并排对比图](docs/design/phase-06/icons/icon-candidates-comparison.png)
 - 计划原文：[docs/roadmap/06-12-checklist.md](docs/roadmap/06-12-checklist.md) · [transfer-contract.md](docs/roadmap/transfer-contract.md)
 
+## Phase 05-R 复审修复（0.1.4 源码，未部署；不改界面）
+
+远程复审对阶段 05 的 P1-01/P1-02/P2-01 已修复（独立提交，见 `docs/windows-tray-phase05r.md`）：
+
+- **托盘 HWND 失效**：复现了 `HideToTray` 因 `ShowInTaskbar=false` 每次重建 MainForm 句柄（10/10 次）、旧句柄 `IsWindow=False` 但 `GetRect` 仍可能 S_OK（陈旧注册）的问题；改为**独立隐藏托盘消息窗口**（`TrayMessageWindow`，`LanClip Tray Host`），图标/回调/TaskbarCreated 均绑定稳定 HWND。11/11 HWND 测试 + 41/41 托盘套件；隐藏后用真实托盘图标 UIA 激活恢复窗口、真实鼠标右键打开菜单退出；真实 Explorer 重启仍待验证。
+- **空目录删除安全**：安装器不再因 `Get-ChildItem -ErrorAction SilentlyContinue` 返回 0 就递归删目录；仅允许删除真正空目录（非递归删除），读失败/非空/空子目录/并发写入均拒绝并保留数据（T11a–d）。
+- **回滚数据路径**：`-Rollback` 先解析 marker；无 `-DataDir` 时报告实际启动的自定义数据目录并注明来源；新增 PS5.1/PS7 共享解析器（17/17 一致），malformed marker 在升级/回滚前报错（T12）；`AppPaths` 解析失败记录 `InstalledDataDirError` 并写 WARN（不再静默）。T10 实际启动验证首次安装/升级/回滚（均不传 `-DataDir`）都使用自定义目录。
+- 验证：单测 38/38、marker PS5.1/7 17/17、build 23/23、安装 74/74、托盘 HWND 11/11、托盘 41/41；隔离验证构建仅用于测试，**没有发布/安装新 EXE/APK，生产 0.1.3 与真实数据未动**。
+
 ## 0. 0.1.4 更新（Phase 05 复审修复，**源码/隔离验证已构建，尚未部署**）
 
 > ⚠️ **本轮没有安装、没有替换正式实例，也没有读写真实用户数据**。已安装生产版仍是 **0.1.3**（`C:\Users\zpw\AppData\Local\Programs\LanClip\LanClip.exe`、数据 `%LOCALAPPDATA%\LanClip\data`）。0.1.4 只构建了隔离验证产物（`%LOCALAPPDATA%\LanClipTrayAB\phase05\artifact\LanClip.exe`）与 Android APK（`android\build\outputs\LanClip-android.apk`），等复审后再部署。完整说明见 [`docs\windows-tray-phase05.md`](docs/windows-tray-phase05.md)。

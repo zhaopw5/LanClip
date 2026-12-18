@@ -1,5 +1,12 @@
 # LanClip 更新记录
 
+## 0.1.4-R（Phase 05-R：复审修复，源码未部署、未发布）
+
+- **P1-01 托盘 HWND**：复现 MainForm 句柄因 `ShowInTaskbar` 每次隐藏/恢复重建（10/10 次；旧句柄 `IsWindow=False`，`GetRect` 仍可能 S_OK 的陈旧注册）。`TrayIconHost` 改用独立隐藏顶层消息窗口 `TrayMessageWindow`（`WS_EX_TOOLWINDOW`，无任务栏/Alt+Tab），图标/回调/TaskbarCreated 全部绑定稳定 HWND；`MainForm` 不再以自身句柄处理托盘回调。10 次隐藏/恢复、`--minimized` 启动恢复、隐藏 TaskbarCreated 中托盘 HWND 不变且外部 `GetRect=S_OK`；隐藏后用真实托盘图标 UIA 激活恢复窗口、真实鼠标右键菜单退出；真实 Explorer 重启仍未验证。
+- **P1-02 空目录删除**：安装器预检与提交阶段均用 `-ErrorAction Stop` 枚举所有条目；只有真正空目录才用**非递归** `Remove-Item`；空子目录、读失败、并发写入均拒绝/保留现场并走隔离回滚。新增测试注入 `LANCLIP_TEST_FAIL_DATA_ENUM`、`LANCLIP_TEST_RACE_DATA_WRITE`（T11a–d）。
+- **P2-01 回滚路径**：新增 `scripts/installed-marker.ps1`（PS5.1/PS7 兼容）；`-Rollback` 先解析 marker，无 `-DataDir` 时报告真实启动数据目录与来源；malformed/读失败/相对/缺 data-dir/冲突等不再静默回退；`AppPaths` 对齐解析并记录 `InstalledDataDirError`，`Program.Main` 写 WARN 到 app.log。PS5.1/7 parser 17/17 一致；T10 升级/回滚不传 DataDir 的实际启动验证；T12 malformed marker 不动文件。
+- 验证：构建 0 warnings；单测 38/38；marker 17/17；build 23/23；安装 74/74；托盘 HWND 11/11；托盘 41/41。**无版本号变化（仍 0.1.4）、无新 EXE/APK、未安装/未部署；生产仍 0.1.3，真实数据未动。** 详见 `docs/windows-tray-phase05r.md`。
+
 ## 0.1.4（Phase 05：复审发现的回滚安全、路径一致、托盘真实确认与测试修复）
 
 > **待发布/未部署**：本轮只构建隔离验证产物与 Android APK；正式安装版/真实数据仍为 0.1.3，未读写、未替换。详见 `docs/windows-tray-phase05.md`。

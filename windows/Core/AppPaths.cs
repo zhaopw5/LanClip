@@ -58,6 +58,13 @@ public sealed class AppPaths
         File.Exists(Path.Combine(AppContext.BaseDirectory, InstalledMarkerFileName));
 
     /// <summary>
+    /// Last installed-marker resolution error (null when missing/legacy/valid). The app logs this
+    /// after Logs.Init so a damaged/unreadable marker is never silently swallowed; resolution falls
+    /// back to the standard LocalAppData data directory. Phase 05-R.
+    /// </summary>
+    public static string? InstalledDataDirError { get; private set; }
+
+    /// <summary>
     /// Default data for an installed copy. New installer markers contain "data-dir=<absolute path>"
     /// so the installer's DataDir (default or custom) is also what double-click, shortcuts and the
     /// Run-key autostart use. Legacy markers without that line fall back to %LOCALAPPDATA%\LanClip\data.
@@ -68,32 +75,108 @@ public sealed class AppPaths
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LanClip", "data"));
 
     /// <summary>
-    /// Reads "data-dir=..." from an installed marker. Only a fully-qualified path is accepted;
-    /// missing/invalid/relative values fall back so a damaged marker cannot silently redirect data
-    /// to a relative path. Pure helper (testable without touching the real installed layout).
+    /// Reads the installed marker with the same semantics as scripts/installed-marker.ps1:
+    /// - missing marker / legacy marker (no data-dir) -> fallback, no error;
+    /// - format=2 (or any marker with data-dir) -> fully-qualified data-dir required (drive roots,
+    ///   relative/empty values, duplicate conflicting values, format=2 without data-dir, malformed
+    ///   lines, unreadable markers are errors);
+    /// - on error the fallback is used AND InstalledDataDirError is set (logged by Program.Main),
+    ///   so a damaged marker can never silently redirect or silently lose the configured path.
+    /// Pure helper (testable without touching the real installed layout).
     /// </summary>
     public static string ResolveInstalledDataDir(string markerPath, string fallback)
     {
+        InstalledDataDirError = null;
+        if (Directory.Exists(markerPath))
+        {
+            InstalledDataDirError = $"installed marker path is a directory, not a file: {markerPath}";
+            return fallback;
+        }
+        if (!File.Exists(markerPath)) return fallback;
+
+        string[] lines;
         try
         {
-            if (File.Exists(markerPath))
+            lines = File.ReadAllLines(markerPath);
+        }
+        catch (Exception ex)
+        {
+            InstalledDataDirError = $"cannot read installed marker '{markerPath}': {ex.Message}";
+            return fallback;
+        }
+
+        var formatValue = 0;
+        var hasFormat = false;
+        var dataValues = new List<string>();
+        for (var i = 0; i < lines.Length; i++)
+        {
+            var line = lines[i].Trim();
+            if (line.Length == 0 || line.StartsWith('#')) continue;
+            var eq = line.IndexOf('=');
+            if (eq <= 0)
             {
-                foreach (var raw in File.ReadLines(markerPath))
+                InstalledDataDirError = $"malformed installed marker line {i + 1} in '{markerPath}' (expected key=value)";
+                return fallback;
+            }
+            var key = line.Substring(0, eq).Trim();
+            var value = line.Substring(eq + 1).Trim();
+            if (key.Equals("format", StringComparison.OrdinalIgnoreCase))
+            {
+                if (value.Length == 0 || !value.All(char.IsDigit) || !int.TryParse(value, out formatValue) || formatValue < 1 || formatValue > 2)
                 {
-                    var line = raw.Trim();
-                    if (!line.StartsWith("data-dir=", StringComparison.OrdinalIgnoreCase)) continue;
-                    var candidate = line.Substring("data-dir=".Length).Trim().Trim('"');
-                    if (candidate.Length > 0 && Path.IsPathFullyQualified(candidate))
+                    InstalledDataDirError = $"invalid/unsupported format '{value}' on line {i + 1} in '{markerPath}'";
+                    return fallback;
+                }
+                hasFormat = true;
+            }
+            else if (key.Equals("data-dir", StringComparison.OrdinalIgnoreCase))
+            {
+                dataValues.Add(value);
+            }
+            // installed-at/source and unknown keys are informational/future fields; ignored here.
+        }
+
+        if (dataValues.Count > 0)
+        {
+            var normalized = new List<string>();
+            foreach (var raw in dataValues)
+            {
+                var candidate = raw.Trim().Trim('"');
+                if (candidate.Length == 0 || !Path.IsPathFullyQualified(candidate) || string.Equals(candidate, Path.GetPathRoot(candidate), StringComparison.OrdinalIgnoreCase))
+                {
+                    InstalledDataDirError = $"invalid data-dir '{candidate}' in '{markerPath}' (must be a fully-qualified non-root path)";
+                    return fallback;
+                }
+                try
+                {
+                    var full = Path.GetFullPath(candidate).TrimEnd('\\');
+                    if (full.Length == 0 || string.Equals(full, (Path.GetPathRoot(full) ?? "").TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
                     {
-                        return Path.GetFullPath(candidate).TrimEnd('\\');
+                        InstalledDataDirError = $"invalid data-dir '{candidate}' in '{markerPath}' (drive root is not a data directory)";
+                        return fallback;
                     }
+                    normalized.Add(full);
+                }
+                catch (Exception ex)
+                {
+                    InstalledDataDirError = $"invalid data-dir '{candidate}' in '{markerPath}': {ex.Message}";
+                    return fallback;
                 }
             }
+            var distinct = normalized.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (distinct.Count > 1)
+            {
+                InstalledDataDirError = $"conflicting data-dir values in '{markerPath}'";
+                return fallback;
+            }
+            return distinct[0];
         }
-        catch
+        if (hasFormat && formatValue >= 2)
         {
-            // Damaged/unreadable marker: use the standard LocalAppData location.
+            InstalledDataDirError = $"format=2 installed marker is missing data-dir: {markerPath}";
+            return fallback;
         }
+        // Legacy marker (installed-at/source only): fallback is expected, not an error.
         return fallback;
     }
 

@@ -36,6 +36,12 @@ internal static class Program
 
         Logs.Init(paths);
         Logs.App.Info($"LanClip {ClipServer.AppVersion} starting; dataDir={paths.DataDir}; pid={Environment.ProcessId}; os={Environment.OSVersion.VersionString}");
+        if (!string.IsNullOrEmpty(AppPaths.InstalledDataDirError))
+        {
+            // Do not silently ignore a damaged/unreadable installed marker: the fallback location is
+            // used, but the reason is recorded in app.log for troubleshooting.
+            Logs.App.Warn($"installed marker resolution failed; using dataDir={paths.DataDir}: {AppPaths.InstalledDataDirError}");
+        }
         var settingsStore = new SettingsStore(paths);
         if (options.Port is int portOverride && portOverride is >= 1024 and <= 65535)
         {

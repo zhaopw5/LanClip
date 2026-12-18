@@ -74,6 +74,64 @@ function New-SyntheticData([string]$Dir) {
     [IO.File]::WriteAllBytes((Join-Path $Dir 'media\c_test.bin'), [byte[]](1,2,3,4,5,6,7,8))
 }
 
+function Test-MarkerDataDir([string]$InstallDir, [string]$ExpectedDataDir) {
+    $marker = Join-Path $InstallDir 'lanclip-installed.flag'
+    if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { return $false }
+    $lines = @(Get-Content -LiteralPath $marker)
+    return ($lines -contains "data-dir=$ExpectedDataDir")
+}
+
+function Test-InstalledDataDirStartup([string]$InstallDir, [string]$ExpectedDataDir, [string]$Label) {
+    # SAFETY: the installed test copy is launched WITHOUT --data-dir. Only launch after proving its
+    # marker points at the isolated custom DataDir; otherwise a parsing bug could make the app write
+    # to the real %LOCALAPPDATA%\LanClip\data. Refuse to launch when the guard does not hold.
+    $exe = Join-Path $InstallDir 'LanClip.exe'
+    if (-not (Test-Path -LiteralPath $exe)) { throw "SAFETY: $Label installed exe missing: $exe" }
+    if (-not (Test-MarkerDataDir -InstallDir $InstallDir -ExpectedDataDir $ExpectedDataDir)) {
+        throw "SAFETY: $Label marker does not point at the isolated DataDir '$ExpectedDataDir'; refusing to launch the installed app."
+    }
+    $log = Join-Path $ExpectedDataDir 'logs\app.log'
+    $beforeText = ''
+    if (Test-Path -LiteralPath $log) { $beforeText = Get-Content -LiteralPath $log -Raw -ErrorAction SilentlyContinue }
+    $beforeCount = ([regex]::Matches([string]$beforeText, 'main window loaded;')).Count
+    $l = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+    $l.Start(); $port = $l.LocalEndpoint.Port; $l.Stop()
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $exe
+    $psi.Arguments = "--port $port"
+    $psi.WorkingDirectory = $InstallDir
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $p = [System.Diagnostics.Process]::Start($psi)
+    $tail = ''
+    try {
+        for ($i = 0; $i -lt 35; $i++) {
+            Start-Sleep -Milliseconds 350
+            if ($p.HasExited) { break }
+            if (Test-Path -LiteralPath $log) {
+                $text = [string](Get-Content -LiteralPath $log -Raw -ErrorAction SilentlyContinue)
+                $count = ([regex]::Matches($text, 'main window loaded;')).Count
+                if ($count -gt $beforeCount) {
+                    $idx = $text.LastIndexOf('main window loaded;')
+                    if ($idx -ge 0) { $tail = $text.Substring($idx); break }
+                }
+            }
+        }
+    }
+    finally {
+        if (-not $p.HasExited) {
+            $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$($p.Id)" -ErrorAction SilentlyContinue
+            if ($proc -and $proc.ExecutablePath -eq $exe) {
+                Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+                try { Wait-Process -Id $p.Id -Timeout 5 -ErrorAction SilentlyContinue } catch { }
+            }
+        }
+    }
+    $ok = ($tail -match [regex]::Escape("dataDir=$ExpectedDataDir")) -and ($tail -match [regex]::Escape("port=$port"))
+    if (-not $ok) { Write-Warning "$Label startup did not show the expected DataDir/port. Log segment:`n$tail" }
+    return $ok
+}
+
 $p8 = $null
 try {
     Write-Host "Source: $sourceFull"
@@ -255,12 +313,89 @@ try {
     Assert 'T9 legacy data + verified backup intact' (((Compare-Object $legacy9Manifest (New-Manifest $legacy9)).Count -eq 0) -and ((@(Get-ChildItem -LiteralPath $backup9 -Directory -Filter 'data-*')).Count -eq 1) -and (Test-ManifestMatches $legacy9 (@(Get-ChildItem -LiteralPath $backup9 -Directory -Filter 'data-*' | Select-Object -First 1).FullName)))
     Assert 'T9 failed new program copy preserved (not recursively deleted)' ((@(Get-ChildItem -LiteralPath (Split-Path -Parent $inst9) -Directory -Filter 'LanClip.failed-install-*' -ErrorAction SilentlyContinue)).Count -ge 1)
 
+    # T10: custom DataDir; upgrade + rollback WITHOUT -DataDir; actual startup must use the marker dir.
+    Write-Host "`n=== T10 custom DataDir: upgrade + rollback without -DataDir, actual startup ==="
+    $c10 = Join-Path $workFull 'case10'
+    $inst10 = Join-Path $c10 'Programs\LanClip'; $data10 = Join-Path $c10 'Local\LanClip\custom-data'; $backup10 = Join-Path $c10 'backups'
+    $r10a = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst10, '-DataDir', $data10, '-BackupRoot', $backup10)
+    Assert 'T10 first install with custom DataDir exit 0' ($r10a.Code -eq 0) $r10a.Output
+    Assert 'T10 first install marker records custom data-dir' (Test-MarkerDataDir $inst10 $data10)
+    if (-not (Test-MarkerDataDir $inst10 $data10)) { throw 'T10 SAFETY: marker does not point at the isolated custom DataDir; aborting before launch.' }
+    Assert 'T10 first launch (no --data-dir) uses custom DataDir' (Test-InstalledDataDirStartup $inst10 $data10 'T10-v1')
+    $v2 = Join-Path $c10 'build-v2'; Copy-Item -LiteralPath $sourceFull -Destination $v2 -Recurse -Force
+    Set-Content -LiteralPath (Join-Path $v2 'v2-marker.txt') -Value 'v2' -Encoding UTF8
+    $r10b = Run-Installer @('-SourceDir', $v2, '-InstallDir', $inst10, '-BackupRoot', $backup10)   # no -DataDir
+    Assert 'T10 upgrade without -DataDir exit 0' ($r10b.Code -eq 0) $r10b.Output
+    Assert 'T10 upgrade reports marker data dir' ($r10b.Output -match [regex]::Escape("Using data directory recorded in installed marker: $data10")) $r10b.Output
+    Assert 'T10 upgrade keeps custom data-dir in marker' (Test-MarkerDataDir $inst10 $data10)
+    if (-not (Test-MarkerDataDir $inst10 $data10)) { throw 'T10 SAFETY: marker changed after upgrade; aborting before launch.' }
+    Assert 'T10 upgraded app launch (no --data-dir) uses custom DataDir' (Test-InstalledDataDirStartup $inst10 $data10 'T10-v2')
+    Assert 'T10 upgraded app active (v2 marker present)' (Test-Path -LiteralPath (Join-Path $inst10 'v2-marker.txt'))
+    $r10c = Run-Installer @('-Rollback', '-InstallDir', $inst10, '-BackupRoot', $backup10, '-SourceDir', $v2)   # no -DataDir
+    Assert 'T10 rollback without -DataDir exit 0' ($r10c.Code -eq 0) $r10c.Output
+    Assert 'T10 rollback output reports ACTUAL custom DataDir + marker source' (($r10c.Output -match [regex]::Escape("Data directory was not changed: $data10")) -and ($r10c.Output -match 'installed marker')) $r10c.Output
+    Assert 'T10 rollback keeps custom data-dir in marker' (Test-MarkerDataDir $inst10 $data10)
+    if (-not (Test-MarkerDataDir $inst10 $data10)) { throw 'T10 SAFETY: marker changed after rollback; aborting before launch.' }
+    Assert 'T10 rolled-back app launch (no --data-dir) uses custom DataDir' (Test-InstalledDataDirStartup $inst10 $data10 'T10-rollback')
+    Assert 'T10 rollback restored v1 (v2 marker gone)' (-not (Test-Path -LiteralPath (Join-Path $inst10 'v2-marker.txt')))
+    Assert 'T10 no data folder created beside installed exe' (-not (Test-Path -LiteralPath (Join-Path $inst10 'data')))
+
+    # T11: only a TRULY empty target directory may be removed; read failure / dir-only / race preserve data.
+    Write-Host "`n=== T11 truly-empty target directory safety ==="
+    $c11a = Join-Path $workFull 'case11a'
+    $legacy11a = Join-Path $c11a 'legacy-data'; New-SyntheticData $legacy11a
+    $target11a = Join-Path $c11a 'Local\LanClip\data'; New-Item -ItemType Directory -Force -Path $target11a | Out-Null
+    $inst11a = Join-Path $c11a 'Programs\LanClip'
+    $r11a = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst11a, '-DataDir', $target11a, '-LegacyDataDir', $legacy11a, '-BackupRoot', (Join-Path $c11a 'backups'), '-MigrateData')
+    Assert 'T11a truly empty target accepted and filled' (($r11a.Code -eq 0) -and (Test-ManifestMatches $legacy11a $target11a)) $r11a.Output
+
+    $c11b = Join-Path $workFull 'case11b'
+    $legacy11b = Join-Path $c11b 'legacy-data'; New-SyntheticData $legacy11b
+    $target11b = Join-Path $c11b 'Local\LanClip\data'; New-Item -ItemType Directory -Force -Path (Join-Path $target11b 'keep-dir') | Out-Null
+    $inst11b = Join-Path $c11b 'Programs\LanClip'
+    $r11b = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst11b, '-DataDir', $target11b, '-LegacyDataDir', $legacy11b, '-BackupRoot', (Join-Path $c11b 'backups'), '-MigrateData')
+    Assert 'T11b target with only an empty subdirectory refused' ($r11b.Code -ne 0) $r11b.Output
+    Assert 'T11b empty subdirectory preserved and no install created' ((Test-Path -LiteralPath (Join-Path $target11b 'keep-dir')) -and (-not (Test-Path -LiteralPath $inst11b)))
+
+    $c11c = Join-Path $workFull 'case11c'
+    $legacy11c = Join-Path $c11c 'legacy-data'; New-SyntheticData $legacy11c
+    $target11c = Join-Path $c11c 'Local\LanClip\data'; New-Item -ItemType Directory -Force -Path $target11c | Out-Null
+    $inst11c = Join-Path $c11c 'Programs\LanClip'
+    $r11c = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst11c, '-DataDir', $target11c, '-LegacyDataDir', $legacy11c, '-BackupRoot', (Join-Path $c11c 'backups'), '-MigrateData') -EnvOverrides @{ LANCLIP_TEST_FAIL_DATA_ENUM = '1' }
+    Assert 'T11c target enumeration failure rejected' (($r11c.Code -ne 0) -and ($r11c.Output -match 'injected failure enumerating target data')) $r11c.Output
+    Assert 'T11c target directory preserved (not deleted) and no install left' ((Test-Path -LiteralPath $target11c -PathType Container) -and (@(Get-ChildItem -LiteralPath $target11c -Force).Count -eq 0) -and (-not (Test-Path -LiteralPath $inst11c)))
+
+    $c11d = Join-Path $workFull 'case11d'
+    $legacy11d = Join-Path $c11d 'legacy-data'; New-SyntheticData $legacy11d
+    $target11d = Join-Path $c11d 'Local\LanClip\data'; New-Item -ItemType Directory -Force -Path $target11d | Out-Null
+    $inst11d = Join-Path $c11d 'Programs\LanClip'
+    $r11d = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst11d, '-DataDir', $target11d, '-LegacyDataDir', $legacy11d, '-BackupRoot', (Join-Path $c11d 'backups'), '-MigrateData') -EnvOverrides @{ LANCLIP_TEST_RACE_DATA_WRITE = '1' }
+    $raceSentinel = Join-Path $target11d 'concurrent-write.txt'
+    Assert 'T11d concurrent write during remove rejected and data preserved' (($r11d.Code -ne 0) -and (Test-Path -LiteralPath $raceSentinel -PathType Leaf) -and ((Get-Content -LiteralPath $raceSentinel -Raw) -match 'race sentinel') -and (-not (Test-Path -LiteralPath $inst11d))) $r11d.Output
+    Assert 'T11d output says target was preserved' ($r11d.Output -match 'preserving it at') $r11d.Output
+
+    # T12: malformed marker is an error before rollback/upgrade; no files are moved or written.
+    Write-Host "`n=== T12 malformed marker: no silent fallback, no changes ==="
+    $c12 = Join-Path $workFull 'case12'
+    $inst12 = Join-Path $c12 'Programs\LanClip'; New-Item -ItemType Directory -Force -Path $inst12 | Out-Null
+    $badMarker12 = Join-Path $inst12 'lanclip-installed.flag'
+    Set-Content -LiteralPath $badMarker12 -Value "format=2`nthis is not key value`ndata-dir=C:\ShouldNotBeUsed`n" -Encoding UTF8
+    $rollback12 = Join-Path $c12 'Programs\LanClip.rollback-manual'
+    New-Item -ItemType Directory -Force -Path $rollback12 | Out-Null
+    Set-Content -LiteralPath (Join-Path $rollback12 'LanClip.exe') -Value 'backup exe marker' -Encoding UTF8
+    $badHash12 = (Get-FileHash -LiteralPath $badMarker12 -Algorithm SHA256).Hash
+    $r12a = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst12, '-BackupRoot', (Join-Path $c12 'backups'))
+    Assert 'T12 upgrade with malformed marker rejected (no default fallback)' (($r12a.Code -ne 0) -and ($r12a.Output -match 'Malformed installed marker')) $r12a.Output
+    $r12b = Run-Installer @('-Rollback', '-InstallDir', $inst12, '-BackupRoot', (Join-Path $c12 'backups'))
+    Assert 'T12 rollback with malformed marker rejected before moving anything' (($r12b.Code -ne 0) -and ($r12b.Output -match 'Malformed installed marker')) $r12b.Output
+    Assert 'T12 install dir/marker/backup unchanged by failed upgrade+rollback' (((Get-FileHash -LiteralPath $badMarker12 -Algorithm SHA256).Hash -eq $badHash12) -and (Test-Path -LiteralPath (Join-Path $rollback12 'LanClip.exe')) -and (-not (Test-Path -LiteralPath (Join-Path $inst12 'LanClip.exe'))) -and (-not (Test-Path -LiteralPath (Join-Path $inst12 'data'))))
+
     Write-Host ''
     if ($script:failed -gt 0) {
         Write-Host "FAILED: $($script:failed) failed, $($script:passed) passed"
         exit 1
     }
-    Write-Host "OK: $($script:passed) checks passed (T0-T9)"
+    Write-Host "OK: $($script:passed) checks passed (T0-T12)"
 }
 finally {
     if ($p8 -and -not $p8.HasExited) {

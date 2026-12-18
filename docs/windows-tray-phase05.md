@@ -1,5 +1,7 @@
 # Phase 05：远程复审问题修复（0.1.4 源码 / 隔离验证）
 
+> 后续修订：Phase 05-R（2026-12-18）修复了本阶段遗留的托盘 HWND 失效、安装器空目录删除、回滚 marker 解析问题，见 [`windows-tray-phase05r.md`](windows-tray-phase05r.md)。本文件保留阶段 05 原始交付记录；其中“已确认注册/隐藏窗口”的验证局限已在 05-R 复现并修正。
+
 > 对应远程复审意见：P1-01、P1-02、P2-01、P2-02、P3-01 及三项附加检查。
 > **本轮未安装、未部署、未更新真实用户数据或正式实例**；全部验证使用 `%LOCALAPPDATA%\LanClipTrayAB\` 下的隔离测试目录、隔离端口与模拟数据。已安装的生产版仍是 **0.1.3**（`C:\Users\zpw\AppData\Local\Programs\LanClip\LanClip.exe`），真实数据（`%LOCALAPPDATA%\LanClip\data`、`dist\LanClip-win-x64\data`）未被读写/修改。0.1.4 仅构建了隔离验证产物与 Android APK，等待复审后再决定是否部署。
 

@@ -68,13 +68,44 @@ try
     var marker2 = Path.Combine(markerRoot, "lanclip-installed.flag");
     File.WriteAllText(marker2, $"format=2\ninstalled-at=20261218-000000\nsource=C:\\build\ndata-dir={custom}\n");
     Check("Installed marker data-dir is used (custom DataDir)", AppPaths.ResolveInstalledDataDir(marker2, fallback) == custom);
+    Check("Valid installed marker records no resolution error", AppPaths.InstalledDataDirError is null);
+    var customWithSpace = Path.Combine(markerRoot, "custom data dir");
+    File.WriteAllText(marker2, $"format=2\ndata-dir=\"{customWithSpace}\"\n");
+    Check("Quoted data-dir with spaces is accepted", AppPaths.ResolveInstalledDataDir(marker2, fallback) == customWithSpace && AppPaths.InstalledDataDirError is null);
     File.WriteAllText(marker2, "installed-at=20261217-000000\nsource=C:\\old-build\n");
     Check("Legacy installed marker (no data-dir) falls back", AppPaths.ResolveInstalledDataDir(marker2, fallback) == fallback);
+    Check("Legacy installed marker is not an error", AppPaths.InstalledDataDirError is null);
     File.WriteAllText(marker2, "format=2\ndata-dir=relative\\data\n");
-    Check("Relative data-dir is rejected and falls back", AppPaths.ResolveInstalledDataDir(marker2, fallback) == fallback);
+    Check("Relative data-dir is rejected, falls back, and is reported (not silent)",
+        AppPaths.ResolveInstalledDataDir(marker2, fallback) == fallback && AppPaths.InstalledDataDirError is not null);
     File.WriteAllText(marker2, "format=2\ndata-dir=\n");
-    Check("Empty data-dir is rejected and falls back", AppPaths.ResolveInstalledDataDir(marker2, fallback) == fallback);
+    Check("Empty data-dir is rejected, falls back, and is reported",
+        AppPaths.ResolveInstalledDataDir(marker2, fallback) == fallback && AppPaths.InstalledDataDirError is not null);
     Check("Missing marker falls back", AppPaths.ResolveInstalledDataDir(Path.Combine(markerRoot, "missing.flag"), fallback) == fallback);
+    Check("Missing marker is not an error", AppPaths.InstalledDataDirError is null);
+    File.WriteAllText(marker2, "format=2\ninstalled-at=20261218-000000\n");
+    Check("format=2 without data-dir falls back and reports an error",
+        AppPaths.ResolveInstalledDataDir(marker2, fallback) == fallback && AppPaths.InstalledDataDirError is not null);
+    File.WriteAllText(marker2, "format=2\nthis is not key value\ndata-dir=" + custom + "\n");
+    Check("Malformed marker line falls back and reports an error",
+        AppPaths.ResolveInstalledDataDir(marker2, fallback) == fallback && AppPaths.InstalledDataDirError is not null);
+    File.WriteAllText(marker2, $"format=2\ndata-dir={custom}\ndata-dir={Path.Combine(markerRoot, "other-data")}\n");
+    Check("Conflicting data-dir values fall back and report an error",
+        AppPaths.ResolveInstalledDataDir(marker2, fallback) == fallback && AppPaths.InstalledDataDirError is not null);
+    File.WriteAllText(marker2, "format=3\ndata-dir=" + custom + "\n");
+    Check("Unsupported future marker format falls back and reports an error",
+        AppPaths.ResolveInstalledDataDir(marker2, fallback) == fallback && AppPaths.InstalledDataDirError is not null);
+    File.WriteAllText(marker2, "format=2\ndata-dir=C:\\\n");
+    Check("Drive-root data-dir is rejected, falls back, and reports an error",
+        AppPaths.ResolveInstalledDataDir(marker2, fallback) == fallback && AppPaths.InstalledDataDirError is not null);
+    var markerDir = Path.Combine(markerRoot, "marker-is-a-directory.flag");
+    Directory.CreateDirectory(markerDir);
+    Check("Directory in place of marker falls back and reports an error",
+        AppPaths.ResolveInstalledDataDir(markerDir, fallback) == fallback && AppPaths.InstalledDataDirError is not null);
+    // Legacy marker containing data-dir (no format line) is accepted so hand-authored/old-format
+    // markers do not lose their configured directory.
+    File.WriteAllText(marker2, "installed-at=20261217-000000\ndata-dir=" + custom + "\n");
+    Check("Data-dir without format line is accepted", AppPaths.ResolveInstalledDataDir(marker2, fallback) == custom && AppPaths.InstalledDataDirError is null);
 }
 finally
 {

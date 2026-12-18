@@ -26,6 +26,7 @@ if (-not $LegacyDataDir) { $LegacyDataDir = Join-Path $root 'dist\LanClip-win-x6
 if (-not $BackupRoot) { $BackupRoot = Join-Path $env:LOCALAPPDATA 'LanClip\backups' }
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $guid = [Guid]::NewGuid().ToString('N').Substring(0, 6)
+. (Join-Path $PSScriptRoot 'installed-marker.ps1')
 
 function Get-TreeManifest {
     param([string]$Root, [switch]$ExcludeTopData)
@@ -72,28 +73,6 @@ function Remove-VerifiedTemp {
     Remove-Item -LiteralPath $resolved -Recurse -Force
 }
 
-function Read-InstalledDataDir {
-    # New markers contain "data-dir=<absolute path>" so a custom -DataDir is also used by
-    # double-click, shortcuts and the Run-key autostart (no --data-dir needed). A legacy marker
-    # without that line returns $null, and the caller falls back to %LOCALAPPDATA%\LanClip\data.
-    param([string]$InstallDirectory)
-    try {
-        $marker = Join-Path $InstallDirectory 'lanclip-installed.flag'
-        if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { return $null }
-        foreach ($raw in [IO.File]::ReadAllLines($marker)) {
-            $line = $raw.Trim()
-            if ($line.StartsWith('data-dir=', [StringComparison]::OrdinalIgnoreCase)) {
-                $candidate = $line.Substring('data-dir='.Length).Trim().Trim('"')
-                if ($candidate.Length -gt 0 -and [IO.Path]::IsPathFullyQualified($candidate)) {
-                    return [IO.Path]::GetFullPath($candidate).TrimEnd('\')
-                }
-            }
-        }
-    }
-    catch { }
-    return $null
-}
-
 function Test-IsSameOrInside {
     param([string]$Child, [string]$ParentPath)
     $c = [IO.Path]::GetFullPath($Child).TrimEnd('\')
@@ -102,6 +81,7 @@ function Test-IsSameOrInside {
 }
 
 function Invoke-Rollback {
+    param([string]$ActualDataDir, [object]$Marker)
     $installParent = Split-Path -Parent $InstallDir
     $installLeaf = Split-Path -Leaf $InstallDir
     if (-not (Test-Path -LiteralPath $installParent)) { throw "Install parent not found: $installParent" }
@@ -126,19 +106,51 @@ function Invoke-Rollback {
     }
     Write-Host "Rolled back program files: $backup -> $InstallDir"
     if ($failed) { Write-Host "Previous (failed-rollback) install kept at: $failed" }
-    Write-Host "Data directory was not changed: $DataDir"
+    Write-Host "Data directory was not changed: $ActualDataDir"
+    if ($Marker -and $Marker.Status -eq 'Ok') {
+        Write-Host ("Data directory source: installed marker {0} (format={1})" -f $Marker.MarkerPath, $Marker.Format)
+    }
+    elseif ($Marker -and $Marker.Status -eq 'Legacy') {
+        Write-Host "Data directory source: legacy marker without data-dir; default %LOCALAPPDATA%\LanClip\data (same as the installed app)"
+    }
+    else {
+        Write-Host "Data directory source: no installed marker; default %LOCALAPPDATA%\LanClip\data (same as the installed app)"
+    }
     Write-Host "To use the old portable copy + old data instead: $SourceDir\LanClip.exe (legacy data: $LegacyDataDir)"
 }
 
+# Resolve the installed marker BEFORE the rollback branch. The marker is the same source of truth
+# AppPaths uses, so a rollback without -DataDir reports the directory the app will actually start
+# with (custom DataDir included). Read-InstalledMarker throws on read/parse errors; never guess.
+$installFullForMarker = [IO.Path]::GetFullPath($InstallDir).TrimEnd('\')
+$markerInfo = Read-InstalledMarker -InstallDirectory $installFullForMarker
+$defaultDataDir = Join-Path $env:LOCALAPPDATA 'LanClip\data'
+$markerDataDir = $null
+if ($markerInfo.Status -eq 'Ok') { $markerDataDir = $markerInfo.DataDir }
+
 if ($Rollback) {
-    Invoke-Rollback
+    if ($markerDataDir) { $actualDataDir = $markerDataDir } else { $actualDataDir = $defaultDataDir }
+    if ($DataDir) {
+        $explicitDataDir = [IO.Path]::GetFullPath($DataDir).TrimEnd('\')
+        if ($explicitDataDir -ne $actualDataDir) {
+            Write-Warning "Rollback does not use -DataDir; the installed app actually uses: $actualDataDir (marker status: $($markerInfo.Status))"
+        }
+    }
+    Invoke-Rollback -ActualDataDir $actualDataDir -Marker $markerInfo
     exit 0
 }
 
 if (-not $DataDir) {
-    $markerDataDir = Read-InstalledDataDir -InstallDirectory ([IO.Path]::GetFullPath($InstallDir).TrimEnd('\'))
-    if ($markerDataDir) { $DataDir = $markerDataDir }
-    else { $DataDir = Join-Path $env:LOCALAPPDATA 'LanClip\data' }
+    if ($markerDataDir) {
+        $DataDir = $markerDataDir
+        Write-Host "Using data directory recorded in installed marker: $DataDir (format=$($markerInfo.Format))"
+    }
+    else {
+        $DataDir = $defaultDataDir
+        if ($markerInfo.Status -eq 'Legacy') {
+            Write-Host "Installed marker is legacy (no data-dir); using default data directory: $DataDir"
+        }
+    }
 }
 
 $sourceFull = (Resolve-Path -LiteralPath $SourceDir).Path.TrimEnd('\')
@@ -195,9 +207,11 @@ if ($MigrateData) {
     if ($legacyFiles.Count -eq 0) { throw "Legacy data directory is empty; refusing to create an empty migrated profile: $legacyFull" }
     if (Test-Path -LiteralPath $dataFull) {
         if (-not (Test-Path -LiteralPath $dataFull -PathType Container)) { throw "DataDir exists but is not a directory: $dataFull" }
-        $existingDataFiles = @(Get-ChildItem -LiteralPath $dataFull -Recurse -File -Force)
-        if ($existingDataFiles.Count -gt 0) {
-            throw "Target data already contains $($existingDataFiles.Count) file(s): $dataFull. Refusing to overwrite; move it aside or pass -DataDir <new path>."
+        # Do not suppress enumeration errors here. Any entry (file OR directory, including hidden)
+        # means the target is not truly empty and must be preserved.
+        $existingDataEntries = @(Get-ChildItem -LiteralPath $dataFull -Force -ErrorAction Stop)
+        if ($existingDataEntries.Count -gt 0) {
+            throw "Target data already contains $($existingDataEntries.Count) item(s): $dataFull. Refusing to overwrite; move it aside or pass -DataDir <new path>."
         }
     }
 }
@@ -285,10 +299,20 @@ try {
     if ($MigrateData) {
         try {
             if (Test-Path -LiteralPath $dataFull) {
-                $remaining = @(Get-ChildItem -LiteralPath $dataFull -Recurse -File -Force -ErrorAction SilentlyContinue)
-                if ($remaining.Count -gt 0) { throw "Target data became non-empty during migration: $dataFull" }
-                # $remaining.Count is 0 here: this only removes an empty target directory (no files).
-                Remove-Item -LiteralPath $dataFull -Recurse -Force -ErrorAction Stop
+                $dataItem = Get-Item -LiteralPath $dataFull -Force -ErrorAction Stop
+                if (-not $dataItem.PSIsContainer) { throw "Target data exists but is not a directory: $dataFull" }
+                if ($env:LANCLIP_TEST_FAIL_DATA_ENUM -eq '1') { throw 'injected failure enumerating target data (test hook)' }
+                # Only a TRULY empty directory may be removed. Errors are never suppressed; any entry
+                # (file, subdirectory, hidden item) means the target must be preserved.
+                try { $remaining = @(Get-ChildItem -LiteralPath $dataFull -Force -ErrorAction Stop) }
+                catch { throw "Cannot verify whether target data is empty; preserving it at $dataFull : $($_.Exception.Message)" }
+                if ($remaining.Count -gt 0) { throw "Target data became non-empty during migration ($($remaining.Count) item(s)); refusing to delete: $dataFull" }
+                if ($env:LANCLIP_TEST_RACE_DATA_WRITE -eq '1') {
+                    # Fault injection: a concurrent writer creates a file after the emptiness check.
+                    [IO.File]::WriteAllText((Join-Path $dataFull 'concurrent-write.txt'), 'race sentinel', (New-Object System.Text.UTF8Encoding($false)))
+                }
+                try { Remove-Item -LiteralPath $dataFull -Force -ErrorAction Stop }
+                catch { throw "Target data directory is no longer a truly empty directory; preserving it at $dataFull : $($_.Exception.Message)" }
             }
             Move-Item -LiteralPath $dataStage -Destination $dataFull -ErrorAction Stop
             $dataMoved = $true
