@@ -55,7 +55,8 @@
     more: '<circle cx="5.4" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18.6" cy="12" r="1.2" fill="currentColor" stroke="none"/>',
     eye: '<path d="M2.6 12S6 5.8 12 5.8 21.4 12 21.4 12 18 18.2 12 18.2 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.8"/>',
     help: '<circle cx="12" cy="12" r="9"/><path d="M9.4 9.2a2.7 2.7 0 1 1 4.2 2.2c-.9.6-1.6 1.1-1.6 2.3"/><circle cx="12" cy="16.8" r=".95" fill="currentColor" stroke="none"/>',
-    history: '<path d="M3.6 12a8.4 8.4 0 1 0 2.5-6L3.6 8.4"/><path d="M3.6 4.4v4h4"/><path d="M12 7.6v4.6l3 1.8"/>'
+    history: '<path d="M3.6 12a8.4 8.4 0 1 0 2.5-6L3.6 8.4"/><path d="M3.6 4.4v4h4"/><path d="M12 7.6v4.6l3 1.8"/>',
+    drive: '<rect x="3" y="5" width="18" height="14" rx="2.4"/><path d="M3 13.5h18"/><circle cx="7" cy="16.2" r=".9" fill="currentColor" stroke="none"/><path d="M11 16.2h6"/>'
   };
 
   function icon(name, size, cls) {
@@ -167,7 +168,7 @@
       let b = '';
       if (n.key === 'files') {
         if (opts.filesNote) b = '<span class="side-note side-note-flag">' + opts.filesNote + '</span>';
-        else if (opts.badge) b = '<span class="side-badge" aria-label="' + opts.badge + ' 条待处理邀请">' + opts.badge + '</span>';
+        else if (opts.badge) b = '<span class="side-badge" aria-label="' + opts.badge + ' 条待确认邀请">' + opts.badge + '</span>';
       }
       return '<div class="side-item' + (isActive ? ' is-active' : '') + '" role="link" aria-current="' + (isActive ? 'page' : 'false') + '">' + icon(n.icon, 19) + '<span>' + n.label + '</span>' + b + '</div>';
     }
@@ -289,9 +290,9 @@
       '<div class="file-list paper-list"><div class="fl-row">' + ftile('pdf', true) + '<div class="fl-main"><div class="fl-name">合同扫描.pdf</div></div><span class="fl-size">2.4 MB</span></div><div class="fl-row">' + ftile('jpg', true) + '<div class="fl-main"><div class="fl-name">原图 IMG_2048.jpg <span class="mini-tag">原图不压缩</span></div></div><span class="fl-size">4.1 MB</span></div></div></div>' +
       '<div class="modal-sec"><div class="sec-row"><span class="sec-label">发送给</span><span class="sec-hint">已配对手机</span></div><div class="target-list">' +
       '<div class="target is-selected" role="radio" aria-checked="true"><span class="radio">' + icon('check', 12) + '</span><span class="target-ico">' + icon('phone', 19) + '</span><div class="target-main"><div class="target-name">手机A <span class="chip chip-on">在线</span></div><div class="target-sub">刚刚活跃 · 同一 Wi-Fi</div></div><span class="target-pick">已选择</span></div>' +
-      '<div class="target" role="radio" aria-checked="false"><span class="radio"></span><span class="target-ico">' + icon('phone', 19) + '</span><div class="target-main"><div class="target-name">手机B <span class="chip chip-off">离线</span></div><div class="target-sub">离线也可发送 · 上线后 10 分钟内可接受</div></div><span class="target-pick target-pick-soft">可发送</span></div>' +
+      '<div class="target" role="radio" aria-checked="false"><span class="radio"></span><span class="target-ico">' + icon('phone', 19) + '</span><div class="target-main"><div class="target-name">手机B <span class="chip chip-off">离线</span></div><div class="target-sub">离线也可发送 · 有效期内上线即可接受</div></div><span class="target-pick target-pick-soft">可发送</span></div>' +
       '</div></div>' +
-      '<div class="modal-note">' + icon('lock', 15) + '<span>对方确认并保存后，才算发送成功。邀请 10 分钟内有效；对方接受前不发送正文。</span></div>' +
+      '<div class="modal-note">' + icon('lock', 15) + '<span>对方确认并保存后，才算发送成功。邀请自创建起 10 分钟内有效；对方接受前不发送正文。</span></div>' +
       '<div class="modal-foot"><span class="foot-hint">' + icon('shield', 13) + '只发给选中的手机，其他设备看不到</span><div class="modal-actions">' + btn('secondary', '取消', null, { size: 'md' }) + btn('primary', '发送邀请', 'send', { size: 'md' }) + '</div></div>' +
       '</div></div>';
     return winFrame({ active: 'files', statusHtml: pill('手机A 已连接', 'on'), page: filesIdlePage(), overlay: overlay, aria: 'W3 选择设备 · 发送文件' });
@@ -304,10 +305,11 @@
   }
 
   function winW4() {
-    const page = pageHead('INCOMING · 收件箱', '手机A 想发送 3 个文件', '还剩 9 分 42 秒 · 2 秒前发出', stateBadge('warn', 'clock', '等待确认')) +
+    const page = pageHead('INCOMING · 收件箱', '手机A 想发送 3 个文件', '自创建起 10 分钟内有效 · 还剩 9 分 42 秒', stateBadge('warn', 'clock', '等待确认')) +
       '<div class="receive-wrap"><section class="card receive-card">' +
       '<div class="file-list big-list receive-list">' + fileRow('zip', '设计稿.zip', '18.4 MB') + fileRow('jpg', '现场照片.jpg', '4.2 MB') + fileRow('txt', '说明.txt', '12 KB') + '<div class="receive-total"><span>3 个文件</span><b>共 22.6 MB</b></div></div>' +
       '<div class="save-row"><span class="save-ico">' + icon('folder', 19) + '</span><div class="save-main"><div class="save-label">保存到</div><div class="save-path">下载\\LanClip\\</div></div><span class="save-space">' + icon('check-circle', 13) + '可用 86.4 GB</span>' + btn('secondary', '更改', 'edit', { size: 'md', isize: 14 }) + '</div>' +
+      '<div class="w4-reserve">' + icon('drive', 14) + '<span>预计需预留约 <b>90 MB</b>（含 64 MiB 余量）</span></div>' +
       '<div class="soft-note soft-note-teal">' + icon('lock', 15) + '<span>你确认前，对方不会发送文件正文。</span></div>' +
       '<div class="receive-actions">' + btn('secondary', '拒绝', 'x', { size: 'lg', isize: 16 }) + btn('primary', '接收', 'download', { size: 'lg', isize: 17 }) + '</div>' +
       '</section>' +
@@ -320,7 +322,7 @@
     const page = pageHead('FILES · 接收中', '正在接收', '来自 手机A · 保存到 下载\\LanClip\\') +
       '<section class="card w5-overall">' +
       '<div class="w5o-left"><span class="state-badge state-live">' + icon('download', 13) + '接收中</span><div class="overall-pct">94<small>%</small></div><div class="overall-size">21.2 / 22.6 MB</div></div>' +
-      '<div class="w5o-mid"><div class="w5o-bar-row"><div class="bar bar-xl"><i style="width:94%"></i></div><span class="w5o-bar-note">' + icon('check', 12) + '已保存 2 / 3</span></div><div class="overall-meta"><span>' + icon('zap', 14) + '12.6 MB/s</span><span>' + icon('clock', 14) + '剩余不到 1 秒</span></div><div class="overall-foot">' + icon('clipboard', 13) + '剪贴板同步照常 · 文件不进历史</div></div>' +
+      '<div class="w5o-mid"><div class="w5o-bar-row"><div class="bar bar-xl"><i style="width:94%"></i></div><span class="w5o-bar-note">' + icon('check', 12) + '已保存 2 / 3</span></div><div class="overall-meta"><span>' + icon('zap', 14) + '12.6 MB/s</span><span>' + icon('clock', 14) + '剩余不到 1 秒</span><span>' + icon('drive', 14) + '需预留约 90 MB</span></div><div class="overall-foot">' + icon('clipboard', 13) + '剪贴板同步照常 · 文件不进历史</div></div>' +
       '<div class="w5o-right">' + btn('secondary', '取消传输', 'stop', { size: 'lg', isize: 17, cls: 'w5-cancel' }) + '</div>' +
       '</section>' +
       '<section class="card queue-card w5-queue"><div class="card-head"><h2 class="card-h2">接收队列</h2><span class="count-chip">3 个文件</span><span class="card-head-r">' + icon('info', 12) + '校验通过并写入后，才显示「已保存」</span></div>' +
@@ -346,12 +348,13 @@
   }
 
   /* -------------------------------- W7 ------------------------------------ */
+  /* W7 = 电脑 → 手机方向。三态并排仅为设计对照（评审稿）；真实运行时只显示当前状态。*/
   function winW7() {
-    const page = pageHead('FILES · 发送队列', '发送给 手机A', '同一批次的三种进行中状态。') +
+    const page = pageHead('FILES · 发送队列', '发送给 手机A', '设计对照：三态同屏；运行时只显示当前状态。') +
       '<div class="send-batch"><span class="ftile ft-pdf">PDF</span><b>合同扫描.pdf</b><span class="send-batch-size">2.4 MB</span><span class="send-batch-sep"></span><span class="ftile ft-jpg">JPG</span><b>原图 IMG_2048.jpg</b><span class="send-batch-size">4.1 MB</span><span class="send-batch-total">2 个文件 · 6.5 MB</span></div>' +
       '<div class="send-grid">' +
-      '<section class="send-card sc-accept"><div class="send-card-top"><span class="send-no">01</span>' + stateBadge('warn', 'clock', '等待接受') + '</div><h2 class="send-title">等待对方接受</h2><div class="send-big send-big-wait">09:42</div><div class="send-sub">邀请已发出 · 10 分钟内有效</div>' +
-      '<ul class="send-points"><li>已向 手机A 发出邀请</li><li>对方接受前不发送正文</li><li>手机A 离线也可等待，上线后 10 分钟内可接受</li></ul>' +
+      '<section class="send-card sc-accept"><div class="send-card-top"><span class="send-no">01</span>' + stateBadge('warn', 'clock', '等待接受') + '</div><h2 class="send-title">等待对方接受</h2><div class="send-big send-big-wait">09:42</div><div class="send-sub">邀请已发出 · 自创建起 10 分钟内有效</div>' +
+      '<ul class="send-points"><li>已向 手机A 发出邀请</li><li>对方接受前不发送正文</li><li>手机A 离线也可等待；有效期内上线即可接受</li></ul>' +
       '<div class="send-actions">' + btn('secondary', '取消邀请', 'x', { size: 'lg', block: true, isize: 15 }) + '</div></section>' +
       '<section class="send-card sc-send"><div class="send-card-top"><span class="send-no">02</span>' + stateBadge('live', 'send', '发送中') + '</div><h2 class="send-title">正在发送</h2><div class="send-pct">46<small>%</small></div><div class="send-sub"><b>3.0 / 6.5 MB</b> · 8.4 MB/s · 剩余约 1 秒</div><div class="bar bar-lg"><i style="width:46%"></i></div>' +
       '<div class="send-files"><div class="send-file"><span class="ftile ft-pdf">PDF</span><span class="sf-name">合同扫描.pdf</span><span class="sf-state">已传完 2.4 MB</span></div><div class="send-file"><span class="ftile ft-jpg">JPG</span><span class="sf-name">原图 IMG_2048.jpg</span><span class="sf-state sf-live">37% · 0.6 / 4.1 MB</span></div></div>' +
@@ -360,6 +363,7 @@
       '<div class="send-alert">' + icon('alert-circle', 15) + '<span><b>已发送 ≠ 已保存</b>。对方确认写入后，才算成功。</span></div>' +
       '<div class="send-actions send-actions-row">' + btn('secondary', '取消', null, { size: 'lg', isize: 15 }) + btn('primary', '继续等待', 'clock', { size: 'lg', isize: 15 }) + '</div></section>' +
       '</div>' +
+      '<div class="send-note">设计对照：运行时只显示当前一态（三张卡不会同时出现）。</div>' +
       '<div class="send-rail"><span class="sr-step sr-1">等待接受</span><span class="sr-arr">→</span><span class="sr-step sr-2">正在发送</span><span class="sr-arr">→</span><span class="sr-step sr-3">等待保存</span><span class="sr-arr">→</span><span class="sr-step sr-4">' + icon('check-circle', 13) + '已保存 <em>对方确认写入后</em></span></div>';
     return winFrame({ active: 'files', statusHtml: pill('手机A 已连接', 'on'), page: page, aria: 'W7 发送等待 · 等待接受 / 正在发送 / 等待对方保存' });
   }
@@ -392,7 +396,7 @@
     const items = [{ key: 'clip', label: '剪贴板', icon: 'clipboard' }, { key: 'files', label: '文件', icon: 'transfer' }, { key: 'devices', label: '设备', icon: 'devices' }];
     return '<nav class="and-nav" aria-label="主导航">' + items.map(function (n) {
       const on = active === n.key;
-      return '<div class="and-tab' + (on ? ' is-active' : '') + '" role="link" aria-current="' + (on ? 'page' : 'false') + '"><span class="and-tab-ico">' + icon(n.icon, 22) + (n.key === 'files' && badge ? '<span class="and-badge" aria-label="' + badge + ' 条待处理邀请">' + badge + '</span>' : '') + '</span><span class="and-tab-label">' + n.label + '</span></div>';
+      return '<div class="and-tab' + (on ? ' is-active' : '') + '" role="link" aria-current="' + (on ? 'page' : 'false') + '"><span class="and-tab-ico">' + icon(n.icon, 22) + (n.key === 'files' && badge ? '<span class="and-badge" aria-label="' + badge + ' 条待确认邀请">' + badge + '</span>' : '') + '</span><span class="and-tab-label">' + n.label + '</span></div>';
     }).join('') + '</nav><div class="and-gesture"><i></i></div>';
   }
 
@@ -403,13 +407,15 @@
   function andTabFrame(o) {
     return '<div class="and-frame" role="img" aria-label="' + (o.aria || 'LanClip Android 界面设计稿') + '">' + andStatus() +
       '<div class="and-appbar"><span class="and-mark">' + brandMark(26, 'light') + '</span><span class="and-word">LanClip</span>' + o.pillHtml + '<span class="and-appbar-spacer"></span><button type="button" class="and-gear" aria-label="设置">' + icon('settings', 20) + '</button></div>' +
-      '<div class="and-content">' + o.content + '</div>' + andNav(o.active, o.badge) + '</div>';
+      '<div class="and-scroll"><div class="and-scroll-inner' + (o.scrollClass || '') + '">' + o.content + '</div></div>' +
+      '<div class="and-footer">' + andNav(o.active, o.badge) + '</div></div>';
   }
 
   function andSubFrame(o) {
     return '<div class="and-frame" role="img" aria-label="' + (o.aria || 'LanClip Android 界面设计稿') + '">' + andStatus() +
       '<div class="and-appbar and-appbar-sub"><button type="button" class="and-back" aria-label="返回">' + icon('arrow-left', 22) + '</button><span class="and-subtitle">' + o.title + '</span><span class="and-appbar-spacer"></span>' + o.pillHtml + '</div>' +
-      '<div class="and-content">' + o.content + '</div>' + o.bar + '</div>';
+      '<div class="and-scroll"><div class="and-scroll-inner' + (o.scrollClass || '') + '">' + o.content + '</div></div>' +
+      '<div class="and-footer">' + o.bar + '</div></div>';
   }
 
   function aClipCard(o) {
@@ -438,8 +444,8 @@
     const content = '<section class="a-hero"><div class="a-hero-art">' + signalOffArt() + '</div><h1 class="a-hero-title">还没连上电脑</h1><p class="a-hero-sub">连接同一 Wi-Fi 或热点，扫码连接；也可以手动输入地址。</p><div class="a-hero-actions">' + btn('primary', '扫码连接', 'qr', { block: true, size: 'lg', isize: 17 }) + btn('secondary', '手动输入地址', 'keyboard', { block: true, size: 'md', isize: 15 }) + '</div></section>' +
       '<div class="a-sec-head a-sec-head-tight"><div class="a-sec-title-wrap"><h2 class="a-sec-title">当前电脑</h2></div><span class="a-sec-hint">一次只连接一台</span></div>' +
       '<div class="a-pc-card"><span class="tile-ico tile-teal">' + icon('monitor', 19) + '</span><div class="a-pc-main"><div class="a-pc-name">ZPW-PC <span class="chip chip-off">离线</span></div><div class="a-pc-sub">最近在线：今天 14:32</div></div>' + btn('secondary', '重试', 'refresh', { size: 'sm', isize: 13 }) + '</div>' +
-      '<div class="a-offline-empty"><span class="a-oe-ico">' + icon('history', 20) + '</span><div><b>连接电脑后查看剪贴板历史</b><span>离线期间不保存历史；换电脑需断开后重新扫码。</span></div></div>';
-    return andTabFrame({ active: 'clip', pillHtml: pill('未连接', 'warn', true), content: content, aria: 'A2 未连接 · 离线空态' });
+      '<div class="a-offline-empty"><span class="a-oe-ico">' + icon('history', 20) + '</span><div><b>连接电脑后查看剪贴板历史</b><span>离线期间不保存历史；换电脑需断开后重新扫码。</span><span>电脑离线时不能发送文件，也不会排队。</span></div></div>';
+    return andTabFrame({ active: 'clip', pillHtml: pill('未连接', 'warn', true), content: content, scrollClass: ' a-vcenter', aria: 'A2 未连接 · 离线空态' });
   }
 
   /* -------------------------------- A3 ------------------------------------ */
@@ -450,32 +456,33 @@
       '<div class="a-sec-row"><span class="a-field-label">发送给</span><span class="a-sec-hint">当前电脑</span></div>' +
       '<div class="a-target-list"><div class="a-target is-selected" role="radio" aria-checked="true"><span class="radio">' + icon('check', 12) + '</span><span class="a-target-ico">' + icon('monitor', 20) + '</span><div class="a-target-main"><div class="a-target-name">ZPW-PC <span class="chip chip-on">在线</span></div><div class="a-target-sub">同一 Wi-Fi · 刚刚在线</div></div><span class="a-target-pick">已选择</span></div></div>' +
       '<p class="a-hint">' + icon('info', 12) + '只连接这一台电脑；电脑离线时不能发送，也不会排队。</p>' +
-      '<div class="a-callout">' + icon('lock', 15) + '<div><b>对方确认并保存后，才算发送成功</b><span>邀请 10 分钟内有效；对方接受前不发送正文。</span></div></div>';
+      '<div class="a-callout">' + icon('lock', 15) + '<div><b>对方确认并保存后，才算发送成功</b><span>邀请自创建起 10 分钟内有效；对方接受前不发送正文。</span></div></div>';
     const bar = andBar(btn('secondary', '取消', null, { size: 'lg', cls: 'a-cancel-btn' }), btn('primary', '发送邀请', 'send', { size: 'lg', cls: 'a-primary-btn', isize: 16 }));
-    return andSubFrame({ title: '发送文件', pillHtml: pill('ZPW-PC 在线', 'on', true), content: content, bar: bar, aria: 'A3 选择设备 · 发送文件（单电脑）' });
+    return andSubFrame({ title: '发送文件', pillHtml: pill('ZPW-PC 在线', 'on', true), content: content, scrollClass: ' a-vcenter', bar: bar, aria: 'A3 选择设备 · 发送文件（单电脑）' });
   }
 
   /* -------------------------------- A4 ------------------------------------ */
   function andA4() {
     const content = '<div class="kicker"><span class="kicker-bar"></span>INCOMING · 接收邀请</div>' +
-      '<div class="a-invite-head"><span class="a-sender-ico">' + icon('monitor', 21) + '</span><div><h1 class="a-h1 a-h1-invite">ZPW-PC 想发送 2 个文件</h1><p class="a-h1-sub">' + icon('clock', 12) + '还剩 9 分 42 秒</p></div></div>' +
+      '<div class="a-invite-head"><span class="a-sender-ico">' + icon('monitor', 21) + '</span><div><h1 class="a-h1 a-h1-invite">ZPW-PC 想发送 2 个文件</h1><p class="a-h1-sub">' + icon('clock', 12) + '自创建起 10 分钟内有效 · 还剩 9 分 42 秒</p></div></div>' +
       '<div class="a-filelist"><div class="a-fl-row">' + ftile('jpg', true) + '<div class="a-fl-main"><div class="a-fl-name">原图 IMG_2048.jpg</div><div class="a-fl-meta">JPG 图片 · 原图不压缩</div></div><span class="a-fl-size">4.2 MB</span></div><div class="a-fl-row">' + ftile('pdf', true) + '<div class="a-fl-main"><div class="a-fl-name">合同.pdf</div><div class="a-fl-meta">PDF 文档</div></div><span class="a-fl-size">1.8 MB</span></div><div class="a-fl-foot"><span>2 个文件</span><b>共 6.0 MB</b></div></div>' +
       '<div class="a-save-card"><div class="a-save-main"><span class="a-save-ico">' + icon('folder', 17) + '</span><div><div class="a-field-label">保存到</div><div class="a-save-path">下载/LanClip</div></div></div>' + btn('secondary', '更改', 'edit', { size: 'sm', isize: 13 }) + '</div>' +
-      '<p class="a-hint a-hint-in">' + icon('info', 12) + '可用空间 38.2 GB · 同名文件将另存，不覆盖</p>' +
+      '<div class="a-reserve"><span class="a-reserve-ico">' + icon('drive', 17) + '</span><div class="a-reserve-main"><b>预计需预留约 77 MB</b><span>暂存与最终文件短暂并存，另含 64 MiB 余量</span></div><span class="a-reserve-avail">' + icon('check-circle', 12) + '可用 38.2 GB</span></div>' +
+      '<p class="a-hint a-hint-in">' + icon('info', 12) + '同名文件将另存，不覆盖；空间不足会在接收前提示</p>' +
       '<div class="a-callout a-callout-warm">' + icon('phone', 15) + '<div><b>接受后才开始下载文件正文</b><span>请保持 LanClip 在前台；切到后台或锁屏可能中断。</span></div></div>';
     const bar = andBar(btn('secondary', '拒绝', null, { size: 'lg', cls: 'a-cancel-btn' }), btn('primary', '接收并保存', 'download', { size: 'lg', cls: 'a-primary-btn', isize: 16 }));
-    return andSubFrame({ title: '接收邀请', pillHtml: pill('ZPW-PC 在线', 'on', true), content: content, bar: bar, aria: 'A4 待接收 · 来自 ZPW-PC 的邀请' });
+    return andSubFrame({ title: '接收邀请', pillHtml: pill('ZPW-PC 在线', 'on', true), content: content, scrollClass: ' a-vcenter', bar: bar, aria: 'A4 待接收 · 来自 ZPW-PC 的邀请' });
   }
 
   /* -------------------------------- A5 ------------------------------------ */
   function andA5() {
     const content = '<div class="a-page-head"><div><div class="kicker"><span class="kicker-bar"></span>INCOMING · 来自 ZPW-PC</div><h1 class="a-h1">正在接收</h1><p class="a-h1-sub">保存到 下载/LanClip</p></div><span class="chip chip-on chip-lg">' + icon('download', 13) + '接收中</span></div>' +
-      '<section class="a-overall-card"><div class="a-overall-top"><span class="a-pct">85<small>%</small></span><div class="a-overall-side"><span class="a-overall-size">5.1 / 6.0 MB</span><span class="a-overall-done">' + icon('check-circle', 13) + '已保存 1 / 2</span></div></div><div class="bar bar-md"><i style="width:85%"></i></div><div class="a-overall-meta"><span>' + icon('zap', 13) + '6.4 MB/s</span><span>' + icon('clock', 13) + '剩余不到 1 秒</span></div></section>' +
+      '<section class="a-overall-card"><div class="a-overall-top"><span class="a-pct">85<small>%</small></span><div class="a-overall-side"><span class="a-overall-size">5.1 / 6.0 MB</span><span class="a-overall-done">' + icon('check-circle', 13) + '已保存 1 / 2</span></div></div><div class="bar bar-md"><i style="width:85%"></i></div><div class="a-overall-meta"><span>' + icon('zap', 13) + '6.4 MB/s</span><span>' + icon('clock', 13) + '剩余不到 1 秒</span><span>' + icon('drive', 13) + '预留约 77 MB</span></div></section>' +
       '<section class="a-queue-card"><div class="a-card-head"><h2 class="a-card-title">文件队列</h2><span class="a-card-head-r">2 个文件</span></div><div class="a-q-row is-done">' + ftile('jpg') + '<div class="a-q-main"><div class="a-q-name">原图 IMG_2048.jpg</div><div class="a-q-meta">4.2 MB · 已保存到 下载/LanClip</div></div><span class="q-status q-ok">' + icon('check-circle', 15) + '已保存</span></div><div class="a-q-row is-active">' + ftile('pdf') + '<div class="a-q-main"><div class="a-q-name">合同.pdf <span class="a-q-pct">50%</span></div><div class="a-q-meta">0.9 / 1.8 MB · 正在接收</div><div class="bar bar-sm"><i style="width:50%"></i></div></div></div></section>' +
       '<div class="a-foreground">' + icon('phone', 17) + '<div><b>请保持 LanClip 在前台</b><span>切到后台或锁屏可能中断传输。</span></div></div>' +
       '<button type="button" class="a-cancel-wide">' + icon('stop', 15) + '取消传输</button>' +
       '<div class="a-clip-note">' + icon('clipboard', 15) + '剪贴板同步照常，文件不进历史。</div>';
-    return andTabFrame({ active: 'files', pillHtml: pill('ZPW-PC 已连接', 'on', true), content: content, aria: 'A5 传输中 · 接收队列' });
+    return andTabFrame({ active: 'files', pillHtml: pill('ZPW-PC 已连接', 'on', true), content: content, scrollClass: ' a-vcenter', aria: 'A5 传输中 · 接收队列' });
   }
 
   /* -------------------------------- A6 ------------------------------------ */
@@ -485,19 +492,21 @@
       '<section class="a-queue-card a-queue-fail"><div class="a-q-row is-done">' + ftile('jpg') + '<div class="a-q-main"><div class="a-q-name">原图 IMG_2048.jpg</div><div class="a-q-meta">4.2 MB · 已保存到 下载/LanClip</div></div><span class="q-status q-ok">' + icon('check-circle', 15) + '已保存</span><button type="button" class="a-open-mini">打开</button></div><div class="a-q-row is-failed">' + ftile('pdf') + '<div class="a-q-main"><div class="a-q-name">合同.pdf <span class="q-state q-state-bad">' + icon('alert-circle', 12) + '失败</span></div><div class="a-q-meta">网络中断 · 未写入 · 已接收 0.7 MB</div><div class="q-error">' + icon('refresh', 12) + '重试从 0 开始，不会留下半个文件</div></div><button type="button" class="a-retry-mini">' + icon('refresh', 12) + '重试</button></div></section>' +
       '<div class="a-info-box">' + icon('info', 15) + '<div>重试只补失败项；原图不会重复写入，首版从 0 开始。</div></div>' +
       '<div class="a-result-actions">' + btn('secondary', '查看已保存', 'folder-open', { size: 'md', isize: 15, cls: 'a-view-btn' }) + btn('primary', '重试失败项', 'refresh', { size: 'md', isize: 15, cls: 'a-retry-btn' }) + '</div>';
-    return andTabFrame({ active: 'files', pillHtml: pill('ZPW-PC 已连接', 'on', true), content: content, aria: 'A6 部分失败 · 传输中断' });
+    return andTabFrame({ active: 'files', pillHtml: pill('ZPW-PC 已连接', 'on', true), content: content, scrollClass: ' a-vcenter', aria: 'A6 部分失败 · 传输中断' });
   }
 
   /* -------------------------------- A7 ------------------------------------ */
+  /* A7 = 手机 → 电脑方向。三态并排仅为设计对照（评审稿）；真实运行时只显示当前状态。
+     手机→电脑：电脑离线时不能发起（无队列、无离线等待）；不要把 W7 的「离线也可等待」用到这里。*/
   function andA7() {
-    const content = '<div class="kicker"><span class="kicker-bar"></span>SENDING · 发送队列</div><h1 class="a-h1">发送给 ZPW-PC</h1><p class="a-h1-sub">设计稿.zip · 18.4 MB · 三种进行中状态</p>' +
+    const content = '<div class="kicker"><span class="kicker-bar"></span>SENDING · 发送队列</div><h1 class="a-h1">发送给 ZPW-PC</h1><p class="a-h1-sub">设计稿.zip · 18.4 MB · 设计对照：三态同屏，运行时只显示当前态</p>' +
       '<div class="a-ss-list">' +
-      '<section class="a-ss a-ss-accept"><div class="a-ss-head"><span class="a-ss-no">1</span><b class="a-ss-title">等待对方接受</b><span class="a-ss-flag">等待接受</span></div><div class="a-ss-main"><span class="a-ss-big a-ss-count">09:42</span><div class="a-ss-info"><b>邀请已发给 ZPW-PC</b><span>10 分钟内有效 · 接受前不传输正文</span></div></div><div class="a-ss-foot"><span class="a-ss-note">离线也可等待，上线后 10 分钟内可接受</span><button type="button" class="a-ss-btn">取消邀请</button></div></section>' +
+      '<section class="a-ss a-ss-accept"><div class="a-ss-head"><span class="a-ss-no">1</span><b class="a-ss-title">等待对方接受</b><span class="a-ss-flag">等待接受</span></div><div class="a-ss-main"><span class="a-ss-big a-ss-count">09:42</span><div class="a-ss-info"><b>邀请已发给 ZPW-PC</b><span>自创建起 10 分钟内有效 · 接受前不传输正文</span></div></div><div class="a-ss-foot"><span class="a-ss-note">电脑离线后无法接受；可取消，重连后再发送</span><button type="button" class="a-ss-btn">取消邀请</button></div></section>' +
       '<section class="a-ss a-ss-send"><div class="a-ss-head"><span class="a-ss-no">2</span><b class="a-ss-title">正在发送</b><span class="a-ss-flag a-ss-flag-live">发送中</span></div><div class="a-ss-main"><span class="a-ss-big">68<small>%</small></span><div class="a-ss-info"><b>12.5 / 18.4 MB</b><span>6.4 MB/s · 剩余约 1 秒</span></div></div><div class="bar bar-md"><i style="width:68%"></i></div><div class="a-ss-foot"><span class="a-ss-note">字节进度，不代表对方已保存</span><button type="button" class="a-ss-btn">取消发送</button></div></section>' +
       '<section class="a-ss a-ss-save"><div class="a-ss-head"><span class="a-ss-no">3</span><b class="a-ss-title">等待对方保存</b><span class="a-ss-flag a-ss-flag-wait">待保存</span></div><div class="a-ss-main"><span class="a-ss-big a-ss-big-sm">18.4 / 18.4 MB</span><div class="a-ss-info"><b>文件已传完</b><span>等待 ZPW-PC 校验并保存</span></div></div><div class="a-ss-alert">' + icon('alert-circle', 13) + '已发送 ≠ 已保存；对方确认写入后才算成功。</div><div class="a-ss-foot"><span class="a-ss-note">可继续等待，或取消这次发送</span><span class="a-ss-actions"><button type="button" class="a-ss-btn a-ss-btn-soft">取消</button><button type="button" class="a-ss-btn a-ss-btn-primary">继续等待</button></span></div></section>' +
       '</div>' +
-      '<p class="a-send-foot">' + icon('lock', 12) + '对方保存成功后，才显示「已保存」。</p>';
-    return andTabFrame({ active: 'files', pillHtml: pill('ZPW-PC 已连接', 'on', true), content: content, aria: 'A7 发送等待 · 等待接受 / 正在发送 / 等待对方保存' });
+      '<p class="a-send-foot">' + icon('lock', 12) + '设计对照：运行时只显示当前一态；对方保存成功后才显示「已保存」。</p>';
+    return andTabFrame({ active: 'files', pillHtml: pill('ZPW-PC 已连接', 'on', true), content: content, scrollClass: ' a-vcenter', aria: 'A7 发送等待 · 等待接受 / 正在发送 / 等待对方保存' });
   }
 
   /* -------------------------------- A8 ------------------------------------ */
@@ -516,9 +525,9 @@
           '收件箱条展示手机A 的 2 个文件邀请；[查看] 进入 W4 的接收确认，[拒绝] 立即结束邀请，两处同步消失。',
           '最近文件行展示已保存的 合同扫描.pdf 与 [打开所在位置]；失败、进行中、待确认的文件不会出现在这里。',
           '点卡片或 [复制] 把内容写回电脑剪贴板，不新增历史；[发送当前剪贴板] 是唯一主操作，只发给在线设备。',
-          '历史标题旁常驻「文件不会进入历史」；侧栏角标只数待确认邀请（不数进行中任务、不是未读消息）。'
+          '历史标题旁常驻「文件不会进入历史」；侧栏角标只统计待确认邀请（pending invitations）——不数历史/已接收/进行中/失败/占位，也不是未读消息。'
         ],
-        callouts: ['收件箱 · 查看 / 拒绝', '最近文件 · 打开所在位置', '文件不进历史', '侧栏角标 = 待处理邀请']
+        callouts: ['收件箱 · 查看 / 拒绝', '最近文件 · 打开所在位置', '文件不进历史', '侧栏角标 = 待确认邀请']
       },
       {
         id: 'w2', no: 'W2', name: '未连接 · 设备/配对', en: 'Disconnected / Devices', png: 'windows-states/w2-disconnected-devices.png',
@@ -533,34 +542,34 @@
       },
       {
         id: 'w3', no: 'W3', name: '选择设备 · 发送文件', en: 'Select Target', png: 'windows-states/w3-select-device.png',
-        lead: '发送前确认：清单可改；在线或离线的已配对手机都可选；邀请 10 分钟内有效。',
+        lead: '发送前确认：清单可改；在线或离线的已配对手机都可选；邀请自创建起 10 分钟内有效。',
         notes: [
           '在文件页上覆盖 700px 居中面板；拖入/选择文件只打开此面板，不静默发送。',
-          '手机A 在线已选；手机B 离线仍可选——离线也可发送，对方上线后在 10 分钟内接受即可；超时可重发或取消邀请。',
+          '手机A 在线已选；手机B 离线仍可选——离线也可发送，对方在邀请有效期内上线即可接受；超时可重发或取消邀请。',
           '文件清单可 [更改文件]；原图按原文件发送不压缩。',
-          '发送成功 = 对方确认并保存。等待接受阶段不显示传输进度、不称已发送；三种进行中状态见 W7。'
+          '发送成功 = 对方确认并保存。TTL 自邀请创建时间起算 10 分钟（不因发送/接受/重试延长）；等待接受阶段不显示传输进度、不称已发送；三种进行中状态见 W7。'
         ],
-        callouts: ['离线手机也可发送', '邀请 10 分钟内有效', '确认保存才算成功']
+        callouts: ['离线手机也可发送', '自创建起 10 分钟有效', '确认保存才算成功']
       },
       {
         id: 'w4', no: 'W4', name: '待接收 · 邀请确认', en: 'Incoming Invite', png: 'windows-states/w4-receive-invite.png',
-        lead: '接收确认：来源、清单、总大小、保存位置与倒计时；确认前不传正文。',
+        lead: '接收确认：来源、清单、总大小、保存位置、需预留约 90 MB 与倒计时；确认前不传正文。',
         notes: [
-          '手机A 想发送 3 个文件（设计稿.zip 18.4 MB、现场照片.jpg 4.2 MB、说明.txt 12 KB），合计 22.6 MB；还剩 9 分 42 秒。',
-          '保存位置默认 下载\\LanClip\\，[更改] 打开系统目录选择；接收前检查可用空间。',
-          '[接收] 进入 W5；[拒绝] 立即结束邀请、不写任何文件。邀请 TTL 统一 10 分钟（两个方向）。',
-          '侧栏「文件传输」角标为 1；同一邀请也在剪贴板页收件箱条里，任一处处理后同步消失。'
+          '手机A 想发送 3 个文件（设计稿.zip 18.4 MB、现场照片.jpg 4.2 MB、说明.txt 12 KB），合计 22.6 MB；邀请自创建起 10 分钟内有效，还剩 9 分 42 秒。',
+          '保存位置默认 下载\\LanClip\\，[更改] 打开系统目录选择；接收前检查可用空间。预计需预留约 90 MB：ΣS 22.6 MB + 64 MiB（67.11 MB）≈ 89.71 MB；Windows 先写 .part 再原子改名，不产生双份。',
+          '[接收] 进入 W5；[拒绝] 立即结束邀请、不写任何文件。邀请 TTL 统一 10 分钟（两个方向），自邀请创建时间起算；接受后 10 分钟内开始，不因重试/预检延长。',
+          '侧栏「文件传输」角标为 1，只对应这条待确认邀请；同一邀请也在剪贴板页收件箱条里，任一处处理后同步消失。'
         ],
-        callouts: ['3 个文件 · 22.6 MB', '保存位置可更改', '确认前不传正文', 'TTL 10 分钟']
+        callouts: ['3 个文件 · 22.6 MB', '保存位置 / 需预留约 90 MB', '确认前不传正文', '自创建起 10 分钟有效']
       },
       {
         id: 'w5', no: 'W5', name: '传输中 · 接收队列', en: 'Transferring', png: 'windows-states/w5-transferring.png',
-        lead: '接收中：94% 总进度、逐文件状态、速度 / ETA 与取消；剪贴板同步照常。',
+        lead: '接收中：94% 总进度、逐文件状态、速度 / ETA 与取消；需预留约 90 MB；剪贴板同步照常。',
         notes: [
-          '总进度 94%（21.2 / 22.6 MB）、12.6 MB/s、剩余不到 1 秒；[取消传输] 始终可达，取消不清除已保存文件。',
+          '总进度 94%（21.2 / 22.6 MB）、12.6 MB/s、剩余不到 1 秒；[取消传输] 始终可达，取消不清除已保存文件；元信息保留「需预留约 90 MB」提示。',
           '逐文件：设计稿.zip、说明.txt 已保存；现场照片.jpg 66% 正在接收（2.8 / 4.2 MB）。',
           '「已保存」只在临时文件校验通过并写入后出现；发送方也以该结果为准。',
-          '剪贴板同步照常、文件不进历史；手机保持前台，电脑可最小化到托盘。'
+          '剪贴板同步照常、文件不进历史；手机保持前台，电脑可最小化到托盘。本屏无待确认邀请（已接受），不显示角标。'
         ],
         callouts: ['总进度 + 速度 / ETA', '已保存与接收中区分', '取消传输', '剪贴板同步继续']
       },
@@ -571,20 +580,22 @@
           '现场照片.jpg 因网络中断未写入（已接收 1.6 / 4.2 MB 后中断），不会留下半个文件；已保存 2 项不受影响。',
           '[重试失败项] 只重试 现场照片.jpg，从 0 开始；已保存文件不重复写入。同名已存在时另存为「现场照片 (1).jpg」。',
           '[打开所在位置] 定位 下载\\LanClip\\；文件记录与剪贴板历史互不影响。',
-          '发送方相同视角：只看到已保存的 2 项；「已发送」不等于「已保存」。回执丢失时显示「等待确认」并查询原任务，不重发第二份。'
+          '发送方相同视角：只看到已保存的 2 项；「已发送」不等于「已保存」。回执丢失时显示「等待确认」并查询原任务，不重发第二份。本屏已接受批次不计角标。',
+          '源文件变更变体（不新增屏幕；本屏示例仍是网络中断）：发送方主提示/失败原因「源文件已变更或不存在，请重新选择文件并发送新邀请」；接收端失败原因标题行「源文件已变更或不存在，未保存」，说明「请发送方重新选择文件并发送新邀请」；旧「重试」不可用，改为「重新选择文件并发送新邀请」。'
         ],
         callouts: ['失败未写入', '仅重试失败项', '已保存不重写', '已发送 ≠ 已保存']
       },
       {
         id: 'w7', no: 'W7', name: '发送等待 · 三种进行中状态', en: 'Sender Pending States', png: 'windows-states/w7-sender-pending.png',
-        lead: '发送方的三种进行中状态同屏对照：等待接受 → 正在发送 → 等待保存；三者都不是成功。',
+        lead: '发送方三态设计对照（电脑→手机；运行时只显示当前状态）：等待接受 → 正在发送 → 等待保存；三者都不是成功。',
         notes: [
-          '① 等待对方接受：邀请已发出，倒计时 10 分钟；不显示传输进度、不称已发送；可取消邀请。手机离线也可发邀请并等待，10 分钟内上线可接受，超时可重发/取消。',
+          '【设计对照】三态在评审稿中同屏并排；真实运行时按当前状态只显示对应的一张卡（单态），不会出现三列仪表盘。W7 为电脑→手机方向。本屏无待确认邀请，因此不显示角标。',
+          '① 等待对方接受：邀请已发出；倒计时自邀请创建起 10 分钟；不显示传输进度、不称已发送；可取消邀请。手机A 离线也可发邀请并等待，10 分钟有效期内上线即可接受，超时可重发/取消。',
           '② 正在发送：字节进度 46%（3.0 / 6.5 MB）、8.4 MB/s、剩余约 1 秒；文件「已传完」只指字节传完，不是已保存；可取消发送。',
           '③ 等待对方保存：6.5 / 6.5 MB 已传完，等待 手机A 校验落盘与 saved 回执；不是成功，不显示已保存；可取消或继续等待。',
           '转移：等待接受 →(接受) 正在发送 →(字节发完) 等待保存 →(saved 回执) 已保存（成功，同 W6/W5 的已保存语义）。拒绝/过期/取消 → 未发送/已取消；回执丢失保持等待确认并查询原任务，不重发第二份。'
         ],
-        callouts: ['等待接受 · 可取消邀请', '正在发送 · 字节进度 + 取消', '等待保存 · 已发送 ≠ 已保存', '成功只在对方保存后']
+        callouts: ['等待接受 · 可取消邀请', '正在发送 · 字节进度 + 取消', '等待保存 · 已发送 ≠ 已保存', '设计对照 · 运行时单态']
       },
       {
         id: 'w8', no: 'W8', name: '文件传输未启用 · 占位', en: 'Transfer Disabled Placeholder', png: 'windows-states/w8-transfer-disabled.png',
@@ -606,51 +617,51 @@
           '顶栏：候选 F 应用图标 + LanClip + 「ZPW-PC 已连接」胶囊 + 设置。',
           '收件箱条来自 ZPW-PC 的 2 个文件邀请；[查看] 进入 A4，[拒绝] 直接结束邀请。',
           '历史只含文字与图片（「不含文件」标签）；点卡片或 [复制] 写回手机剪贴板；[发送手机剪贴板] 保留主动发送。',
-          '最近文件行可打开已保存文件（打开所在位置 / 系统查看器）；文件不进历史。底栏角标只数待确认邀请。'
+          '最近文件行可打开已保存文件（打开所在位置 / 系统查看器）；文件不进历史。底栏角标只统计待确认邀请（pending invitations）：不数历史/已接收/进行中/失败/占位。'
         ],
         callouts: ['收件箱 · 查看 / 拒绝', '历史不含文件', '最近文件 · 打开', '底栏角标']
       },
       {
         id: 'a2', no: 'A2', name: '未连接 · 离线空态', en: 'Disconnected', png: 'android-states/a2-disconnected.png',
-        lead: '未连接：扫码/手输两条路；离线空态不再展示历史列表；一次只连接一台电脑。',
+        lead: '未连接：扫码/手输两条路；离线空态不再展示历史列表；一次只连接一台电脑；手机→电脑方向离线不能发送、无队列。',
         notes: [
           '顶部胶囊「未连接」；[扫码连接] 主按钮 + [手动输入地址] 次按钮；当前电脑 ZPW-PC 离线，可单独 [重试]。',
           '首版 Android 不新增持久离线历史：离线不展示历史列表；本次打开期间已加载的内容仅在当前会话可见，重进/离线后需连接电脑重新拉取。',
           'Android 一次只配对/连接一台电脑；换电脑 = 断开当前连接并重新扫码，不提供多电脑列表。',
-          '电脑不在线时手机不能发送文件（无队列）；重连后在 A3 选择当前电脑。'
+          '手机→电脑：电脑不在线时不能发起发送（无队列、无离线等待）；重连后在 A3 选择当前电脑。离线空态卡明示「电脑离线时不能发送文件，也不会排队。」本屏无待确认邀请，不显示角标。'
         ],
         callouts: ['未连接胶囊', '扫码 / 手动输入', '离线空态：连接后看历史', '一次只连接一台']
       },
       {
         id: 'a3', no: 'A3', name: '选择设备 · 发送文件', en: 'Select Target', png: 'android-states/a3-select-device.png',
-        lead: '选择目标：只列当前电脑 ZPW-PC；设计稿.zip 18.4 MB；电脑离线不能发送、不排队。',
+        lead: '选择目标：只列当前电脑 ZPW-PC；设计稿.zip 18.4 MB；手机→电脑方向电脑离线不能发送、不排队；邀请自创建起 10 分钟内有效。',
         notes: [
           '系统文件选择器返回后进入全屏步骤页：隐藏底栏，底部固定 [取消] [发送邀请]。',
           '已选文件卡片可 [更换文件]；目标列表只有当前连接的电脑 ZPW-PC（在线已选）。',
           '电脑离线时不能发送、也没有队列：提示先回设备页重连；不会出现多电脑列表。',
-          '邀请 10 分钟内有效；对方确认并保存后才算成功；等待接受阶段不显示进度、不称已发送（见 A7）。'
+          '邀请自邀请创建时间起算 10 分钟内有效；电脑须在线（离线不能发起、无队列）；对方确认并保存后才算成功；等待接受阶段不显示进度、不称已发送（见 A7）。'
         ],
-        callouts: ['只列当前电脑', '文件可更换', '离线不能发送、不排队', '邀请 10 分钟内有效']
+        callouts: ['只列当前电脑', '文件可更换', '离线不能发送、不排队', '自创建起 10 分钟内有效']
       },
       {
         id: 'a4', no: 'A4', name: '待接收 · 来自电脑', en: 'Incoming Invite', png: 'android-states/a4-receive-invite.png',
-        lead: 'PC→手机邀请：2 个文件 · 6.0 MB；保存位置可改；接受后才下载正文；保持前台。',
+        lead: 'PC→手机邀请：2 个文件 · 6.0 MB；保存位置可改；预计需预留约 77 MB；接受后才下载正文；保持前台。',
         notes: [
-          '来源 ZPW-PC，原图 IMG_2048.jpg 4.2 MB + 合同.pdf 1.8 MB，合计 6.0 MB；还剩 9 分 42 秒（TTL 统一 10 分钟）。',
-          '保存位置 下载/LanClip，[更改] 打开系统目录选择；同名另存不覆盖；接收前检查可用空间。',
+          '来源 ZPW-PC，原图 IMG_2048.jpg 4.2 MB + 合同.pdf 1.8 MB，合计 6.0 MB；邀请自创建起 10 分钟内有效，还剩 9 分 42 秒。',
+          '保存位置 下载/LanClip，[更改] 打开系统目录选择；同名另存不覆盖；接收前检查可用空间。预计需预留约 77 MB：ΣS 6.0 + Smax 4.2 + 64 MiB（67.11 MB）≈ 77.31 MB；应用私有卷另需 Smax + 64 MiB ≈ 71.31 MB（暂存与最终文件并存，峰值约 S+S）。',
           '[接收并保存] 进入 A5 并主动拉取正文；[拒绝] 不下载任何内容。',
           '接受后才开始下载；请保持应用在前台，切到后台或锁屏可能中断；已保存内容不受影响。'
         ],
-        callouts: ['来源 / 清单 / 总大小', '保存位置可更改', '接受后才下载正文', '前台限制']
+        callouts: ['来源 / 清单 / 总大小', '保存位置可改 · 需预留约 77 MB', '接受后才下载正文', '前台限制']
       },
       {
         id: 'a5', no: 'A5', name: '传输中 · 接收队列', en: 'Transferring', png: 'android-states/a5-transferring.png',
-        lead: '接收中：85%、逐文件、取消、前台提醒、剪贴板照常。',
+        lead: '接收中：85%、逐文件、取消、前台提醒、预留约 77 MB、剪贴板照常。',
         notes: [
-          '总进度 85%（5.1 / 6.0 MB），6.4 MB/s，剩余不到 1 秒；只有一处通栏 [取消传输]。',
+          '总进度 85%（5.1 / 6.0 MB），6.4 MB/s，剩余不到 1 秒；只有一处通栏 [取消传输]；元信息保留「预留约 77 MB」提示。',
           '原图 IMG_2048.jpg 已保存；合同.pdf 50% 正在接收。图标 + 文字 + 进度条三重区分。',
           '「请保持 LanClip 在前台」：退回桌面或锁屏可能中断；已保存内容不受影响。',
-          '底栏「文件」高亮；剪贴板同步照常、文件不进历史。'
+          '底栏「文件」高亮；剪贴板同步照常、文件不进历史。本屏无待确认邀请（已接受），不显示角标。'
         ],
         callouts: ['总进度 + 速度 / ETA', '已保存 / 接收中区分', '取消传输', '前台提醒']
       },
@@ -661,20 +672,22 @@
           '结果 1 / 2：原图 IMG_2048.jpg 已保存；合同.pdf 因网络中断未写入（已接收 0.7 MB）。',
           '失败行与全局都提供 [重试]；[查看已保存] 打开 下载/LanClip 中的原图。',
           '重试只处理 合同.pdf，从 0 开始，0.7 MB 不保留；原图不重复写入；同名另存为「合同 (1).pdf」。',
-          '失败不显示成功；剪贴板同步不受影响；文件不进历史。'
+          '失败不显示成功；剪贴板同步不受影响；文件不进历史。已接受批次不计角标（本屏无角标）。',
+          '源文件变更变体（不新增屏幕；本屏示例仍是网络中断）：发送方主提示/失败原因「源文件已变更或不存在，请重新选择文件并发送新邀请」；接收端失败原因标题行「源文件已变更或不存在，未保存」，说明「请发送方重新选择文件并发送新邀请」；旧「重试」不可用，改为「重新选择文件并发送新邀请」。'
         ],
         callouts: ['1 已保存 / 1 失败', '失败未写入', '重试从 0 开始', '查看已保存']
       },
       {
         id: 'a7', no: 'A7', name: '发送等待 · 三种进行中状态', en: 'Sender Pending States', png: 'android-states/a7-sender-pending.png',
-        lead: '发送方的三种进行中状态：等待接受 → 正在发送 → 等待保存；不显示已保存，不把已发送当成功。',
+        lead: '手机→电脑方向发送三态设计对照（运行时只显示当前状态）：等待接受 → 正在发送 → 等待保存；电脑离线时不能发起、无队列；都不是成功。',
         notes: [
-          '① 等待对方接受：邀请已发给 ZPW-PC，倒计时 09:42；10 分钟内有效；接受前不传输正文；[取消邀请]。电脑离线也可等待，上线后 10 分钟内可接受。',
+          '【设计对照】三态同屏仅为评审；真实运行时按当前状态只显示对应一张卡（单态）。A7 为手机→电脑方向：电脑离线时不能发起、没有队列，也不存在「离线等待」；等待期间电脑离线则无法接受，可取消后重连再发。本屏无待确认邀请，不显示角标。',
+          '① 等待对方接受：邀请已发给 ZPW-PC，倒计时 09:42 自邀请创建起算；10 分钟内有效；接受前不传输正文；[取消邀请]。电脑离线后无法接受；可取消，重连后再发送。',
           '② 正在发送：68%（12.5 / 18.4 MB）、6.4 MB/s、剩余约 1 秒；字节进度不代表已保存；[取消发送]。',
           '③ 等待对方保存：18.4 / 18.4 MB 已传完，等待 ZPW-PC 校验写入；「已发送 ≠ 已保存」；[取消] 或 [继续等待]。',
           '转移：接受 → 正在发送 → 发送完毕 → 等待保存 →(saved 回执) 已保存（成功）。拒绝/过期/取消 → 未发送/已取消；回执丢失保持等待确认并查询原任务，不重发第二份。'
         ],
-        callouts: ['等待接受 · 取消邀请', '正在发送 · 取消发送', '等待保存 · 继续等待 / 取消', '已发送 ≠ 已保存']
+        callouts: ['等待接受 · 取消邀请', '正在发送 · 取消发送', '等待保存 · 继续等待 / 取消', '设计对照 · 运行时单态']
       },
       {
         id: 'a8', no: 'A8', name: '文件传输未启用 · 占位', en: 'Transfer Disabled Placeholder', png: 'android-states/a8-transfer-disabled.png',
@@ -712,13 +725,13 @@
         '<div class="b-label"><span class="b-no">' + st.no.slice(1) + '</span><div class="b-label-main"><h3>' + st.name + '</h3><span>' + st.no + ' · ' + st.en.toUpperCase() + '</span></div></div>' +
         '<div class="b-frame-wrap b-frame-' + kind + '">' + renderFrame(isWin ? 'win' : 'android', st.id) + '</div>' + boardCaption(st) + '</section>';
     }).join('');
-    const head = '<header class="b-head"><div class="b-head-top"><div class="b-brand">' + brandMark(40) + '<div><div class="b-brand-word">LanClip <span>Signal Paper · 信号纸</span></div><div class="b-brand-sub">PHASE 06-R · UI DESIGN REVIEW · 设计原型，非生产界面</div></div></div>' +
+    const head = '<header class="b-head"><div class="b-head-top"><div class="b-brand">' + brandMark(40) + '<div><div class="b-brand-word">LanClip <span>Signal Paper · 信号纸</span></div><div class="b-brand-sub">PHASE 06-R2 · UI DESIGN REVIEW · 设计原型，非生产界面</div></div></div>' +
       '<div class="b-head-meta"><span>' + (isWin ? 'WINDOWS DESKTOP' : 'ANDROID MOBILE') + '</span><b>08 STATES</b><span>' + (isWin ? '1360 × 860' : '393 × 852') + '</span><span>NO. 06—' + (isWin ? 'W' : 'A') + '</span></div></div>' +
       '<h1 class="b-title">' + (isWin ? '把协作，放在一张安静的纸上。' : '一只手，也能完成确认。') + '</h1>' +
       '<p class="b-sub">' + (isWin
-        ? 'Windows 桌面端 · 保留已连接 / 未连接 / 选择设备 / 待接收 / 传输中 / 部分失败，并新增发送等待三态（W7）与文件模块未启用占位（W8）。辅助说明文字大幅删减：画面只留必要提示，技术流程与状态转移写进设计文档。'
-        : 'Android 手机端 · 保留六态并新增发送等待三态（A7）与文件模块未启用占位（A8）。只连接当前这一台电脑；离线空态不再展示本地历史；文件不进剪贴板历史。') + '</p></header>';
-    const foot = '<footer class="b-foot"><div class="b-foot-l">' + brandMark(20) + '<span>LanClip · Phase 06-R 交互设计与原型 · 应用图标暂用推荐候选 F「双屏一线」；最终图标待确认，定稿前不改生产资源。</span></div><div class="b-foot-r">Signal Paper / 信号纸 · ' + (isWin ? 'Windows' : 'Android') + ' board · v1.1</div></footer>';
+        ? 'Windows 桌面端 · 8 态。R2：邀请 TTL 自创建起 10 分钟；角标只数待确认邀请；发送三态仅设计对照（运行时单态）；W4/W5 增加「需预留约 90 MB」；源文件变更失败规则见文档。'
+        : 'Android 手机端 · 8 态。R2：底栏/操作栏固定在底部安全区、中间内容独立滚动；A4 增加「预计需预留约 77 MB」；A7 为手机→电脑方向，不写离线等待；角标只数待确认邀请；三态仅设计对照。') + '</p></header>';
+    const foot = '<footer class="b-foot"><div class="b-foot-l">' + brandMark(20) + '<span>LanClip · Phase 06-R2 交互设计与原型 · 应用图标仍用当前推荐 F「双屏一线」；不新增候选、暂不替换正式应用图标（定稿前不改生产资源）。</span></div><div class="b-foot-r">Signal Paper / 信号纸 · ' + (isWin ? 'Windows' : 'Android') + ' board · v1.2</div></footer>';
     return '<div class="board board-' + kind + '">' + head + '<div class="b-grid b-grid-' + kind + '">' + frames + '</div>' + foot + '</div>';
   }
 

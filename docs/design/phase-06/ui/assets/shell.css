@@ -248,3 +248,20 @@ body.capture-board .board{display:block}
 @media (max-width:820px){
   .ov-grid-and{grid-template-columns:1fr}
 }
+
+/* ==========================================================================
+   Phase 06-R2 · overview revision strip
+   ========================================================================== */
+.ov-r2{margin-top:22px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:15px 18px 17px;box-shadow:var(--shadow-card)}
+.ov-r2-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:11px}
+.ov-r2-tag{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:6px;background:var(--vermilion-btn);color:#FFFDF8;font-size:9.5px;font-weight:700;letter-spacing:.06em;white-space:nowrap}
+.ov-r2-head b{font-family:var(--font-cn);font-size:13.5px;font-weight:650;color:var(--ink);line-height:1.4}
+.ov-r2-head>span:last-child{margin-left:auto;font-size:9.5px;color:var(--muted);letter-spacing:.02em;white-space:nowrap}
+.ov-r2-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ov-r2-card{background:#FAF7F0;border:1px solid #EFE8DC;border-radius:11px;padding:10px 11px}
+.ov-r2-card .k{font-size:8px;font-weight:650;letter-spacing:.14em;color:var(--muted);margin-bottom:5px}
+.ov-r2-card b{display:block;font-family:var(--font-cn);font-size:11.5px;font-weight:650;color:var(--ink);line-height:1.45}
+.ov-r2-card span{display:block;font-size:9.8px;line-height:1.62;color:var(--muted);margin-top:3px}
+.ov-r2-card code{font-family:var(--mono);font-size:8.8px;background:var(--paper-3);border-radius:3px;padding:1px 3px;color:var(--ink-2)}
+@media (max-width:1100px){.ov-r2-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){.ov-r2-grid{grid-template-columns:1fr}.ov-r2-head>span:last-child{margin-left:0}}

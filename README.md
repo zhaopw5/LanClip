@@ -21,6 +21,18 @@ LanClip 是一个 Windows 桌面端 + Android 客户端的个人局域网协同�
 - 图标候选（**A–C 原三套保留 + D 搭档 / E 切流 / F 双屏一线**，**新推荐 F**）：[docs/roadmap/06-icon-candidates.md](docs/roadmap/06-icon-candidates.md) · [六套对比图](docs/design/phase-06/icons/icon-candidates-comparison-6.png) · [界面语境图 A–F](docs/design/phase-06/icons/icon-in-context.png)
 - 计划原文：[docs/roadmap/06-12-checklist.md](docs/roadmap/06-12-checklist.md) · [transfer-contract.md](docs/roadmap/transfer-contract.md)
 
+## Phase 06-R2 设计评审修订（第二轮复审；仅设计，未实施、未开始 07）
+
+按最新复审对 `f289ca0` 的定向修订（独立提交；评审入口 [docs/roadmap/06-design-review.md](docs/roadmap/06-design-review.md)）。**不改已通过审查的模块化架构/双宿主/`HostSupervisor`/托盘实现；不新增候选图标；不升版本；不生成/部署 EXE/APK；旧 EXE/APK 仍是旧界面。**
+
+- **Android 固定布局**：底栏固定在屏幕底部；发送/接收/拒绝操作栏固定在底部安全区；中间内容独立滚动；短内容在滚动区居中，底栏下方不再留大块空白。
+- **统一口径**：邀请 TTL **自创建时间起算 10 分钟**（两方向；不因预检/重试延长）；PC→手机离线可发并「离线等待」；手机→PC 电脑离线不能发起、无队列（A7 不写离线等待）；**文件角标只计 incoming pending invitations**（W1/W4/A1=1，其余 13 屏无）。
+- **A4 预计需预留空间**：`ΣS+Smax+64 MiB` → A4 `约 77 MB`（应用私有约 71.3 MB 见文档）、A5 约 77 MB；W4 约 90 MB、W5 约 90 MB；公式/数值经 verify 重算。
+- **源文件变更规则**（架构 §6.5/§6.6、UI §8.5）：邀请时记源指纹；接受后传输前逐文件 revalidate，任一不存在/身份变/size 或 mtime 变 → **整批 0 字节失败**、旧邀请失效不可再接受、无旧重试、不自动新建邀请；发送端提示重新选文件并发送新邀请，接收端「源文件已变更或不存在，未保存」；传输中失败不落盘；已完整校验/进入保存阶段不追溯；重试前复验指纹，变了旧重试不可用（推荐 A，待确认）。
+- **发送等待三态**：W7/A7 三态并排**仅为设计对照**；真实运行时只显示当前状态；三者都不是成功，仅保存回执后显示「已保存」。
+- **图标**：保留 A–F 六套、**不再新增候选**；F「双屏一线」仍为当前推荐并用于 16 屏，**暂不替换正式应用图标/资源**（阶段 11 定稿）。图标文件本轮未改。
+- 验证：UI `verify.py` **255 PASS / 0 FAIL**（纯静态）；icons verify 全绿（未改）；仍 16 屏（W7/A7 发送等待、W8/A8 占位）；总览板 Windows 2880×4517、Android 1840×2369。
+
 ## Phase 05-R 复审修复（0.1.4 源码，未部署；不改界面）
 
 远程复审对阶段 05 的 P1-01/P1-02/P2-01 已修复（独立提交，见 `docs/windows-tray-phase05r.md`）：

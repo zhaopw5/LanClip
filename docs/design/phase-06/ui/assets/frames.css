@@ -1180,3 +1180,44 @@
 .w5-queue .queue-row.is-active .bar-sm{margin-top:8px}
 .w5-queue .q-pct{font-size:17px;min-width:46px}
 .w5-queue .icon-link{width:30px;height:30px}
+
+/* ==========================================================================
+   Phase 06-R2 · 复审修订 2
+   - Android：固定底部导航/操作栏（.and-footer，安全区 padding），中间 .and-scroll 独立滚动；
+     短内容在滚动区垂直居中（.a-vcenter），消除底部大面积留白；Windows 不变。
+   - A4/W4 预留空间、A5/W5 预留提示、W7 设计对照注记、驱动/存储图标。
+   ========================================================================== */
+
+/* ---------- Android fixed footer + independent scroll region ---------- */
+.and-scroll{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior:contain}
+.and-scroll::-webkit-scrollbar{display:none;width:0;height:0}
+.and-scroll-inner{flex:1 0 auto;display:flex;flex-direction:column;min-height:0;padding:4px 16px 12px;box-sizing:border-box}
+.and-scroll-inner.a-vcenter{justify-content:center;padding-bottom:16px}
+.and-footer{flex:0 0 auto;position:relative;z-index:3;background:#FFFDF8;padding-bottom:env(safe-area-inset-bottom,0px)}
+.and-footer .and-nav{flex:0 0 62px;height:62px;background:transparent;border-top:1px solid var(--border);padding:3px 10px 0}
+.and-footer .and-actionbar{flex:0 0 auto;background:transparent;border-top:1px solid var(--border);padding:10px 16px 9px}
+.and-footer .and-gesture{height:14px;flex:0 0 14px;background:transparent}
+.and-scroll-inner>.a-ph-wrap{flex:1 1 auto}
+
+/* ---------- A4 / A5 reserve space ---------- */
+.a-reserve{display:flex;align-items:center;gap:9px;margin-top:9px;padding:8px 10px;border-radius:11px;background:#FAF7F0;border:1px solid var(--border);flex:0 0 auto}
+.a-reserve-ico{width:30px;height:30px;border-radius:8px;background:var(--card);border:1px solid var(--border);color:var(--ink-2);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.a-reserve-main{flex:1;min-width:0}
+.a-reserve-main b{display:block;font-size:13px;font-weight:650;color:var(--ink);line-height:1.35;white-space:nowrap}
+.a-reserve-main span{display:block;font-size:10px;color:var(--muted);line-height:1.45;margin-top:1px;white-space:nowrap}
+.a-reserve-avail{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;color:var(--success-ink);white-space:nowrap;flex:0 0 auto}
+.a-reserve-avail .ic{color:var(--success)}
+.a-overall-meta{gap:9px}
+.a-h1-sub{flex-wrap:wrap}
+
+/* ---------- W4 / W5 reserve space ---------- */
+.w4-reserve{display:flex;align-items:center;gap:6px;margin-top:9px;padding:0 3px;font-size:11px;line-height:1.5;color:var(--muted);flex:0 0 auto}
+.w4-reserve .ic{color:var(--ink-3);flex:0 0 auto}
+.w4-reserve b{color:var(--ink);font-weight:650}
+
+/* ---------- W7 design-comparison note ---------- */
+.send-note{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:10px;color:var(--muted);line-height:1.5;flex:0 0 auto}
+.send-note::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--vermilion);flex:0 0 auto}
+
+/* R2 small tweaks */
+.a-send-foot{font-size:10px;justify-content:center;margin-top:11px}

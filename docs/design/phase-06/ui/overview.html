@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LanClip · Signal Paper 信号纸 · Phase 06-R 设计总览</title>
+<title>LanClip · Signal Paper 信号纸 · Phase 06-R2 设计总览</title>
 <style>
 /* ==========================================================================
    LanClip · Phase 06 · Signal Paper / 信号纸 — frame design system
@@ -1189,6 +1189,47 @@
 .w5-queue .icon-link{width:30px;height:30px}
 
 /* ==========================================================================
+   Phase 06-R2 · 复审修订 2
+   - Android：固定底部导航/操作栏（.and-footer，安全区 padding），中间 .and-scroll 独立滚动；
+     短内容在滚动区垂直居中（.a-vcenter），消除底部大面积留白；Windows 不变。
+   - A4/W4 预留空间、A5/W5 预留提示、W7 设计对照注记、驱动/存储图标。
+   ========================================================================== */
+
+/* ---------- Android fixed footer + independent scroll region ---------- */
+.and-scroll{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior:contain}
+.and-scroll::-webkit-scrollbar{display:none;width:0;height:0}
+.and-scroll-inner{flex:1 0 auto;display:flex;flex-direction:column;min-height:0;padding:4px 16px 12px;box-sizing:border-box}
+.and-scroll-inner.a-vcenter{justify-content:center;padding-bottom:16px}
+.and-footer{flex:0 0 auto;position:relative;z-index:3;background:#FFFDF8;padding-bottom:env(safe-area-inset-bottom,0px)}
+.and-footer .and-nav{flex:0 0 62px;height:62px;background:transparent;border-top:1px solid var(--border);padding:3px 10px 0}
+.and-footer .and-actionbar{flex:0 0 auto;background:transparent;border-top:1px solid var(--border);padding:10px 16px 9px}
+.and-footer .and-gesture{height:14px;flex:0 0 14px;background:transparent}
+.and-scroll-inner>.a-ph-wrap{flex:1 1 auto}
+
+/* ---------- A4 / A5 reserve space ---------- */
+.a-reserve{display:flex;align-items:center;gap:9px;margin-top:9px;padding:8px 10px;border-radius:11px;background:#FAF7F0;border:1px solid var(--border);flex:0 0 auto}
+.a-reserve-ico{width:30px;height:30px;border-radius:8px;background:var(--card);border:1px solid var(--border);color:var(--ink-2);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.a-reserve-main{flex:1;min-width:0}
+.a-reserve-main b{display:block;font-size:13px;font-weight:650;color:var(--ink);line-height:1.35;white-space:nowrap}
+.a-reserve-main span{display:block;font-size:10px;color:var(--muted);line-height:1.45;margin-top:1px;white-space:nowrap}
+.a-reserve-avail{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;color:var(--success-ink);white-space:nowrap;flex:0 0 auto}
+.a-reserve-avail .ic{color:var(--success)}
+.a-overall-meta{gap:9px}
+.a-h1-sub{flex-wrap:wrap}
+
+/* ---------- W4 / W5 reserve space ---------- */
+.w4-reserve{display:flex;align-items:center;gap:6px;margin-top:9px;padding:0 3px;font-size:11px;line-height:1.5;color:var(--muted);flex:0 0 auto}
+.w4-reserve .ic{color:var(--ink-3);flex:0 0 auto}
+.w4-reserve b{color:var(--ink);font-weight:650}
+
+/* ---------- W7 design-comparison note ---------- */
+.send-note{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:10px;color:var(--muted);line-height:1.5;flex:0 0 auto}
+.send-note::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--vermilion);flex:0 0 auto}
+
+/* R2 small tweaks */
+.a-send-foot{font-size:10px;justify-content:center;margin-top:11px}
+
+/* ==========================================================================
    LanClip · Phase 06 · viewer + static gallery shells (Signal Paper)
    ========================================================================== */
 html{scroll-behavior:smooth}
@@ -1439,13 +1480,31 @@ body.capture-board .board{display:block}
   .ov-grid-and{grid-template-columns:1fr}
 }
 
+/* ==========================================================================
+   Phase 06-R2 · overview revision strip
+   ========================================================================== */
+.ov-r2{margin-top:22px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:15px 18px 17px;box-shadow:var(--shadow-card)}
+.ov-r2-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:11px}
+.ov-r2-tag{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:6px;background:var(--vermilion-btn);color:#FFFDF8;font-size:9.5px;font-weight:700;letter-spacing:.06em;white-space:nowrap}
+.ov-r2-head b{font-family:var(--font-cn);font-size:13.5px;font-weight:650;color:var(--ink);line-height:1.4}
+.ov-r2-head>span:last-child{margin-left:auto;font-size:9.5px;color:var(--muted);letter-spacing:.02em;white-space:nowrap}
+.ov-r2-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ov-r2-card{background:#FAF7F0;border:1px solid #EFE8DC;border-radius:11px;padding:10px 11px}
+.ov-r2-card .k{font-size:8px;font-weight:650;letter-spacing:.14em;color:var(--muted);margin-bottom:5px}
+.ov-r2-card b{display:block;font-family:var(--font-cn);font-size:11.5px;font-weight:650;color:var(--ink);line-height:1.45}
+.ov-r2-card span{display:block;font-size:9.8px;line-height:1.62;color:var(--muted);margin-top:3px}
+.ov-r2-card code{font-family:var(--mono);font-size:8.8px;background:var(--paper-3);border-radius:3px;padding:1px 3px;color:var(--ink-2)}
+@media (max-width:1100px){.ov-r2-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){.ov-r2-grid{grid-template-columns:1fr}.ov-r2-head>span:last-child{margin-left:0}}
+
 </style>
 </head>
 <body class="ov">
 <header class="ov-top">
-  <div class="ov-brand"><span class="ov-brand-ic"><svg class="brand-inline" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"> <g> <rect width="512" height="512" rx="116" fill="#13282D"/> </g> <g> <rect x="88" y="148" width="244" height="164" rx="38" fill="#F7F2E9"/> <rect x="124" y="188" width="122" height="26" rx="13" fill="#13282D"/> <rect x="124" y="228" width="74" height="26" rx="13" fill="#13282D"/> </g> <g fill="#F7F2E9"> <rect x="192" y="312" width="36" height="30"/> <rect x="152" y="336" width="116" height="26" rx="13"/> </g> <g> <rect x="358" y="108" width="98" height="274" rx="34" fill="#F7F2E9"/> <rect x="390" y="128" width="34" height="10" rx="5" fill="#13282D"/> <rect x="376" y="180" width="62" height="24" rx="12" fill="#13282D"/> </g> <g> <path d="M 280 250 L 390 250" fill="none" stroke="#E4573B" stroke-width="42" stroke-linecap="round"/> </g> </svg></span><span>LanClip</span><small>Phase 06-R · UI 设计总览</small></div>
+  <div class="ov-brand"><span class="ov-brand-ic"><svg class="brand-inline" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"> <g> <rect width="512" height="512" rx="116" fill="#13282D"/> </g> <g> <rect x="88" y="148" width="244" height="164" rx="38" fill="#F7F2E9"/> <rect x="124" y="188" width="122" height="26" rx="13" fill="#13282D"/> <rect x="124" y="228" width="74" height="26" rx="13" fill="#13282D"/> </g> <g fill="#F7F2E9"> <rect x="192" y="312" width="36" height="30"/> <rect x="152" y="336" width="116" height="26" rx="13"/> </g> <g> <rect x="358" y="108" width="98" height="274" rx="34" fill="#F7F2E9"/> <rect x="390" y="128" width="34" height="10" rx="5" fill="#13282D"/> <rect x="376" y="180" width="62" height="24" rx="12" fill="#13282D"/> </g> <g> <path d="M 280 250 L 390 250" fill="none" stroke="#E4573B" stroke-width="42" stroke-linecap="round"/> </g> </svg></span><span>LanClip</span><small>Phase 06-R2 · UI 设计总览</small></div>
   <nav class="ov-links" aria-label="页面导航">
     <a href="#boards">总览板</a>
+    <a href="#r2">R2 修订</a>
     <a href="#inbox">收件箱故事</a>
     <a href="#pending">发送三态</a>
     <a href="#placeholder">未启用占位</a>
@@ -1459,17 +1518,31 @@ body.capture-board .board{display:block}
 <main class="ov-wrap">
   <section class="ov-hero">
     <div>
-      <div class="ov-kicker"><i></i>PHASE 06-R · UI DESIGN REVIEW · 复审修订稿 · v1.1</div>
+      <div class="ov-kicker"><i></i>PHASE 06-R2 · UI DESIGN REVIEW · 复审修订稿 · v1.2</div>
       <h1>Signal Paper <em>/</em> 信号纸</h1>
-      <p>LanClip 从「局域网剪贴板」走向「局域网协作台」：共享剪贴板是一号模块，隔空传文件是二号模块，未来还能继续加。这一版按复审意见<b>大幅删减辅助说明文字与解释性侧栏</b>——画面只留必要的提示与安全句，把流程和状态转移写进设计文档；同时新增 <b>发送等待三态</b> 与 <b>文件模块未启用占位</b>，并把应用图标换成当前推荐候选 <b>F「双屏一线」</b>。</p>
+      <p>LanClip 从「局域网剪贴板」走向「局域网协作台」：共享剪贴板是一号模块，隔空传文件是二号模块，未来还能继续加。06-R 已按复审意见<b>删减辅助说明与解释性侧栏</b>，新增发送等待三态与未启用占位并换用推荐图标 F；<b>06-R2</b> 再按第二轮复审修订：Android 底栏 / 操作栏固定在底部安全区、内容独立滚动；A4 增加「预计需预留约 77 MB」；角标只统计待确认邀请；邀请 TTL 统一自创建起 10 分钟并区分两个方向的离线规则；补充源文件变更规则；三态明确「并排仅为设计对照、运行时只显示当前状态」；F 仍为推荐，<b>不新增候选、暂不替换正式应用图标</b>。</p>
     </div>
     <div class="ov-meta">
       <span class="ver">DESIGN ONLY · 未改生产代码</span>
       <span>16 个状态（8 + 8）</span>
       <span>Windows 1360 × 860</span>
       <span>Android 393 × 852</span>
-      <span>应用图标：F 双屏一线（推荐，待确认）</span>
+      <span>应用图标：F 双屏一线（推荐 · 暂不替换正式图标）</span>
+      <span>06-R2 · 仅设计修订</span>
       <span>离线 HTML · 无 CDN</span>
+    </div>
+  </section>
+
+  <section class="ov-r2" id="r2" aria-label="06-R2 修订摘要">
+    <div class="ov-r2-head"><span class="ov-r2-tag">06-R2 修订</span><b>固定底栏 · 预留空间 · 角标口径 · 源文件变更 · 三态运行时单态</b><span>16 屏不变 · 仅设计修订 · 未改生产代码/图标</span></div>
+    <div class="ov-r2-grid">
+      <div class="ov-r2-card"><div class="k">ANDROID LAYOUT</div><b>底栏 / 操作栏固定在底部安全区</b><span><code>.and-footer</code> 固定（14px 手势条 + <code>env(safe-area-inset-bottom)</code>）；中间 <code>.and-scroll</code> 独立滚动；短内容在滚动区垂直居中（A2–A7），A1 顶部铺满；不再靠大块留白顶开，底栏下方只剩安全区。</span></div>
+      <div class="ov-r2-card"><div class="k">A4 RESERVE</div><b>预计需预留约 77 MB</b><span>ΣS 6.0 + Smax 4.2 + 64 MiB≈67.1 ≈ 77.3 MB（暂存与最终文件短暂并存）；应用私有卷 ≈ Smax + 64 MiB ≈ 71 MB；A5 保留「预留约 77 MB」。W4 / W5 为约 90 MB。</span></div>
+      <div class="ov-r2-card"><div class="k">BADGE</div><b>角标只统计待确认邀请（incoming）</b><span>incoming pending invitations · 本机作为接收方：W1 / W4 / A1 为 1；W5–W8、A2–A8（传输/结果/发送等待/占位/未连接）不显示角标；历史、已接收、进行中、失败都不计数。</span></div>
+      <div class="ov-r2-card"><div class="k">TTL &amp; DIRECTIONS</div><b>邀请自创建起 10 分钟内有效</b><span>PC→手机可对离线已配对手机发邀请（离线等待，有效期内上线即可接受）；手机→电脑电脑离线不能发起、无队列；A7 不写离线等待。W7 = 电脑→手机，A7 = 手机→电脑。</span></div>
+      <div class="ov-r2-card"><div class="k">SOURCE CHANGED</div><b>源文件变更 / 不存在：旧邀请失效</b><span>预检失败 = 整批 0 字节、无临时/成品、无旧重试；传输中失败 = 已完整发送并校验或已进入保存阶段的文件不追溯；重试前重新校验源指纹，变了只能重新选择文件并发送新邀请。</span></div>
+      <div class="ov-r2-card"><div class="k">DESIGN vs RUNTIME</div><b>三态并排仅为设计对照</b><span>W7 / A7 同屏三卡只用于评审；真实运行时只显示当前一态（等待接受 / 正在发送 / 等待对方保存），三者都不是成功。</span></div>
+      <div class="ov-r2-card"><div class="k">ICON</div><b>不新增候选，暂不替换正式应用图标</b><span>A–F 六套保留；F「双屏一线」仍为当前推荐并用于全部 16 屏；定稿前不改生产图标 / 资源。</span></div>
     </div>
   </section>
 
@@ -1480,11 +1553,11 @@ body.capture-board .board{display:block}
     </div>
     <div class="ov-board-wrap">
       <a class="ov-board-link" href="windows-board.png" target="_blank" rel="noopener"><img src="windows-board.png" alt="Windows 八个界面状态总览板：W1 已连接剪贴板、W2 未连接设备配对、W3 选择设备、W4 待接收、W5 传输中、W6 部分失败、W7 发送等待三态、W8 文件传输未启用占位"></a>
-      <div class="ov-board-cap"><b>windows-board.png</b> · 2880 × 4519（1:1 嵌入 8 个 1360×860 画面，每屏下方带说明与编号标注）· <a href="windows-board.png" target="_blank" rel="noopener">单独打开 PNG ↗</a></div>
+      <div class="ov-board-cap"><b>windows-board.png</b> · 2880 × 4517（1:1 嵌入 8 个 1360×860 画面，每屏下方带说明与编号标注）· <a href="windows-board.png" target="_blank" rel="noopener">单独打开 PNG ↗</a></div>
     </div>
     <div class="ov-board-wrap android">
       <a class="ov-board-link" href="android-board.png" target="_blank" rel="noopener"><img src="android-board.png" alt="Android 八个界面状态总览板：A1 已连接剪贴板、A2 未连接离线空态、A3 选择设备、A4 待接收、A5 传输中、A6 部分失败、A7 发送等待三态、A8 文件传输未启用占位"></a>
-      <div class="ov-board-cap"><b>android-board.png</b> · 1840 × 2371（1:1 嵌入 8 个 393×852 画面，4 列 × 2 行，每屏下方带说明与编号标注）· <a href="android-board.png" target="_blank" rel="noopener">单独打开 PNG ↗</a></div>
+      <div class="ov-board-cap"><b>android-board.png</b> · 1840 × 2369（1:1 嵌入 8 个 393×852 画面，4 列 × 2 行，每屏下方带说明与编号标注）· <a href="android-board.png" target="_blank" rel="noopener">单独打开 PNG ↗</a></div>
     </div>
   </section>
 
@@ -1512,14 +1585,14 @@ body.capture-board .board{display:block}
         <div class="q-k">FOUR MECHANISMS · 四个显性机制</div>
         <h3>借首屏的注意力，不借历史的数据结构。</h3>
         <p>文件是独立的领域对象：有自己的邀请、任务、保存位置和结果。剪贴板页只显示两个只读摘要——待确认邀请与最近保存文件——点击后进入文件模块处理。</p>
-        <div class="q-list"><span>① 收件箱条 · 待确认邀请</span><span>② 最近文件 · 已保存 + 打开所在位置</span><span>③ 角标 = 待处理邀请数</span><span>④ 文件永不进历史</span></div>
+        <div class="q-list"><span>① 收件箱条 · 待确认邀请</span><span>② 最近文件 · 已保存 + 打开所在位置</span><span>③ 角标 = 待确认邀请数（incoming pending）</span><span>④ 文件永不进历史</span></div>
       </div>
       <div class="ov-story-rules">
         <h3>四条必须守住的规则</h3>
         <ul class="ov-roles">
           <li><i>1</i><div><b>收件箱条只出现在剪贴板页顶部。</b>不随历史滚动；接收 / 拒绝后两处同步消失。</div></li>
           <li><i>2</i><div><b>「最近文件」是文件记录的只读摘要。</b>只显示已成功保存的最近一项；失败、进行中、待确认不出现；「打开所在位置」只定位，不自动打开内容。</div></li>
-          <li><i>3</i><div><b>角标只数「待处理邀请」。</b>侧栏「文件传输」与 Android 底栏「文件」都如此；进行中的传输不算角标，用页面内进度呈现。</div></li>
+          <li><i>3</i><div><b>角标只数本机作为接收方的待确认邀请（incoming pending invitations）。</b>侧栏「文件传输」与 Android 底栏「文件」都如此；历史、已接收（含未读）、进行中的传输、失败、发送等待、占位都不算角标。</div></li>
           <li><i>4</i><div><b>文件永不进入剪贴板历史。</b>文件不写 <code>history.json</code> / <code>media/</code>，不影响 seq；清空历史不删除已收到的文件。</div></li>
         </ul>
       </div>
@@ -1528,23 +1601,23 @@ body.capture-board .board{display:block}
 
   <section class="ov-sec" id="pending">
     <div class="ov-sec-head">
-      <div class="ov-sec-title"><span class="ov-sec-no">03</span><h2>新增 · 发送等待三态（W7 / A7）</h2></div>
-      <div class="ov-sec-sub">发送方在同一屏看清三种进行中状态：① 等待对方接受（邀请已发出，不显示进度、不称已发送）② 正在发送（字节进度 / 速度，可取消）③ 等待对方保存（字节已传完，等待对方校验落盘；不是成功，不显示已保存）。三者都不是成功。</div>
+      <div class="ov-sec-title"><span class="ov-sec-no">03</span><h2>发送等待三态（W7 / A7）· 设计对照，运行时单态</h2></div>
+      <div class="ov-sec-sub"><b>W7 = 电脑→手机，A7 = 手机→电脑。</b>三态并排<b>仅为设计对照</b>；真实运行时只显示当前状态：① 等待对方接受（邀请自创建起 10 分钟内有效；不显示进度、不称已发送；仅电脑→手机可离线等待）② 正在发送（字节进度 / 速度，可取消）③ 等待对方保存（字节已传完，等待对方校验落盘；不是成功，不显示已保存）。三者都不是成功。</div>
     </div>
     <div class="ov-duo">
       <div class="ov-shot-card">
         <a href="windows-states/w7-sender-pending.png" target="_blank" rel="noopener"><img src="windows-states/w7-sender-pending.png" alt="W7 Windows 发送等待三态：等待对方接受 09:42、正在发送 46%、等待对方保存 6.5/6.5 MB"></a>
-        <h3>W7 · Windows 发送队列（同一批次：2 个文件 · 6.5 MB）</h3>
-        <p>① 等待对方接受：10 分钟倒计时；离线手机也可等待，上线后 10 分钟内可接受；[取消邀请]。② 正在发送：46% · 3.0/6.5 MB · 8.4 MB/s；[取消发送]。③ 等待对方保存：6.5/6.5 MB 已传完；「已发送 ≠ 已保存」；[取消] / [继续等待]。</p>
+        <h3>W7 · Windows 发送队列（电脑→手机 · 同一批次：2 个文件 · 6.5 MB）</h3>
+        <p>① 等待对方接受：自创建起 10 分钟倒计时；手机A 离线也可等待，有效期内上线即可接受；[取消邀请]。② 正在发送：46% · 3.0/6.5 MB · 8.4 MB/s；[取消发送]。③ 等待对方保存：6.5/6.5 MB 已传完；「已发送 ≠ 已保存」；[取消] / [继续等待]。三态并排仅为设计对照；运行时只显示当前一态。</p>
       </div>
       <div class="ov-shot-card android">
         <a href="android-states/a7-sender-pending.png" target="_blank" rel="noopener"><img src="android-states/a7-sender-pending.png" alt="A7 Android 发送等待三态：等待对方接受 09:42、正在发送 68%、等待对方保存 18.4/18.4 MB"></a>
-        <h3>A7 · Android 发送队列（设计稿.zip · 18.4 MB）</h3>
-        <p>与 W7 同一套语义与文案：等待接受 → 正在发送 → 等待对方保存 →（saved 回执）已保存。拒绝 / 过期 / 取消显示未发送或已取消；回执丢失保持「等待确认」并查询原任务，不重发第二份。</p>
+        <h3>A7 · Android 发送队列（手机→电脑 · 设计稿.zip · 18.4 MB）</h3>
+        <p>手机→电脑方向：邀请自创建起 10 分钟内有效；<b>电脑离线时不能发起、没有队列，也不存在「离线等待」</b>；等待期间电脑离线则无法接受，可取消后重连再发。与 W7 同一套已保存 / 回执语义；三态并排仅为设计对照，运行时只显示当前一态。</p>
       </div>
     </div>
     <div class="ov-flow">
-      <div class="ov-flow-step"><i>1</i><b>等待接受</b><span>可离线等待 · 可取消邀请</span></div><em>→</em>
+      <div class="ov-flow-step"><i>1</i><b>等待接受</b><span>可取消邀请 · 仅 PC→手机可离线等待</span></div><em>→</em>
       <div class="ov-flow-step"><i>2</i><b>正在发送</b><span>字节进度 + 速度 · 可取消</span></div><em>→</em>
       <div class="ov-flow-step"><i>3</i><b>等待对方保存</b><span>已发送 ≠ 已保存 · 可取消/继续等待</span></div><em>→</em>
       <div class="ov-flow-step ov-flow-ok"><i>✓</i><b>已保存</b><span>对方确认写入后才显示</span></div>
@@ -1573,20 +1646,20 @@ body.capture-board .board{display:block}
   <section class="ov-sec" id="icons">
     <div class="ov-sec-head">
       <div class="ov-sec-title"><span class="ov-sec-no">05</span><h2>候选图标在界面中的应用</h2></div>
-      <div class="ov-sec-sub">Phase 06-R 最终推荐为 <b>F「双屏一线 / Screen Link」</b>（保留 A 的「两台设备 + 一道连接」，把拱桥改为朱砂横向圆头连线；左侧显示器带底座与内容线、右侧手机带听筒槽，降低耳机 / 挂锁联想）。16 屏统一使用 F：深色面板用反白稿 <code>icon-f-screenlink-light.svg</code>，浅底用默认稿 <code>icon-f-screenlink.svg</code>。</div>
+      <div class="ov-sec-sub">候选仍为 <b>A–F 六套（不新增任何候选）</b>；<b>F「双屏一线 / Screen Link」</b> 仍是当前推荐（保留 A 的「两台设备 + 一道连接」，把拱桥改为朱砂横向圆头连线；左侧显示器带底座与内容线、右侧手机带听筒槽，降低耳机 / 挂锁联想）。16 屏统一使用 F：深色面板用反白稿 <code>icon-f-screenlink-light.svg</code>，浅底用默认稿 <code>icon-f-screenlink.svg</code>。<b>暂不替换正式应用图标</b>，定稿前不改生产图标 / 资源。</div>
     </div>
     <a class="ov-icon-context" href="../icons/icon-in-context.png" target="_blank" rel="noopener"><img src="../icons/icon-in-context.png" alt="六套候选图标 A–F 在真实界面环境中的并排对比：Windows 浅/深标题栏、侧栏、任务栏与 Android 顶栏、启动图标"></a>
     <div class="ov-icon-notes">
       <div class="ov-icon-note"><div class="k">IN-CONTEXT SHEET · 图标设计师交付</div><b>A–F 六套放进同一套界面环境</b><span>Windows 标题栏 / 侧栏 / 任务栏（浅色 + 深色）与 Android 顶栏 / 启动图标（圆形 + 圆角方形）；F 为当前推荐，A–C 为初轮保留，D/E 为新增候选。评审图：<a href="../icons/icon-in-context.png" target="_blank" rel="noopener">icon-in-context.png</a>（1800×840） · <a href="../icons/icon-in-context.html" target="_blank" rel="noopener">HTML 源</a>。</span></div>
       <div class="ov-icon-note"><div class="k">IN THESE 16 SCREENS · 本稿实际使用</div><b>F · 双屏一线 / Screen Link</b><span>文件：<code>icon-f-screenlink.svg</code> 与反白稿 <code>icon-f-screenlink-light.svg</code>（深墨侧栏 / 标题栏 / 深色卡）。16 张单屏与两张总览板内的应用图标均为 F；本稿不修改生产图标资源，定稿前旧资源保留。</span></div>
-      <div class="ov-icon-note"><div class="k">DECISION · 状态</div><b>推荐 F，最终待用户确认</b><span>F 的 16px 光学校正、D/E/F 全套素材与六套对比图由图标交付物给出；完整论证见 <a href="../../../roadmap/06-icon-candidates.md" target="_blank" rel="noopener">06-icon-candidates.md</a> 与 <a href="../icons/README.md" target="_blank" rel="noopener">icons/README.md</a>。若确认改为其它候选，只需替换界面图标引用并重导 PNG。</span></div>
+      <div class="ov-icon-note"><div class="k">DECISION · 状态</div><b>F 仍为推荐 · 暂不替换正式应用图标</b><span>06-R2 保留 A–F 六套、不新增候选；F 的 16px 光学校正、D/E/F 素材与对比图由图标交付物给出。定稿前生产图标 / 资源不改；完整论证见 <a href="../../../roadmap/06-icon-candidates.md" target="_blank" rel="noopener">06-icon-candidates.md</a> 与 <a href="../icons/README.md" target="_blank" rel="noopener">icons/README.md</a>。</span></div>
     </div>
   </section>
 
   <section class="ov-sec" id="windows">
     <div class="ov-sec-head">
       <div class="ov-sec-title"><span class="ov-sec-no">06</span><h2>Windows · 八个状态</h2></div>
-      <div class="ov-sec-sub">1360 × 860 桌面窗口。深墨侧栏 + 暖纸内容区；W1 默认落在剪贴板；W3 是文件页上的居中确认面板；W4–W8 是文件模块的接收、进行、结果、发送等待与未启用占位。</div>
+      <div class="ov-sec-sub">1360 × 860 桌面窗口。深墨侧栏 + 暖纸内容区；W1 默认落在剪贴板；W3 是文件页上的居中确认面板；W4–W8 是文件模块的接收、进行、结果、发送等待与占位。<b>06-R2：</b>W3 离线可发（有效期内上线即可接受）；W4/W5 显示需预留约 90 MB；W7 三态仅设计对照（电脑→手机，运行时单态）；角标只数待确认邀请。</div>
     </div>
     <div class="ov-grid-win">
       <a class="ov-card" href="windows-states/w1-connected-clipboard.png" target="_blank" rel="noopener">
@@ -1599,15 +1672,15 @@ body.capture-board .board{display:block}
       </a>
       <a class="ov-card" href="windows-states/w3-select-device.png" target="_blank" rel="noopener">
         <span class="ov-card-img"><img src="windows-states/w3-select-device.png" alt="W3 选择设备 发送文件"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W3</span><h3>选择设备 · 发送文件（覆盖面板）</h3></span><p>离线手机也可发；邀请 10 分钟有效；确认并保存才算成功；[更改文件]、[取消]、[发送邀请]。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W3</span><h3>选择设备 · 发送文件（覆盖面板）</h3></span><p>发送前确认：清单可改；在线或离线的已配对手机都可选；<b>邀请自创建起 10 分钟内有效</b>；离线也可发送，有效期内上线即可接受；确认并保存才算成功。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="windows-states/w4-receive-invite.png" target="_blank" rel="noopener">
         <span class="ov-card-img"><img src="windows-states/w4-receive-invite.png" alt="W4 待接收 来自手机A 的邀请"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W4</span><h3>待接收 · 邀请确认</h3></span><p>3 个文件 · 22.6 MB；保存位置 下载\LanClip\ 可更改；确认前不传正文；TTL 10 分钟。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W4</span><h3>待接收 · 邀请确认</h3></span><p>3 个文件 · 22.6 MB；保存位置可更改；<b>预计需预留约 90 MB</b>（含 64 MiB 余量）；确认前不传正文；邀请自创建起 10 分钟内有效。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="windows-states/w5-transferring.png" target="_blank" rel="noopener">
         <span class="ov-card-img"><img src="windows-states/w5-transferring.png" alt="W5 传输中 接收队列"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W5</span><h3>传输中 · 接收队列</h3></span><p>94% 总进度 + 逐文件状态 + 速度 / ETA + 取消；剪贴板同步照常，文件不进历史。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W5</span><h3>传输中 · 接收队列</h3></span><p>94% 总进度 + 逐文件状态 + 速度 / ETA + 取消；需预留约 90 MB；剪贴板同步照常，文件不进历史；已接受批次无角标。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="windows-states/w6-partial-failure.png" target="_blank" rel="noopener">
         <span class="ov-card-img"><img src="windows-states/w6-partial-failure.png" alt="W6 部分失败 传输中断"></span>
@@ -1615,7 +1688,7 @@ body.capture-board .board{display:block}
       </a>
       <a class="ov-card" href="windows-states/w7-sender-pending.png" target="_blank" rel="noopener">
         <span class="ov-card-img"><img src="windows-states/w7-sender-pending.png" alt="W7 发送等待 三种进行中状态"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W7</span><h3>发送等待 · 三种进行中状态</h3></span><p>等待接受 → 正在发送 → 等待保存；等待接受可取消邀请，发送中可取消，等待保存可取消 / 继续等待。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">W7</span><h3>发送等待 · 三种进行中状态</h3></span><p>设计对照（电脑→手机；<b>运行时只显示当前状态</b>）：等待接受 → 正在发送 → 等待保存；离线也可等待（有效期内上线即可接受）；三者都不是成功。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="windows-states/w8-transfer-disabled.png" target="_blank" rel="noopener">
         <span class="ov-card-img"><img src="windows-states/w8-transfer-disabled.png" alt="W8 文件传输未启用 占位"></span>
@@ -1627,28 +1700,28 @@ body.capture-board .board{display:block}
   <section class="ov-sec" id="android">
     <div class="ov-sec-head">
       <div class="ov-sec-title"><span class="ov-sec-no">07</span><h2>Android · 八个状态</h2></div>
-      <div class="ov-sec-sub">393 × 852 手机画面（含状态栏、底栏与手势条）。A3/A4 为全屏步骤页：隐藏底栏、底部固定操作栏；A5–A8 在「文件」标签。只连接当前这一台电脑；换电脑 = 断开并重新扫码；A2 不再展示本地历史。</div>
+      <div class="ov-sec-sub">393 × 852 手机画面。<b>底栏 / 底部操作栏固定在屏幕底部安全区</b>（14px 手势条 + <code>env(safe-area-inset-bottom)</code>），中间 <code>.and-scroll</code> 独立滚动；短内容在滚动区垂直居中（A2–A7），A1 顶部铺满。A3/A4 隐藏底栏、用固定操作栏；A1、A2、A5–A8 显示底栏。只连接当前这一台电脑；A2 不再展示本地历史；<b>06-R2：</b>A4 增加预计需预留约 77 MB；A7 为手机→电脑方向（不写离线等待）；角标只数待确认邀请。</div>
     </div>
     <div class="ov-grid-and">
       <a class="ov-card" href="android-states/a1-connected-clipboard.png" target="_blank" rel="noopener">
         <span class="ov-card-img"><img src="android-states/a1-connected-clipboard.png" alt="A1 已连接 剪贴板"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A1</span><h3>已连接 · 剪贴板</h3></span><p>收件箱在顶、历史居中、最近文件在下；底栏「文件」角标 1；历史「不含文件」。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A1</span><h3>已连接 · 剪贴板</h3></span><p>收件箱在顶、历史居中、最近文件在下；底栏「文件」角标 1 = 待确认邀请；历史「不含文件」。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="android-states/a2-disconnected.png" target="_blank" rel="noopener">
         <span class="ov-card-img"><img src="android-states/a2-disconnected.png" alt="A2 未连接 离线空态"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A2</span><h3>未连接 · 离线空态</h3></span><p>扫码 / 手动输入；ZPW-PC 离线可重试；离线不展示本地历史；一次只连接一台电脑。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A2</span><h3>未连接 · 离线空态</h3></span><p>扫码 / 手动输入；ZPW-PC 离线可重试；离线不展示本地历史；一次只连接一台电脑；<b>手机→电脑：电脑离线不能发送、无队列</b>；无角标。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="android-states/a3-select-device.png" target="_blank" rel="noopener">
         <span class="ov-card-img"><img src="android-states/a3-select-device.png" alt="A3 选择设备 发送文件"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A3</span><h3>选择设备 · 发送文件</h3></span><p>只列当前电脑 ZPW-PC；设计稿.zip 18.4 MB；电脑离线不能发送、不排队；TTL 10 分钟。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A3</span><h3>选择设备 · 发送文件</h3></span><p>只列当前电脑 ZPW-PC；设计稿.zip 18.4 MB；电脑离线不能发送、不排队；邀请自创建起 10 分钟内有效。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="android-states/a4-receive-invite.png" target="_blank" rel="noopener">
         <span class="ov-card-img"><img src="android-states/a4-receive-invite.png" alt="A4 待接收 来自 ZPW-PC 的邀请"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A4</span><h3>待接收 · 来自电脑</h3></span><p>2 个文件 · 6.0 MB；保存位置 下载/LanClip；接受后才下载正文；保持前台。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A4</span><h3>待接收 · 来自电脑</h3></span><p>2 个文件 · 6.0 MB；保存位置 下载/LanClip；<b>预计需预留约 77 MB</b>（暂存与最终并存，含 64 MiB 余量）；接受后才下载正文；自创建起 10 分钟内有效。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="android-states/a5-transferring.png" target="_blank" rel="noopener">
         <span class="ov-card-img"><img src="android-states/a5-transferring.png" alt="A5 传输中 接收队列"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A5</span><h3>传输中 · 接收队列</h3></span><p>85% · 5.1/6.0 MB；原图已保存、合同.pdf 50%；一处通栏 [取消传输]；前台提醒。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A5</span><h3>传输中 · 接收队列</h3></span><p>85% · 5.1/6.0 MB；原图已保存、合同.pdf 50%；预留约 77 MB；一处通栏 [取消传输]；前台提醒；无角标。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="android-states/a6-partial-failure.png" target="_blank" rel="noopener">
         <span class="ov-card-img"><img src="android-states/a6-partial-failure.png" alt="A6 部分失败 传输中断"></span>
@@ -1656,11 +1729,11 @@ body.capture-board .board{display:block}
       </a>
       <a class="ov-card" href="android-states/a7-sender-pending.png" target="_blank" rel="noopener">
         <span class="ov-card-img"><img src="android-states/a7-sender-pending.png" alt="A7 发送等待 三种进行中状态"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A7</span><h3>发送等待 · 三种进行中状态</h3></span><p>等待接受 09:42 → 正在发送 68% → 等待对方保存 18.4/18.4 MB；不显示已保存，不把已发送当成功。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A7</span><h3>发送等待 · 三种进行中状态</h3></span><p>手机→电脑方向设计对照（<b>运行时只显示当前状态</b>）：等待接受 09:42 → 正在发送 68% → 等待对方保存 18.4/18.4 MB；电脑离线不能发起、无离线等待；都不是成功。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
       <a class="ov-card" href="android-states/a8-transfer-disabled.png" target="_blank" rel="noopener">
         <span class="ov-card-img"><img src="android-states/a8-transfer-disabled.png" alt="A8 文件传输未启用 占位"></span>
-        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A8</span><h3>文件传输未启用 · 占位</h3></span><p>底栏「文件」可达但无任何文件操作；剪贴板照常；当前电脑 ZPW-PC 仅剪贴板。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
+        <span class="ov-card-body"><span class="ov-card-title"><span class="no">A8</span><h3>文件传输未启用 · 占位</h3></span><p>底栏「文件」可达但无任何文件操作；剪贴板照常；当前电脑 ZPW-PC 仅剪贴板；无角标。</p><span class="ov-card-links"><span>打开原图 ↗</span></span></span>
       </a>
     </div>
   </section>
@@ -1701,7 +1774,7 @@ body.capture-board .board{display:block}
   </section>
 
   <div class="ov-foot">
-    <span>LanClip · Phase 06-R · Signal Paper / 信号纸 · 设计评审稿 v1.1 · 2026-12-18 · 本目录所有 HTML 与 PNG 均为设计原型，不包含可用的配对凭据（二维码为示例图案、配对码为占位符），未改动生产代码、资源、包名、应用名或图标。应用图标暂用推荐候选 F「双屏一线」，最终待用户确认。</span>
+    <span>LanClip · Phase 06-R2 · Signal Paper / 信号纸 · 设计评审稿 v1.2 · 2026-12-19 · 本目录所有 HTML 与 PNG 均为设计原型，不包含可用的配对凭据（二维码为示例图案、配对码为占位符），未改动生产代码、资源、包名、应用名或图标。应用图标仍用推荐 F「双屏一线」；不新增候选、暂不替换正式应用图标（定稿前生产资源不改）。</span>
     <span><a href="ui-prototype.html">交互原型</a> · <a href="windows-board.png">Windows 总览板</a> · <a href="android-board.png">Android 总览板</a> · <a href="../../../roadmap/06-ui-prototypes.md">设计说明</a></span>
   </div>
 </main>

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Export the Phase 06-R mockups as PNG with headless Edge (CLI screenshots only).
+"""Export the Phase 06-R2 mockups as PNG with headless Edge (CLI screenshots only).
 
 Safety / process hygiene (after the 06-R leak review):
   * ONE blocking Edge CLI process per screenshot (`subprocess.run` waits for exit);
@@ -8,15 +8,18 @@ Safety / process hygiene (after the 06-R leak review):
   * at most 3 attempts per image, then a hard error (no unbounded retry);
   * never touches the user's Edge profile and never kills browser processes by name.
 
-Board heights are fixed layout constants (Windows 2×4 grid → 4519 px; Android 4×2 grid
-→ 2371 px). If the board markup/CSS changes, re-check the exported PNG size and update
-BOARDS (verify.py asserts the expected sizes). Frame sizes are fixed by the design.
+Boards: the page is rendered at a generous viewport height (capture height), then the
+bottom paper padding is trimmed with Pillow: keep everything down to the last row that
+contains dark content (footer text) plus the design bottom padding (Windows 38 px,
+Android 34 px). This keeps the board height content-driven (no clipping, no dead space)
+without any CDP / in-page measurement. After exporting, verify.py asserts the resulting
+sizes; if footer text is ever missing (clipped), increase the capture height.
 
 Writes only inside docs/design/phase-06/ui/.
-Usage:  python export.py            # all 16 frames + 2 boards
-        python export.py frames     # individual frames only
-        python export.py boards     # boards only
-        python export.py w7 a8      # selected frames
+Usage:  python export.py              # all 16 frames + 2 boards
+        python export.py frames       # individual frames only
+        python export.py boards       # boards only
+        python export.py w3 w4 w7 a1 a2 a3 a4 a5 a6 a7 a8 win android   # selected (minimal re-export)
 """
 import shutil
 import subprocess
@@ -49,8 +52,9 @@ AND = [
     ("a8", "android-states/a8-transfer-disabled.png", 393, 852),
 ]
 BOARDS = [
-    ("win", "windows-board.png", 2880, 4519),
-    ("android", "android-board.png", 1840, 2371),
+    # kind, file, width, generous capture height, bottom padding kept after trim
+    ("win", "windows-board.png", 2880, 4750, 38),
+    ("android", "android-board.png", 1840, 2650, 34),
 ]
 
 BASE_FLAGS = [
@@ -125,6 +129,29 @@ def size_of(rel: str):
         return None
 
 
+def trim_board(path: Path, pad: int) -> None:
+    """Trim the paper below the board footer: keep down to the last dark content row + pad."""
+    from PIL import Image
+    with Image.open(path) as im:
+        rgb = im.convert("RGB")
+        w, h = rgb.size
+        px = rgb.load()
+        last = 0
+        for y in range(h - 1, -1, -1):
+            dark = 0
+            for x in range(0, w, 3):
+                r, g, b = px[x, y]
+                if r + g + b < 450:  # footer text / small brand mark; paper is ~720
+                    dark += 1
+                    if dark >= 2:
+                        break
+            if dark >= 2:
+                last = y
+                break
+        new_h = min(h, last + 1 + pad)
+        rgb.crop((0, 0, w, new_h)).save(path)
+
+
 def main() -> None:
     which = [a.lower() for a in sys.argv[1:]]
     do_all = not which
@@ -137,13 +164,16 @@ def main() -> None:
             shot(file_url(f"capture.html?id={sid}"), rel, w, h)
             print("frame", sid, size_of(rel), rel, flush=True)
 
-    for kind, rel, w, h in BOARDS:
+    for kind, rel, w, guess_h, pad in BOARDS:
         if do_boards or kind in wanted or f"board-{kind}" in wanted:
-            shot(file_url(f"capture.html?board={kind}"), rel, w, h, budget=3200)
+            out = shot(file_url(f"capture.html?board={kind}"), rel, w, guess_h, budget=3200)
+            trim_board(out, pad)
             sz = size_of(rel)
             print("board", kind, "shot", sz, rel, flush=True)
-            if sz and (sz[0] != w or sz[1] != h):
-                print(f"  WARNING: screenshot size {sz} differs from expected {(w, h)}; update BOARDS after checking layout.", flush=True)
+            if sz and sz[0] != w:
+                print(f"  WARNING: board width {sz[0]} differs from {w}.", flush=True)
+            if sz and sz[1] >= guess_h:
+                print("  WARNING: board may be clipped; increase the capture height in BOARDS.", flush=True)
 
 
 if __name__ == "__main__":
