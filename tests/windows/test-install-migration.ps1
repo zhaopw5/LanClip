@@ -123,6 +123,26 @@ function New-SyntheticData([string]$Dir) {
     [IO.File]::WriteAllBytes((Join-Path $Dir 'media\c_test.bin'), [byte[]](1,2,3,4,5,6,7,8))
 }
 
+function Set-TestHiddenAttribute([string]$Path) {
+    $attrs = [IO.File]::GetAttributes($Path)
+    [IO.File]::SetAttributes($Path, ($attrs -bor [IO.FileAttributes]::Hidden))
+}
+
+function Test-TestHiddenAttribute([string]$Path) {
+    return (([IO.File]::GetAttributes($Path) -band [IO.FileAttributes]::Hidden) -ne 0)
+}
+
+function Get-StructureSnapshot([string]$Root) {
+    # Full recursive snapshot under Root: relative path, type, attributes, and file SHA-256. Used to
+    # prove a refused install changed nothing and left no staging/rollback/failed residue.
+    if (-not (Test-Path -LiteralPath $Root)) { return @() }
+    return @(Get-ChildItem -LiteralPath $Root -Recurse -Force -ErrorAction Stop | ForEach-Object {
+        $rel = $_.FullName.Substring((Resolve-Path -LiteralPath $Root).Path.TrimEnd('\').Length + 1)
+        if ($_.PSIsContainer) { "D|$rel|$([int]$_.Attributes)" }
+        else { "F|$rel|$([int]$_.Attributes)|$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash)" }
+    } | Sort-Object)
+}
+
 function Test-MarkerDataDir([string]$InstallDir, [string]$ExpectedDataDir) {
     $marker = Join-Path $InstallDir 'lanclip-installed.flag'
     if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { return $false }
@@ -510,12 +530,57 @@ Assert 'T11e non-interactive concurrent write rejected, sentinel+target preserve
     $failed15 = @(Get-ChildItem -LiteralPath (Split-Path -Parent $inst15) -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'LanClip.failed-*' })
     Assert 'T15 current install/backup marker unchanged; no failed-rollback dir created' (((Get-FileHash -LiteralPath (Join-Path $inst15 'lanclip-installed.flag') -Algorithm SHA256).Hash -eq $currentMarker15) -and ((Get-FileHash -LiteralPath $badBackupMarker15 -Algorithm SHA256).Hash -eq $badBackupHash15) -and (Test-Path -LiteralPath (Join-Path $rollbackDir15[0].FullName 'LanClip.exe')) -and ($failed15.Count -eq 0))
 
+    # T16 (Phase 05-R3): a non-LanClip existing install directory is replaceable ONLY when it has
+    # zero direct children. A directory containing only an empty subdirectory (or a hidden file /
+    # hidden empty subdirectory) must be refused with no changes and no staging/rollback residue.
+    Write-Host "`n=== T16 non-LanClip install dir with only empty subdir / hidden item must be refused ==="
+    $c16 = Join-Path $workFull 'case16'
+    $base16 = Join-Path $c16 'Programs'
+    New-Item -ItemType Directory -Force -Path $base16 | Out-Null
+    function Invoke-T16Case {
+        param([string]$Name, [string]$Kind)
+        $inst = Join-Path $base16 $Name
+        New-Item -ItemType Directory -Force -Path $inst | Out-Null
+        if ($Kind -eq 'empty-dir') {
+            New-Item -ItemType Directory -Force -Path (Join-Path $inst 'empty-sub') | Out-Null
+        }
+        elseif ($Kind -eq 'hidden-file') {
+            $f = Join-Path $inst 'hidden-file.txt'
+            Set-Content -LiteralPath $f -Value 'hidden sentinel' -Encoding UTF8
+            Set-TestHiddenAttribute $f
+        }
+        elseif ($Kind -eq 'hidden-empty-dir') {
+            $d = Join-Path $inst 'hidden-empty-sub'
+            New-Item -ItemType Directory -Force -Path $d | Out-Null
+            Set-TestHiddenAttribute $d
+        }
+        $before = @(Get-StructureSnapshot $c16)
+        $r = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst, '-BackupRoot', (Join-Path $c16 'backups'))
+        $after = @(Get-StructureSnapshot $c16)
+        $residue = @(Get-ChildItem -LiteralPath $c16 -Recurse -Force -ErrorAction SilentlyContinue | Where-Object {
+            $_.Name -like '*.staging-*' -or $_.Name -like '*.rollback-*' -or $_.Name -like '*.failed-*' -or $_.Name -eq 'LanClip.exe'
+        })
+        return [pscustomobject]@{ Inst = $inst; Result = $r; Before = $before; After = $after; Residue = $residue }
+    }
+
+    $t16a = Invoke-T16Case -Name 'ForeignEmptySubdir' -Kind 'empty-dir'
+    Assert 'T16a non-LanClip dir with ONLY an empty subdir is refused' (($t16a.Result.Code -ne 0) -and ($t16a.Result.Output -match 'not a LanClip install') -and ($t16a.Result.Output -match 'contains 1 direct child item')) $t16a.Result.Output
+    Assert 'T16a original structure unchanged (empty subdir still present/empty; no residue/backups)' (($t16a.Before -join "`n") -eq ($t16a.After -join "`n") -and (Test-Path -LiteralPath (Join-Path $t16a.Inst 'empty-sub') -PathType Container) -and (@(Get-ChildItem -LiteralPath (Join-Path $t16a.Inst 'empty-sub') -Force).Count -eq 0) -and ($t16a.Residue.Count -eq 0) -and (-not (Test-Path -LiteralPath (Join-Path $c16 'backups'))))
+
+    $t16b = Invoke-T16Case -Name 'ForeignHiddenFile' -Kind 'hidden-file'
+    Assert 'T16b non-LanClip dir with ONLY a hidden file is refused' (($t16b.Result.Code -ne 0) -and ($t16b.Result.Output -match 'not a LanClip install') -and ($t16b.Result.Output -match 'contains 1 direct child item')) $t16b.Result.Output
+    Assert 'T16b hidden file preserved (still hidden; structure unchanged; no residue/backups)' (($t16b.Before -join "`n") -eq ($t16b.After -join "`n") -and (Test-Path -LiteralPath (Join-Path $t16b.Inst 'hidden-file.txt') -PathType Leaf) -and (Test-TestHiddenAttribute (Join-Path $t16b.Inst 'hidden-file.txt')) -and ($t16b.Residue.Count -eq 0) -and (-not (Test-Path -LiteralPath (Join-Path $c16 'backups'))))
+
+    $t16c = Invoke-T16Case -Name 'ForeignHiddenEmptyDir' -Kind 'hidden-empty-dir'
+    Assert 'T16c non-LanClip dir with ONLY a hidden empty subdir is refused' (($t16c.Result.Code -ne 0) -and ($t16c.Result.Output -match 'not a LanClip install') -and ($t16c.Result.Output -match 'contains 1 direct child item')) $t16c.Result.Output
+    Assert 'T16c hidden empty subdir preserved (still hidden; structure unchanged; no residue/backups)' (($t16c.Before -join "`n") -eq ($t16c.After -join "`n") -and (Test-Path -LiteralPath (Join-Path $t16c.Inst 'hidden-empty-sub') -PathType Container) -and (Test-TestHiddenAttribute (Join-Path $t16c.Inst 'hidden-empty-sub')) -and ($t16c.Residue.Count -eq 0) -and (-not (Test-Path -LiteralPath (Join-Path $c16 'backups'))))
+
     Write-Host ''
     if ($script:failed -gt 0) {
         Write-Host "FAILED: $($script:failed) failed, $($script:passed) passed"
         exit 1
     }
-    Write-Host "OK: $($script:passed) checks passed (T0-T15)"
+    Write-Host "OK: $($script:passed) checks passed (T0-T16)"
 }
 finally {
     if ($p8 -and -not $p8.HasExited) {

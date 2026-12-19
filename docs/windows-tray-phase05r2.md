@@ -1,5 +1,7 @@
 # Phase 05-R2：第二轮复审修复（安装器与回滚；0.1.4 源码，未部署）
 
+> 后续修订：Phase 05-R3（2026-12-19）把安装目录归属预检改为**直接子项检查**（无 `-File`/`-Recurse`，含空目录与隐藏项），并新增 T16 负向测试；见 [`windows-tray-phase05r3.md`](windows-tray-phase05r3.md)。本文件保留 05-R2 原始记录。
+
 > 对应远程复审（对 `f289ca0` 的复审）。**范围控制**：只改安装器与测试，不改变已通过审查的托盘实现（`windows/UI/TrayIconHost.cs`、`TrayMessageWindow` 未动），不改应用源码、不改版本号（仍 0.1.4）、不生成/发布安装包、不安装/部署、不碰真实数据；正式生产仍是 0.1.3 旧界面。06-R2 仅设计修订，为另一个独立提交。
 >
 > 基线：`f289ca0`（Phase 06-R）→ 本提交（05-R2）。隔离验证构建沿用阶段 05-R 的 `%LOCALAPPDATA%\LanClipTrayAB\phase05r\artifact\LanClip.exe`（0.1.4 + 05-R；旧界面，仅测试用，不是交付 EXE）。

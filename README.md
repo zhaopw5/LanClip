@@ -52,6 +52,15 @@ LanClip 是一个 Windows 桌面端 + Android 客户端的个人局域网协同�
 - **托盘 HWND 测试**：`test-tray-hwnd.ps1` 每次 hide/restore 都断言窗口状态、tray HWND 存活/不变、外部 GetRect S_OK、日志无失败；10/10 hide + 10/10 restore 全检，**33/33**。
 - 验证：安装 **91/91**（T0–T15）；托盘 HWND **33/33**；回归单测 38/38、marker 17/17、build 23/23、托盘 41/41。**托盘实现/模块架构/应用源码未改；未升版本、未生成/部署 EXE/APK；生产 0.1.3 未动。**
 
+## Phase 05-R3 定向修正：安装目录归属判断（0.1.4 源码，未部署）
+
+第三轮复审修复（独立提交；见 `docs/windows-tray-phase05r3.md`）：
+
+- **问题**：安装目录归属预检用 `Get-ChildItem -Recurse -File` 统计文件，会把“没有 marker、但只有空子目录/隐藏目录”的非 LanClip 目录误判为空目录并允许替换。
+- **修正**：改为**直接子项检查** `Get-ChildItem -LiteralPath $installFull -Force -ErrorAction Stop`（去掉 `-File` 与 `-Recurse`）；`-Force` 包含隐藏文件/隐藏目录；没有合法 marker 时只有**没有任何子项（Count=0）**才允许替换；枚举失败直接拒绝（保留 `LANCLIP_TEST_FAIL_INSTALL_ENUM` 钩子）。
+- **T16 负向测试**：仅空子目录（T16a）、仅隐藏文件（T16b）、仅隐藏空子目录（T16c）的非 LanClip 安装目录全部被拒绝；递归结构快照（路径+类型+属性+SHA-256）前后一致，空/隐藏子项保留，无 `LanClip.exe`/staging/rollback/failed/backups 残留。**安装套件 97/97（T0–T16）**，原有安装迁移测试全部回归通过。
+- **范围**：只改安装器归属预检与安装测试；托盘/模块架构/应用源码未动；未升版本、未生成/部署 EXE/APK；生产 0.1.3 未动。
+
 ## 0. 0.1.4 更新（Phase 05 复审修复，**源码/隔离验证已构建，尚未部署**）
 
 > ⚠️ **没有安装、没有替换正式实例，也没有读写真实用户数据**。已安装生产版仍是 **0.1.3**（`C:\Users\zpw\AppData\Local\Programs\LanClip\LanClip.exe`、数据 `%LOCALAPPDATA%\LanClip\data`）。0.1.4 的隔离构建（`%LOCALAPPDATA%\LanClipTrayAB\phase05\artifact\LanClip.exe`）与 Android APK（`android\build\outputs\LanClip-android.apk`）**仍是旧界面/旧图标，不是 Phase 06 设计稿的可运行版本**；05-R 的修复也只验证、未部署。完整说明见 [`docs\windows-tray-phase05.md`](docs/windows-tray-phase05.md)、[`docs\windows-tray-phase05r.md`](docs/windows-tray-phase05r.md)。

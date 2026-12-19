@@ -266,12 +266,16 @@ if (($legacyUnderSource -or $sourceUnderLegacy) -and -not ($legacyFull.Equals((J
 $installExists = Test-Path -LiteralPath $installFull
 if ($installExists) {
     if (-not (Test-Path -LiteralPath $installFull -PathType Container)) { throw "InstallDir exists but is not a directory: $installFull" }
-    # Phase 05-R2: never suppress read errors here. A read failure used to look like "0 files" and
-    # could let a non-LanClip directory be treated as an empty/owned install and replaced.
+    # Phase 05-R3: an existing install directory WITHOUT a valid install marker is replaceable only
+    # when it is completely empty: "empty" means NO child entries at all (files OR directories,
+    # hidden/visible). Inspect direct children only (no -File and no -Recurse). A directory that
+    # contains only empty subdirectories is NOT empty and must be refused. Enumeration failures
+    # must abort the install (never treated as empty).
     if ($env:LANCLIP_TEST_FAIL_INSTALL_ENUM -eq '1') { throw 'injected failure enumerating install directory (test hook)' }
-    $installFiles = @(Get-ChildItem -LiteralPath $installFull -Recurse -File -Force -ErrorAction Stop)
-    $isLanClipInstall = (Test-Path -LiteralPath (Join-Path $installFull 'lanclip-installed.flag')) -or ($installFiles.Count -eq 0)
-    if (-not $isLanClipInstall) { throw "InstallDir exists and is not a LanClip install; refusing to replace: $installFull" }
+    $installChildren = @(Get-ChildItem -LiteralPath $installFull -Force -ErrorAction Stop)
+    $hasInstallMarker = Test-Path -LiteralPath (Join-Path $installFull 'lanclip-installed.flag')
+    $isLanClipInstall = $hasInstallMarker -or ($installChildren.Count -eq 0)
+    if (-not $isLanClipInstall) { throw "InstallDir exists and is not a LanClip install (contains $($installChildren.Count) direct child item(s) and no installed marker); refusing to replace: $installFull" }
 }
 
 # ----- Preflight: data migration target/source -----

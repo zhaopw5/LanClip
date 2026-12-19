@@ -1,5 +1,12 @@
 # LanClip 更新记录
 
+## 0.1.4-R3（Phase 05-R3：安装目录归属判断定向修正；源码未部署）
+
+- **问题**：归属预检用 `Get-ChildItem -Recurse -File` 只数文件，会把仅含空子目录/隐藏目录的非 LanClip 安装目录误判为空目录并允许替换。
+- **修正**：改用直接子项 `Get-ChildItem -LiteralPath $installFull -Force -ErrorAction Stop`（去 `-File`、去 `-Recurse`；含隐藏文件/隐藏目录）；无合法 marker 时只有零子项（Count=0）才允许替换；枚举失败直接拒绝（`-ErrorAction Stop` + `LANCLIP_TEST_FAIL_INSTALL_ENUM` 钩子）。
+- **T16 负向测试**：T16a 仅空子目录、T16b 仅隐藏文件、T16c 仅隐藏空子目录 → 全部拒绝；递归结构快照（路径/类型/属性/SHA-256）前后一致；空/隐藏子项保留；无 `LanClip.exe`/staging/rollback/failed/backups 残留。安装套件 **97/97**（T0–T16），原有安装迁移测试回归通过。
+- **范围**：只改安装器归属预检与安装测试；托盘/模块架构/应用源码未动；未升版本（仍 0.1.4）、未生成/部署新 EXE/APK/安装包；生产 0.1.3 与真实数据未动。详见 `docs/windows-tray-phase05r3.md`。
+
 ## 设计评审修订（Phase 06-R2，第二轮复审；0.1.4 设计稿，未实施、未发布）
 
 > 仅设计文档/原型修订；不改已通过审查的模块化架构/双宿主/`HostSupervisor`/托盘实现；不改生产代码/资源/图标/版本；不生成/部署 EXE/APK；不新增图标候选；未开始 Phase 07。评审入口：`docs/roadmap/06-design-review.md`。
