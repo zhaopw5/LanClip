@@ -1,4 +1,4 @@
-# Phase 07-F — independent verification of the NEW 0.2.0-preview.1 Windows build (Signal Paper UI).
+# Phase 07-F verification of the NEW Windows build (Signal Paper UI) — **DISABLED BY DEFAULT (R1-1)**.
 # Isolated: own runRoot under %LOCALAPPDATA%\LanClipTrayAB\phase07\qa-07f-new-<id>, fresh data dirs,
 # free ports, copies of the final artifact; only own PIDs are stopped (exe-path matched); only the own
 # runRoot is removed. No real data / install / autostart / firewall / ACL / Explorer restart.
@@ -15,10 +15,14 @@
 #      services untouched, single listener, every text processed exactly once, no echo.
 #   P6 close dialog -> minimize to tray -> second launch restore (1 cycle); then 10 clean exit/relaunch
 #      cycles via the real close dialog ("退出程序").
-#   P7 final exit, inventory, clipboard restore + readback, evidence copy.
+#   P7 final exit, inventory, evidence copy.
 #
-# Clipboard: text snapshot in runRoot only (never evidence), restored with 3 fallbacks + readback in
-# finally; runRoot preserved if restore fails. Run only when the clipboard is not important.
+# R1-1 clipboard isolation: this flow launches the real old 0.1.4 baseline (cannot inject a clipboard
+# substitute) and POSTs /api/clips (the server writes the OS clipboard).  DEFAULT invocation therefore
+# prints SKIP + CLIPBOARD_GUARD and exits 0 BEFORE creating anything or launching a program.  Real runs
+# only in an independent test session / VM attested by LANCLIP_CLIPBOARD_ISOLATION=independent-session
+# + LANCLIP_CLIPBOARD_VM=1 (or, in a future revision, a verified new-build OS-clipboard suppression seam;
+# not yet integrated → SKIP).  No pre-existing clipboard content is read/saved; no snapshot/restore.
 #
 # Usage: pwsh -NoProfile -File tests\phase07\verify-07f-new-windows.ps1 [-NavSwitches 100] [-Texts 100] ...
 [CmdletBinding()]
@@ -27,7 +31,7 @@ param(
     [string]$OldArtifact = '',
     [string]$EvidenceRoot = '',
     [string]$RunId = '',
-    [int]$Pages = 100,
+    [int]$ProtocolPolls = 100,
     [int]$Texts = 100,
     [int]$Reconnect = 10,
     [int]$NavSwitches = 100,
@@ -39,6 +43,12 @@ param(
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 $OutputEncoding = [Text.Encoding]::UTF8
+
+. (Join-Path $PSScriptRoot 'clipboard-safety.ps1')
+if (-not (Test-P7IsolatedSession)) {
+    Write-P7Skip -Entry 'verify-07f-new-windows.ps1' -Reason 'launches the old 0.1.4 baseline and POSTs /api/clips (server writes the OS clipboard); default = SKIP before launching/copying anything. Requires an attested independent test session/VM (LANCLIP_CLIPBOARD_ISOLATION=independent-session + LANCLIP_CLIPBOARD_VM=1) or a verified new-build suppression seam (not yet integrated). No snapshot/restore; no OS clipboard access.'
+    exit 0
+}
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $Artifact) { $Artifact = Join-Path $env:LOCALAPPDATA 'LanClipTrayAB\phase07\win-dev\artifact' }
 if (-not $OldArtifact) { $OldArtifact = Join-Path $repo '.tmp\phase07\baseline\windows\phase05r-artifact' }
@@ -58,7 +68,6 @@ New-Item -ItemType Directory -Force -Path $runRoot, $ev | Out-Null
 
 $transcript = Join-Path $ev 'transcript.log'
 $script:Passed = 0; $script:Failed = 0; $script:Notes = New-Object System.Collections.ArrayList; $script:Launched = New-Object System.Collections.ArrayList
-$script:HadClipText = $false; $script:OrigClipText = $null; $script:ClipRestored = $false
 $script:StartedAt = Get-Date; $script:Completed = $false
 $script:OldPids = New-Object System.Collections.ArrayList; $script:NewPids = New-Object System.Collections.ArrayList
 $newExe = $null; $oldExe = $null; $dataUp = $null; $port1 = 0
@@ -68,31 +77,8 @@ function Mask([string]$s) { if ($null -eq $s) { return '' }; return ($s -replace
 function Assert([string]$name, [bool]$cond, [string]$detail = '') { if ($cond) { $script:Passed++; Log "PASS $name" } else { $script:Failed++; Log "FAIL $name | $detail" } }
 function Note([string]$msg) { [void]$script:Notes.Add($msg); Log "NOTE $msg" }
 
-# ---------------- clipboard helpers (STA subprocess; snapshot kept in memory + runRoot temp file) ----------------
-function Invoke-Sta([string]$script) {
-    $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($script))
-    $out = & powershell.exe -NoProfile -Sta -EncodedCommand $enc 2>&1
-    return (($out | Out-String).Trim())
-}
-function Get-ClipboardText {
-    $b64 = Invoke-Sta 'Add-Type -AssemblyName System.Windows.Forms; $t=[Windows.Forms.Clipboard]::GetText(); [Console]::Out.Write([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($t)))'
-    if (-not $b64) { return '' }
-    return [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b64))
-}
-function Set-ClipboardText([string]$text) {
-    $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($text))
-    $r = Invoke-Sta "Add-Type -AssemblyName System.Windows.Forms; `$t=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('$b64')); [Windows.Forms.Clipboard]::SetText(`$t); [Console]::Out.Write('ok')"
-    if ($r -notmatch 'ok') { throw "Set-ClipboardText failed: $r" }
-}
-function Restore-ClipboardText([string]$text) {
-    for ($round = 0; $round -lt 2; $round++) {
-        try { Set-ClipboardText $text; if ((Get-ClipboardText) -eq $text) { return $true } } catch { Log "restore attempt $round via STA subprocess failed: $($_.Exception.Message)" }
-        try { Set-Clipboard -Value $text; Start-Sleep -Milliseconds 200; if ((Get-ClipboardText) -eq $text) { return $true } } catch { Log "restore attempt $round via Set-Clipboard failed: $($_.Exception.Message)" }
-        try { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Clipboard]::SetText($text); Start-Sleep -Milliseconds 200; if ((Get-ClipboardText) -eq $text) { return $true } } catch { Log "restore attempt $round via direct WinForms failed: $($_.Exception.Message)" }
-        Start-Sleep -Milliseconds 350
-    }
-    return $false
-}
+# ---------------- clipboard helpers: R1-1 — NO snapshot/restore; all OS access via clipboard-safety.ps1,
+# only reachable in an attested independent test session/VM. Default mode never reaches this file.
 
 # ---------------- Win32 / UIA helpers ----------------
 Add-Type -AssemblyName UIAutomationClient
@@ -195,12 +181,8 @@ function Close-Dialog-And-Exit([int]$procId) {
     return $true
 }
 
-# ---------------- clipboard snapshot ----------------
-try {
-    $snap = Invoke-Sta 'Add-Type -AssemblyName System.Windows.Forms; if([Windows.Forms.Clipboard]::ContainsText()){ $t=[Windows.Forms.Clipboard]::GetText(); [Console]::Out.Write("T|"+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($t))) } else { [Console]::Out.Write("N") }'
-    if ($snap -match '^T\|(.+)$') { $script:HadClipText=$true; $script:OrigClipText=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Matches[1])); [IO.File]::WriteAllText((Join-Path $runRoot 'clipboard-snapshot.b64'), $Matches[1], [Text.UTF8Encoding]::new($false)); Note "clipboard before run: text present (length=$($script:OrigClipText.Length)); snapshot saved in runRoot temp file" }
-    else { Note 'clipboard before run: no text (non-text clipboard is not overwritten by this script? POSTs will write text; restore skipped)' }
-} catch { Note "clipboard snapshot failed: $($_.Exception.Message)" }
+# R1-1: no pre-existing clipboard content is read or saved (no snapshot, no base64 file, no restore).
+Note 'R1-1: isolated-session mode; no pre-existing clipboard snapshot/restore is performed'
 
 $exitCode = 1
 try {
@@ -300,13 +282,13 @@ try {
     # ================= P3: protocol stress on new Windows =================
     if (-not $SkipStress) {
         $stressOut = Join-Path $ev 'stress-new.json'
-        Log "=== P3 stress-protocol.py (new build) pages=$Pages texts=$Texts reconnect=$Reconnect ==="
-        & python (Join-Path $PSScriptRoot 'stress-protocol.py') --base-url "http://127.0.0.1:$port1" --token-file $tokenFile --pid $pNew.Id --pages $Pages --texts $Texts --reconnect $Reconnect --label 'new-windows' --out $stressOut 2>&1 | Tee-Object -FilePath (Join-Path $ev 'stress-new.log') | Select-Object -Last 14 | ForEach-Object { Log $_ }
+        Log "=== P3 stress-protocol.py (new build) protocol-polls=$ProtocolPolls texts=$Texts reconnect=$Reconnect ==="
+        & python (Join-Path $PSScriptRoot 'stress-protocol.py') --base-url "http://127.0.0.1:$port1" --token-file $tokenFile --pid $pNew.Id --protocol-polls $ProtocolPolls --texts $Texts --reconnect $Reconnect --label 'new-windows' --out $stressOut 2>&1 | Tee-Object -FilePath (Join-Path $ev 'stress-new.log') | Select-Object -Last 14 | ForEach-Object { Log $_ }
         $stressExit = $LASTEXITCODE
-        Assert 'P3.1 stress on new build: pages/texts/reconnect all recovered, 0 errors' ($stressExit -eq 0) "exit=$stressExit"
+        Assert 'P3.1 stress on new build: protocol-polls/texts/reconnect all recovered, 0 errors' ($stressExit -eq 0) "exit=$stressExit"
         if (Test-Path -LiteralPath $stressOut) {
             $sj = Get-Content -LiteralPath $stressOut -Raw -Encoding UTF8 | ConvertFrom-Json
-            Log "stress: pages=$($sj.scenarios.pages.attempted)/$($sj.scenarios.pages.attempted - $sj.scenarios.pages.failed) in $($sj.scenarios.pages.elapsedSec)s; texts=$($sj.scenarios.texts.attempted) failed=$($sj.scenarios.texts.failed) seqs=$($sj.scenarios.texts.firstSeq)..$($sj.scenarios.texts.lastSeq) readback=$($sj.scenarios.texts.readBackCount) elapsed=$($sj.scenarios.texts.elapsedSec)s; reconnect=$($sj.scenarios.reconnect.recovered)/$($sj.scenarios.reconnect.attempted) in $($sj.scenarios.reconnect.elapsedSec)s"
+            Log "stress: protocol-polls=$($sj.scenarios.protocol_poll.attempted)/$($sj.scenarios.protocol_poll.attempted - $sj.scenarios.protocol_poll.failed) in $($sj.scenarios.protocol_poll.elapsedSec)s; texts=$($sj.scenarios.texts.attempted) failed=$($sj.scenarios.texts.failed) seqs=$($sj.scenarios.texts.firstSeq)..$($sj.scenarios.texts.lastSeq) readback=$($sj.scenarios.texts.readBackCount) elapsed=$($sj.scenarios.texts.elapsedSec)s; reconnect=$($sj.scenarios.reconnect.recovered)/$($sj.scenarios.reconnect.attempted) in $($sj.scenarios.reconnect.elapsedSec)s"
             Log ("process before: " + ($sj.processBefore | ConvertTo-Json -Compress)); Log ("process after: " + ($sj.processAfter | ConvertTo-Json -Compress))
             Assert 'P3.2 texts: 100 contiguous/ordered/no dup/no PC echo (per stress JSON)' ($sj.scenarios.texts.seqContiguousExpected -and $sj.scenarios.texts.ordered -and $sj.scenarios.texts.noDuplicates -and $sj.scenarios.texts.noPcEcho -and $sj.scenarios.texts.failed -eq 0)
             Assert 'P3.3 reconnect 10/10 recovered (per stress JSON)' ($sj.scenarios.reconnect.recovered -eq $Reconnect)
@@ -463,20 +445,14 @@ finally {
     foreach ($id in @($script:NewPids + $script:OldPids)) { try { $c=Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue; if ($c) { Log "WARN own process still alive: pid=$id exe=$($c.ExecutablePath)" } } catch {} }
     # copy logs if not yet copied (failure path)
     try { if (-not (Test-Path -LiteralPath (Join-Path $ev 'applogs'))) { $l = Join-Path $dataUp 'logs'; if (Test-Path -LiteralPath $l) { Copy-Item -LiteralPath $l -Destination (Join-Path $ev 'applogs') -Recurse -Force } } } catch {}
-    # restore clipboard
-    try {
-        if ($script:HadClipText -and -not $script:ClipRestored) {
-            $script:ClipRestored = Restore-ClipboardText $script:OrigClipText
-            if ($script:ClipRestored) { Note "clipboard restored to pre-run text (length=$($script:OrigClipText.Length); readback ok=True)"; try { Remove-Item -LiteralPath (Join-Path $runRoot 'clipboard-snapshot.b64') -Force -ErrorAction SilentlyContinue } catch {} }
-            else { Note "CLIPBOARD RESTORE FAILED — snapshot kept at $(Join-Path $runRoot 'clipboard-snapshot.b64'); runRoot preserved" }
-        } elseif (-not $script:HadClipText) { Note 'clipboard had no text at start; no text restore performed' }
-    } catch { Note "clipboard restore threw: $($_.Exception.Message)" }
+    # R1-1: no snapshot/restore.  Isolated session only: leave a synthetic sentinel, never unknown content.
+    try { Invoke-P7SystemClipboard -Operation 'write' -Text 'QA-P7-ISOLATED-SESSION-END' | Out-Null } catch { Note "isolated-session clipboard end-state write failed: $($_.Exception.Message)" }
     $ended = Get-Date
-    $res = [ordered]@{ runId=$RunId; startedAt=$script:StartedAt.ToString('o'); endedAt=$ended.ToString('o'); durationSec=[math]::Round(($ended-$script:StartedAt).TotalSeconds,1); artifact=$artifactFull; exeSha256=(Get-FileHash -LiteralPath (Join-Path $appNew 'LanClip.exe') -Algorithm SHA256 -ErrorAction SilentlyContinue).Hash; dllSha256=(Get-FileHash -LiteralPath (Join-Path $appNew 'LanClip.dll') -Algorithm SHA256 -ErrorAction SilentlyContinue).Hash; port=$port1; passed=$script:Passed; failed=$script:Failed; completed=[bool]$script:Completed; clipboardHadText=[bool]$script:HadClipText; clipboardRestored=[bool]$script:ClipRestored; notes=@($script:Notes); evidence=@('transcript.log','uia-snapshots.txt','applogs','interop-new-old.json','interop-new-old.log','stress-new.json','stress-new.log','settings.json','history.json','devices.masked.json') }
+    $res = [ordered]@{ runId=$RunId; startedAt=$script:StartedAt.ToString('o'); endedAt=$ended.ToString('o'); durationSec=[math]::Round(($ended-$script:StartedAt).TotalSeconds,1); artifact=$artifactFull; exeSha256=(Get-FileHash -LiteralPath (Join-Path $appNew 'LanClip.exe') -Algorithm SHA256 -ErrorAction SilentlyContinue).Hash; dllSha256=(Get-FileHash -LiteralPath (Join-Path $appNew 'LanClip.dll') -Algorithm SHA256 -ErrorAction SilentlyContinue).Hash; port=$port1; passed=$script:Passed; failed=$script:Failed; completed=[bool]$script:Completed; clipboardSnapshot='none (R1-1)'; clipboardGuard=(Get-P7ClipboardGuardLine); notes=@($script:Notes); evidence=@('transcript.log','uia-snapshots.txt','applogs','interop-new-old.json','interop-new-old.log','stress-new.json','stress-new.log','settings.json','history.json','devices.masked.json') }
     [IO.File]::WriteAllText((Join-Path $ev 'result.json'), ($res | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
-    Log ("RESULT runId=$RunId passed=$($script:Passed) failed=$($script:Failed) completed=$($script:Completed) clipboardRestored=$($script:ClipRestored)")
-    $clipOk = (-not $script:HadClipText) -or $script:ClipRestored
-    if ($script:Failed -eq 0 -and $script:Completed -and $clipOk) {
+    Log ("RESULT runId=$RunId passed=$($script:Passed) failed=$($script:Failed) completed=$($script:Completed)")
+    Log (Get-P7ClipboardGuardLine)
+    if ($script:Failed -eq 0 -and $script:Completed) {
         $exitCode = 0
         try { $full=[IO.Path]::GetFullPath($runRoot); if ($full.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase) -and (Test-Path -LiteralPath $full)) { Remove-Item -LiteralPath $full -Recurse -Force }; Log "run root cleaned: $runRoot" } catch { Log "run root cleanup failed: $($_.Exception.Message)" }
     } else { Log "run root preserved for inspection: $runRoot" }

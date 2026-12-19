@@ -10,12 +10,20 @@
 [CmdletBinding()]
 param(
     [string]$Label = 'old-baseline',
-    [int]$Pages = 100,
+    [int]$ProtocolPolls = 100,
     [int]$Texts = 100,
     [int]$Reconnect = 10,
     [switch]$SkipInterop
 )
 $ErrorActionPreference = 'Stop'
+
+# R1-1 default safe gate: this probe launches a real new LanClip program,
+# which registers a clipboard listener / may write the OS clipboard; default = SKIP before any launch/copy/runRoot.
+. (Join-Path $PSScriptRoot 'clipboard-safety.ps1')
+if (-not (Test-P7IsolatedSession)) {
+    Write-P7Skip -Entry 'run-07f-baseline.ps1' -Reason 'launches a real new LanClip program (clipboard listener; may read/write the OS clipboard); default = SKIP before launching/copying anything. Independent test session/VM only (LANCLIP_CLIPBOARD_ISOLATION=independent-session + LANCLIP_CLIPBOARD_VM=1); new-build suppression seam not yet integrated. No OS clipboard access.'
+    exit 0
+}
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $artifact = Join-Path $repo '.tmp\phase07\baseline\windows\phase05r-artifact'
@@ -56,7 +64,7 @@ try {
     Start-Sleep -Milliseconds 500
     Write-Host "old baseline up: $((Invoke-RestMethod "http://127.0.0.1:$port/api/ping") | ConvertTo-Json -Compress)"
     Write-Host '=== stress-protocol.py (old Windows, protocol-level) ==='
-    python (Join-Path $PSScriptRoot 'stress-protocol.py') --base-url "http://127.0.0.1:$port" --token-file $tokenFile --pid $p.Id --pages $Pages --texts $Texts --reconnect $Reconnect --label "old-baseline" --out (Join-Path $ev 'stress-old-baseline.json') 2>&1 | Tee-Object -FilePath (Join-Path $ev 'stress-old-baseline.log') | Select-Object -Last 12
+    python (Join-Path $PSScriptRoot 'stress-protocol.py') --base-url "http://127.0.0.1:$port" --token-file $tokenFile --pid $p.Id --protocol-polls $ProtocolPolls --texts $Texts --reconnect $Reconnect --label "old-baseline" --out (Join-Path $ev 'stress-old-baseline.json') 2>&1 | Tee-Object -FilePath (Join-Path $ev 'stress-old-baseline.log') | Select-Object -Last 12
     $stressExit = $LASTEXITCODE
     Write-Host "stress exit=$stressExit"
     $interopExit = 0

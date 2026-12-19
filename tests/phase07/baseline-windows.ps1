@@ -1,10 +1,12 @@
-# Phase 07-A — old 0.1.4 baseline Windows executable: isolated functional baseline run.
+# Phase 07-A baseline (old 0.1.4) — **DISABLED BY DEFAULT (R1-1 clipboard isolation)**.
 #
-# Runs ONLY an isolated copy of the old artifact (phase05r artifact, 0.1.4, old UI) with a fresh
-# data dir + free port under %LOCALAPPDATA%\LanClipTrayAB\phase07\qa-<runId>.  It never touches the
-# real install, real data, auto-start registry, firewall or ACLs.  It kills only the PIDs it
-# launched (matched by exe path).  It changes the system clipboard for a short while, snapshots
-# and restores the previous clipboard TEXT afterwards (content is never written to any log).
+# R1-1: The old 0.1.4 program cannot inject an OS-clipboard substitute; launching it can read/write
+# the daily desktop clipboard (the old baseline POSTs /api/clips and sets/reads the clipboard).
+# Therefore DEFAULT invocation prints SKIP + CLIPBOARD_GUARD and exits 0 BEFORE launching, copying,
+# creating a runRoot or touching any clipboard API.  Real runs are allowed only in an independent test
+# session / VM attested by LANCLIP_CLIPBOARD_ISOLATION=independent-session + LANCLIP_CLIPBOARD_VM=1.
+# No snapshot of pre-existing clipboard content is ever read/written (the old base64 snapshot-file
+# logic was removed).  Only the independent-session path goes through clipboard-safety.ps1 wrappers.
 #
 # Coverage (07-A minimum):
 #   R1 old isolated start / old UI / version / tray / listener
@@ -35,6 +37,12 @@ $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 $OutputEncoding = [Text.Encoding]::UTF8
 
+. (Join-Path $PSScriptRoot 'clipboard-safety.ps1')
+if (-not (Test-P7IsolatedSession)) {
+    Write-P7Skip -Entry 'baseline-windows.ps1' -Reason 'old 0.1.4 baseline reads/writes the real OS clipboard and cannot inject a substitute; default = SKIP before launching anything. Real E2E only in an independent test session/VM (LANCLIP_CLIPBOARD_ISOLATION=independent-session + LANCLIP_CLIPBOARD_VM=1). No snapshot/restore; no OS clipboard access.'
+    exit 0
+}
+
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $BaselineArtifact) { $BaselineArtifact = Join-Path $repo '.tmp\phase07\baseline\windows\phase05r-artifact' }
 if (-not $EvidenceRoot) { $EvidenceRoot = Join-Path $repo '.tmp\phase07\baseline\logs' }
@@ -52,7 +60,6 @@ New-Item -ItemType Directory -Force -Path $runRoot, $evidenceDir | Out-Null
 $transcript = Join-Path $evidenceDir 'transcript.log'
 $script:Passed = 0; $script:Failed = 0; $script:Notes = New-Object System.Collections.ArrayList; $script:Launched = New-Object System.Collections.ArrayList
 $script:AppPids = New-Object System.Collections.ArrayList
-$script:HadClipText = $false; $script:OrigClipText = $null; $script:ClipRestored = $false
 $script:StartedAt = Get-Date
 $script:OwnedExe = $null
 
@@ -67,30 +74,18 @@ function Assert([string]$name, [bool]$cond, [string]$detail = '') {
 }
 function Note([string]$msg) { [void]$script:Notes.Add($msg); Log "NOTE $msg" }
 
-# ------------------------------------------------------------------ clipboard helpers (STA subprocess)
+# ------------------------------------------------------------------ clipboard helpers (guarded; isolated session only)
 function Invoke-Sta([string]$script) {
     $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($script))
     $out = & powershell.exe -NoProfile -Sta -EncodedCommand $enc 2>&1
     return (($out | Out-String).Trim())
 }
-function Get-ClipboardText {
-    $b64 = Invoke-Sta 'Add-Type -AssemblyName System.Windows.Forms; $t=[Windows.Forms.Clipboard]::GetText(); [Console]::Out.Write([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($t)))'
-    if (-not $b64) { return '' }
-    return [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b64))
-}
-function Set-ClipboardText([string]$text) {
-    $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($text))
-    $r = Invoke-Sta "Add-Type -AssemblyName System.Windows.Forms; `$t=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('$b64')); [Windows.Forms.Clipboard]::SetText(`$t); [Console]::Out.Write('ok')"
-    if ($r -notmatch 'ok') { throw "Set-ClipboardText failed: $r" }
-}
-function Get-ClipboardImageInfo {
-    return (Invoke-Sta 'Add-Type -AssemblyName System.Windows.Forms; if([Windows.Forms.Clipboard]::ContainsImage()){ $i=[Windows.Forms.Clipboard]::GetImage(); [Console]::Out.Write("$($i.Width)x$($i.Height)"); $i.Dispose() } else { [Console]::Out.Write("none") }')
-}
-function Set-ClipboardImage([string]$path) {
-    $p = $path.Replace("'", "''")
-    $r = Invoke-Sta "Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName System.Drawing; `$b=[IO.File]::ReadAllBytes('$p'); `$ms=[IO.MemoryStream]::new(`$b); `$i=[Drawing.Image]::FromStream(`$ms); [Windows.Forms.Clipboard]::SetImage(`$i); `$i.Dispose(); `$ms.Dispose(); [Console]::Out.Write('ok')"
-    if ($r -notmatch 'ok') { throw "Set-ClipboardImage failed: $r" }
-}
+# Entry-script wrappers: these reach the OS clipboard only through clipboard-safety.ps1 and only in an
+# attested independent test session/VM.  (Default runs never reach this file past the SKIP gate.)
+function Get-ClipboardText { return (Get-P7ClipboardText) }
+function Set-ClipboardText([string]$text) { [void](Set-P7ClipboardText $text) }
+function Get-ClipboardImageInfo { return (Get-P7ClipboardImageInfo) }
+function Set-ClipboardImage([string]$path) { [void](Set-P7ClipboardImage $path) }
 function New-TestPng([string]$path, [int]$w, [int]$h) {
     $p = $path.Replace("'", "''")
     $s = "Add-Type -AssemblyName System.Drawing; `$bmp=[Drawing.Bitmap]::new($w,$h); `$g=[Drawing.Graphics]::FromImage(`$bmp); `$g.Clear([Drawing.Color]::FromArgb(36,86,150)); `$g.FillRectangle([Drawing.Brushes]::White,4,4,$($w-8),3); `$g.Dispose(); `$bmp.Save('$p',[Drawing.Imaging.ImageFormat]::Png); `$bmp.Dispose(); [Console]::Out.Write('ok')"
@@ -330,30 +325,11 @@ function Seed-Settings([string]$dataDir, [int]$port, [string]$serverName, [strin
     [IO.File]::WriteAllText((Join-Path $dataDir 'settings.json'), $json, [Text.UTF8Encoding]::new($false))
 }
 
-# snapshot the current clipboard text (kept in memory + a temp file inside runRoot only; restored
-# after all test instances exit).  The snapshot is never written to the evidence directory.
-try {
-    $snap = Invoke-Sta 'Add-Type -AssemblyName System.Windows.Forms; if([Windows.Forms.Clipboard]::ContainsText()){ [Console]::Out.Write("T|"+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([Windows.Forms.Clipboard]::GetText()))) } else { [Console]::Out.Write("N") }'
-    if ($snap -match '^T\|(.+)$') {
-        $script:HadClipText = $true; $script:OrigClipText = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Matches[1]))
-        [IO.File]::WriteAllText((Join-Path $runRoot 'clipboard-snapshot.b64'), $Matches[1], [Text.UTF8Encoding]::new($false))
-        Note "clipboard before run: text present (length=$($script:OrigClipText.Length)); snapshot saved in runRoot temp file, will restore after tests"
-    }
-    else { Note "clipboard before run: no text; tests will clear/restore only if text" }
-} catch { Note "clipboard snapshot failed: $($_.Exception.Message)" }
-
-function Restore-ClipboardText([string]$text) {
-    # 3 mechanisms, up to 2 rounds: STA subprocess -> Set-Clipboard cmdlet -> direct WinForms (pwsh 7).
-    # The 15:31 run hit a transient 'StandardOutputEncoding is only supported when standard output is
-    # redirected' from the STA subprocess at this exact step; fallbacks make the restore reliable.
-    for ($round = 0; $round -lt 2; $round++) {
-        try { Set-ClipboardText $text; if ((Get-ClipboardText) -eq $text) { return $true } } catch { Log "restore attempt $round via STA subprocess failed: $($_.Exception.Message)" }
-        try { Set-Clipboard -Value $text; Start-Sleep -Milliseconds 200; if ((Get-ClipboardText) -eq $text) { return $true } } catch { Log "restore attempt $round via Set-Clipboard failed: $($_.Exception.Message)" }
-        try { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Clipboard]::SetText($text); Start-Sleep -Milliseconds 200; if ((Get-ClipboardText) -eq $text) { return $true } } catch { Log "restore attempt $round via direct WinForms failed: $($_.Exception.Message)" }
-        Start-Sleep -Milliseconds 400
-    }
-    return $false
-}
+# R1-1: NO snapshot of pre-existing clipboard content (text or base64) is ever read or written.
+# In an attested independent test session / VM only, seed the dedicated session's clipboard with a
+# synthetic sentinel (never restores unknown/daily content).  Default mode never reaches this code.
+Set-ClipboardText 'QA-P7-ISOLATED-SESSION-SENTINEL (dedicated test session only)'
+Note 'R1-1: isolated-session mode — synthetic clipboard sentinel written; no pre-existing content was read or saved'
 
 $appDir = Join-Path $runRoot 'app'
 $exe = Join-Path $appDir 'LanClip.exe'
@@ -722,20 +698,9 @@ finally {
     foreach ($id in @($script:AppPids)) {
         try { $c = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue; if ($c) { Log "WARN process still alive after run: pid=$id exe=$($c.ExecutablePath)" } } catch { }
     }
-    # restore the clipboard only after all test instances are gone (so user text is not captured into test history)
-    try {
-        if ($script:HadClipText) {
-            if (-not $script:ClipRestored) {
-                $script:ClipRestored = Restore-ClipboardText $script:OrigClipText
-                if ($script:ClipRestored) {
-                    Note "clipboard restored to pre-run text (length=$($script:OrigClipText.Length); readback ok=True)"
-                    try { Remove-Item -LiteralPath (Join-Path $runRoot 'clipboard-snapshot.b64') -Force -ErrorAction SilentlyContinue } catch { }
-                } else {
-                    Note "CLIPBOARD RESTORE FAILED — snapshot kept at $(Join-Path $runRoot 'clipboard-snapshot.b64'); run root must be preserved"
-                }
-            }
-        }
-    } catch { Note "clipboard restore threw: $($_.Exception.Message)" }
+    # R1-1: no snapshot/restore of pre-existing clipboard content.  Isolated session only: clear the
+    # dedicated session's clipboard to a synthetic sentinel; never write back unknown/daily content.
+    try { Invoke-P7SystemClipboard -Operation 'write' -Text 'QA-P7-ISOLATED-SESSION-END' | Out-Null } catch { Note "isolated-session clipboard end-state write failed: $($_.Exception.Message)" }
 
     $ended = Get-Date
     $result = [ordered]@{
@@ -751,15 +716,14 @@ finally {
         failed = $script:Failed
         notes = @($script:Notes)
         completed = [bool]$script:Completed
-        clipboardHadText = [bool]$script:HadClipText
-        clipboardRestored = [bool]$script:ClipRestored
-        clipboardSnapshotInRunRoot = [bool]($script:HadClipText -and (Test-Path -LiteralPath (Join-Path $runRoot 'clipboard-snapshot.b64')))
+        clipboardSnapshot = 'none (R1-1: no pre-existing clipboard content is read/saved; isolated-session sentinel only)'
+        clipboardGuard = (Get-P7ClipboardGuardLine)
         evidence = @('transcript.log', 'uia-snapshots.txt', 'applogs-data-main', 'applogs-data-min', 'settings-data-main.json', 'settings-data-min.json', 'devices-data-main.masked.json')
     }
     [IO.File]::WriteAllText((Join-Path $evidenceDir 'result.json'), ($result | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
     Log ("RESULT runId=$RunId passed=$($script:Passed) failed=$($script:Failed) completed=$($script:Completed)")
-    $clipOk = (-not $script:HadClipText) -or $script:ClipRestored
-    if ($script:Failed -eq 0 -and $script:Completed -and $clipOk) {
+    Log (Get-P7ClipboardGuardLine)
+    if ($script:Failed -eq 0 -and $script:Completed) {
         $exitCode = 0
         try {
             $full = [IO.Path]::GetFullPath($runRoot)

@@ -1,5 +1,13 @@
 # One-off probe: old 0.1.4 settings dialog opened via Win32 BM_CLICK: can UIA read/set values? Does WM_SETTEXT work?
 $ErrorActionPreference = 'Stop'
+
+# R1-1 default safe gate: this probe launches a real old 0.1.4 LanClip program,
+# which registers a clipboard listener / may write the OS clipboard; default = SKIP before any launch/copy/runRoot.
+. (Join-Path $PSScriptRoot 'clipboard-safety.ps1')
+if (-not (Test-P7IsolatedSession)) {
+    Write-P7Skip -Entry 'probe-settings.ps1' -Reason 'launches a real old 0.1.4 LanClip program (clipboard listener; may read/write the OS clipboard); default = SKIP before launching/copying anything. Independent test session/VM only (LANCLIP_CLIPBOARD_ISOLATION=independent-session + LANCLIP_CLIPBOARD_VM=1); new-build suppression seam not yet integrated. No OS clipboard access.'
+    exit 0
+}
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $baseline = Join-Path $repo '.tmp\phase07\baseline\windows\phase05r-artifact'
 $runRoot = Join-Path $env:LOCALAPPDATA ('LanClipTrayAB\phase07\qa-probe-settings-' + (Get-Date -Format 'HHmmss'))

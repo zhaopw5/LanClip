@@ -1,6 +1,14 @@
 # One-off probe: with a 115-clip history (copy of the 07F upgrade data), how slow is UIA enumeration and
 # does a Win32 PostClick on the sidebar button still navigate?  Copy only; does not touch sources.
 $ErrorActionPreference = 'Stop'
+
+# R1-1 default safe gate: this probe launches a real old 0.1.4 LanClip program,
+# which registers a clipboard listener / may write the OS clipboard; default = SKIP before any launch/copy/runRoot.
+. (Join-Path $PSScriptRoot 'clipboard-safety.ps1')
+if (-not (Test-P7IsolatedSession)) {
+    Write-P7Skip -Entry 'probe-new-nav.ps1' -Reason 'launches a real old 0.1.4 LanClip program (clipboard listener; may read/write the OS clipboard); default = SKIP before launching/copying anything. Independent test session/VM only (LANCLIP_CLIPBOARD_ISOLATION=independent-session + LANCLIP_CLIPBOARD_VM=1); new-build suppression seam not yet integrated. No OS clipboard access.'
+    exit 0
+}
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $artifact = Join-Path $env:LOCALAPPDATA 'LanClipTrayAB\phase07\win-dev\artifact'
 $exe = Join-Path $artifact 'LanClip.exe'

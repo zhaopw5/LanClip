@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
-"""Phase 07-F — protocol-level interop matrix runner (Windows instance x simulated Android role).
+"""Phase 07-F / R1-1 — protocol-level interop matrix runner (Windows instance x SIMULATED Android role).
 
-NO Android device/emulator exists on this machine, so this script exercises the *Android role* at
-the wire-protocol level only.  It does NOT replace a real Android client for UI/navigation/foreground
-/rotation/share/paste checks; those stay 未验证 until a device/emulator is available.
+NO Android device/emulator exists on this machine, so this script exercises the *Android role* at the
+wire-protocol level only.  It does NOT prove the Android app runs; UI/navigation/foreground/rotation/
+share/paste stay 未验证 until a device/emulator is available.  The `--android-role old|new` option only
+labels which role's v1 expectations are being exercised (both use the same v1 HTTP requests here).
 
-It talks to an ALREADY RUNNING isolated Windows instance (old baseline or new build) and uses only
-v1 endpoints.  It can read a pairing code from a file or reuse a token file; tokens are never printed.
+DEFAULT SAFE MODE: POST /api/clips makes the Windows server write the OS clipboard, so this script
+does NOT send anything by default.  It runs only in an attested independent test session / VM:
+    LANCLIP_CLIPBOARD_ISOLATION=independent-session + LANCLIP_CLIPBOARD_VM=1
+(or, in a future revision, against a new build with a verified OS-clipboard suppression seam; not yet
+integrated — reported as SKIP).  Default invocation prints `SKIP ...` + CLIPBOARD_GUARD line, exits 0,
+touches no network and no system clipboard.  No clipboard snapshot is read/saved; nothing is restored.
 
-Usage:
+Usage (isolated session only):
   python tests/phase07/interop-matrix.py --label old-old --windows old --android-role old \
       --base-url http://127.0.0.1:PORT --pair-code-file .tmp/phase07/run/ROLE/paircode.txt \
       --out .tmp/phase07/logs/interop-old-old.json
-  # or: --token-file <file with 64-hex token>
-Options: --check-clipboard (reads back Windows clipboard text; writes happen anyway because POST
-/api/clips writes the clipboard) ; --no-clipboard-restore.
-The caller must snapshot/restore the system clipboard around the run (stress/interop write it).
+  # or: --token-file <file with 64-hex token> ; --check-clipboard (isolated session only)
 """
 from __future__ import annotations
 
@@ -24,6 +26,7 @@ import base64
 import hashlib
 import io
 import json
+import random
 import sys
 import threading
 import time
@@ -31,7 +34,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
-import qa_protocol as q  # reuse Client + clipboard helpers from the earlier QA suite
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import qa_protocol as q  # HTTP client only
+import clipboard_gateway as cg
 
 PASS, FAIL, NOTES = [], [], []
 
@@ -65,24 +70,58 @@ def main() -> int:
     except Exception:
         pass
     ap = argparse.ArgumentParser()
-    ap.add_argument("--label", required=True, help="e.g. old-old / new-old / old-new / new-new")
-    ap.add_argument("--windows", choices=["old", "new"], required=True)
-    ap.add_argument("--android-role", choices=["old", "new"], required=True)
-    ap.add_argument("--base-url", required=True)
+    ap.add_argument("--label", default="unlabeled", help="e.g. old-old / new-old / old-new / new-new")
+    ap.add_argument("--windows", choices=["old", "new"], default="new")
+    ap.add_argument("--android-role", choices=["old", "new"], default="old")
+    ap.add_argument("--base-url")
     ap.add_argument("--pair-code-file")
     ap.add_argument("--token-file")
     ap.add_argument("--out")
-    ap.add_argument("--check-clipboard", action="store_true")
-    ap.add_argument("--no-clipboard-restore", action="store_true")
+    ap.add_argument("--check-clipboard", action="store_true", help="read back the OS clipboard text (isolated session only)")
+    ap.add_argument("--seam-mode", action="store_true", help="R1-5 new-build safe mode: server runs with LANCLIP_TEST_SUPPRESS_OS_CLIPBOARD=1; requires --data-dir and env LANCLIP_TEST_SUPPRESS_OS_CLIPBOARD=1; clipboard readback is never done")
+    ap.add_argument("--data-dir", help="data dir of the NEW build instance (to verify seam log evidence; read-only)")
     args = ap.parse_args()
-    tag = "QA-07F-" + args.label + "-" + "".join(__import__("random").choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(6))
+    gateway = cg.SystemClipboardGateway()
+
+    # ---- R1-1 default safe gate: before any pair-code/token read, HTTP request or clipboard API ----
+    seam_mode = bool(args.seam_mode and cg.seam_requested() and args.data_dir)
+    seam_ok, seam_detail = (cg.verify_seam_evidence(args.data_dir) if seam_mode else (False, "seam mode not requested"))
+    if not cg.isolated_session_attested() and not (seam_mode and seam_ok):
+        reason = ("default safe mode: POST /api/clips would make the Windows server write the OS clipboard; "
+                  "this scenario runs only in an attested independent test session/VM "
+                  "(LANCLIP_CLIPBOARD_ISOLATION=independent-session + LANCLIP_CLIPBOARD_VM=1) or with the "
+                  "new-build OS-clipboard suppression seam (LANCLIP_TEST_SUPPRESS_OS_CLIPBOARD=1, not yet "
+                  "integrated/verified). No request was sent; no OS clipboard access; no snapshot.")
+        if args.seam_mode:
+            reason = ("--seam-mode requested but seam evidence is not satisfied: env=" + str(cg.seam_requested())
+                      + ", data_dir=" + str(args.data_dir) + ", check=" + seam_detail + ". No request was sent; no OS clipboard access.")
+        print(f"SKIP interop-matrix.py : {reason}")
+        print(gateway.line())
+        if args.out:
+            try:
+                out = Path(args.out); out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_text(json.dumps({"label": args.label, "entry": "interop-matrix.py", "status": "SKIP", "reason": reason,
+                                           "windows": args.windows, "androidRole": args.android_role,
+                                           "guard": gateway.counters.__dict__, "guardLine": gateway.line()}, indent=2), encoding="utf-8")
+            except Exception as e:
+                print("could not write --out:", e)
+        return 0
+
+    if not args.base_url:
+        print("--base-url is required in an isolated session"); return 2
+    tag = "QA-07F-" + args.label + "-" + "".join(random.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(6))
     base = args.base_url.rstrip("/")
     token = ""
     if args.token_file and Path(args.token_file).exists():
         token = Path(args.token_file).read_text(encoding="utf-8").strip()
     c = q.Client(base, token or None)
     started = time.time()
-    clip_before = None
+    print(gateway.line())
+    if seam_mode:
+        note(f"SEAM_MODE new-build OS clipboard suppressed: {seam_detail}; test process OS clipboard calls=0")
+        if args.check_clipboard:
+            note("--check-clipboard ignored in seam mode (must not read the OS clipboard)")
+            args.check_clipboard = False
     try:
         if not token:
             if not args.pair_code_file or not Path(args.pair_code_file).exists():
@@ -93,12 +132,6 @@ def main() -> int:
                 raise SystemExit(1)
             token = b["token"]; c.token = token
             note("paired a synthetic device via pair code (code/token not printed)")
-        if not args.no_clipboard_restore:
-            try:
-                clip_before = q.clipboard_get_text()
-                note(f"clipboard snapshot text length={len(clip_before)} (not printed)")
-            except Exception as e:
-                note("clipboard snapshot failed: " + str(e))
 
         # 1. ping (old/new clients both check protocol == 1; unknown fields ignored)
         s, _, _, b = c.call("GET", "/api/ping", token=None)
@@ -119,7 +152,7 @@ def main() -> int:
         seq1 = clip.get("seq", -1)
         if args.check_clipboard:
             time.sleep(0.5)
-            got = q.clipboard_get_text()
+            got = gateway.read_text()
             check("Windows clipboard holds the phone text", got.replace("\r\n", "\n") == txt.replace("\r\n", "\n"))
         s, _, _, b = c.call("POST", "/api/clips", {"kind": "text", "text": txt, "clientId": tag + "-text"})
         check("same clientId replay -> 200 original clip", s == 200 and b.get("clip", {}).get("id") == clip.get("id"), f"{s}")
@@ -148,29 +181,29 @@ def main() -> int:
         time.sleep(2.6)
         s, _, _, after = c.call("GET", f"/api/clips?after={last}&limit=100")
         check("no pc echo clips after phone text/image (2.6s)", s == 200 and after.get("clips") == [], f"{[x.get('source') for x in (after or {}).get('clips', [])]}")
-        # 7. history read from the seq that was the latest when this interop run started
-        #    (after=0&limit=100 only returns the oldest 100 when >100 clips exist; paginate instead)
+        # 7. history read from baseSeq
         s, _, _, h = c.call("GET", f"/api/clips?after={base_seq}&limit=100")
         seqs = [x.get("seq") for x in h.get("clips", [])]
         check("history read after=baseSeq ascending & contains our clips", s == 200 and seqs == sorted(seqs) and seq1 in seqs and img.get("seq") in seqs, f"{seqs[:5]}..{seqs[-3:] if seqs else []}")
         result = {"label": args.label, "windows": args.windows, "androidRole": args.android_role, "protocolLevelOnly": True,
                   "note": "Android role is a simulated protocol client; no real Android device/emulator exists. Not a real two-device interop conclusion.",
                   "baseUrl": base, "tag": tag, "startedAt": started, "durationSec": round(time.time() - started, 1),
-                  "passed": PASS, "failed": FAIL, "notes": NOTES, "baseSeq": base_seq}
+                  "passed": PASS, "failed": FAIL, "notes": NOTES, "baseSeq": base_seq, "clipboardGuard": gateway.line()}
+        if seam_mode:
+            s_ok, s_detail = cg.verify_seam_evidence(args.data_dir, require_remote_apply=True)
+            result["seamEvidenceAfter"] = s_detail
+            if not s_ok:
+                fail("seam evidence after POST: remote apply suppressed", s_detail)
+            else:
+                note("SEAM_EVIDENCE_AFTER: " + s_detail)
     finally:
-        if clip_before is not None and not args.no_clipboard_restore:
-            try:
-                q.set_clipboard_text(clip_before)
-                back = q.clipboard_get_text()
-                note(f"clipboard restored (readback ok={back == clip_before})")
-            except Exception as e:
-                note("CLIPBOARD RESTORE FAILED: " + str(e))
         if args.out:
             out = Path(args.out); out.parent.mkdir(parents=True, exist_ok=True)
             try:
                 out.write_text(json.dumps(locals().get("result", {"label": args.label, "passed": PASS, "failed": FAIL, "notes": NOTES}), ensure_ascii=False, indent=2), encoding="utf-8")
             except Exception as e:
                 print("could not write --out:", e)
+        print(gateway.line())
     print(f"\nRESULT {args.label}: passed={len(PASS)} failed={len(FAIL)} notes={len(NOTES)}")
     for n, d in FAIL:
         print("  FAIL -", n, "|", d)
