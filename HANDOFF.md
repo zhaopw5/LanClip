@@ -20,6 +20,8 @@
 
 > **Phase 05-R3（2026-12-19，安装目录归属定向修正；未部署）**：安装目录归属预检由 `Get-ChildItem -Recurse -File` 改为直接子项 `Get-ChildItem -LiteralPath $installFull -Force -ErrorAction Stop`（无 `-File`/无 `-Recurse`，含隐藏项）；无 marker 时只有零子项才允许替换；枚举失败拒绝。新增 T16a（仅空子目录）、T16b（仅隐藏文件）、T16c（仅隐藏空子目录）：全部拒绝，结构快照/隐藏属性/内容不变，无半成品/回滚/staging/backups 残留。安装套件 **97/97**（T0–T16），其余回归通过。**只改安装器归属预检与安装测试；托盘/架构/应用源码未动；未升版本/未生成安装包/未部署。** 详见 [`docs/windows-tray-phase05r3.md`](docs/windows-tray-phase05r3.md)。
 
+> **Phase 06-R3（2026-12-19 下午，第三轮定向设计修订；未实施、未开始 07）**：修复总览板 CSS `display:block` 覆盖（改 `display:flex`）、重建三份内嵌 CSS 的 HTML、重导 Windows 2880×4539/Android 1840×2389 总览板、16 屏核对（Android 底栏/操作栏贴底、Windows 侧栏到底）；`verify.py` 正常 **390 PASS**，并新增实际板图检查与 `--negative-control`（对 `d1db9cb` 缺陷板同一套检查：Windows 16/34 FAIL、Android 40/66 FAIL；fixture 入库并标注非交付）。源文件语义修正：源版本检查=文件属性+身份（best-effort，不保证所有内容变化，原地覆盖可能漏检）；SHA-256 仅传输完整性、不兜底源版本；整批 0 字节仅正式传输前预检；正式传输中每文件读取前再次 revalidate，后续文件变化保留已 saved、停该文件与剩余未发送（不称整批 0 字节）；多文件后续变化进测试清单；架构/transfer-contract/UI 同步。A–F 保留、F 推荐不替换正式图标；架构/双宿主/托盘未改；未升版本/未生成 EXE/APK；旧 EXE/APK 仍旧界面。评审入口：[`docs/roadmap/06-design-review.md`](docs/roadmap/06-design-review.md)。
+
 > 用户已要求停止继续排查，先交接给下一位工程师分析。**Windows 托盘图标问题尚未解决**；0.1.2 目前是「解释 + 降级 + 提权重启入口」方案，根因仍未闭环。下面把已确认的事实、做过的实验、当前代码状态和下一步建议全部列清楚。
 
 ## 0. 一分钟摘要

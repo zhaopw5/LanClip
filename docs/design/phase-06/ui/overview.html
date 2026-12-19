@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LanClip · Signal Paper 信号纸 · Phase 06-R2 设计总览</title>
+<title>LanClip · Signal Paper 信号纸 · Phase 06-R3 设计总览</title>
 <style>
 /* ==========================================================================
    LanClip · Phase 06 · Signal Paper / 信号纸 — frame design system
@@ -757,7 +757,7 @@
 .b-frame-wrap{position:relative;border-radius:16px;flex:0 0 auto;overflow:hidden;box-shadow:0 30px 60px -38px rgba(10,28,32,.6),0 0 0 1px rgba(22,38,43,.08);background:var(--paper)}
 .b-frame-win{width:1360px;height:860px}
 .b-frame-android{width:393px;height:852px;border-radius:26px;box-shadow:0 26px 50px -32px rgba(10,28,32,.62),0 0 0 1px rgba(22,38,43,.1),0 0 0 6px rgba(255,253,248,.65)}
-.b-frame-wrap>.win-frame,.b-frame-wrap>.and-frame{display:block;border-radius:0}
+.b-frame-wrap>.win-frame,.b-frame-wrap>.and-frame{display:flex;border-radius:0}
 .b-frame-android>.and-frame{border-radius:26px}
 .b-cap{padding-top:12px;display:flex;flex-direction:column;gap:8px;min-height:84px}
 .b-cap-lead{font-size:11.5px;line-height:1.6;color:var(--ink-3);max-width:1280px}
@@ -1497,13 +1497,18 @@ body.capture-board .board{display:block}
 @media (max-width:1100px){.ov-r2-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:820px){.ov-r2-grid{grid-template-columns:1fr}.ov-r2-head>span:last-child{margin-left:0}}
 
+/* Phase 06-R3 · revision strip accent (reuses .ov-r2 layout) */
+.ov-r3 .ov-r2-tag{background:var(--ink)}
+.ov-r3 .ov-r2-card{background:#FAF8F3}
+
 </style>
 </head>
 <body class="ov">
 <header class="ov-top">
-  <div class="ov-brand"><span class="ov-brand-ic"><svg class="brand-inline" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"> <g> <rect width="512" height="512" rx="116" fill="#13282D"/> </g> <g> <rect x="88" y="148" width="244" height="164" rx="38" fill="#F7F2E9"/> <rect x="124" y="188" width="122" height="26" rx="13" fill="#13282D"/> <rect x="124" y="228" width="74" height="26" rx="13" fill="#13282D"/> </g> <g fill="#F7F2E9"> <rect x="192" y="312" width="36" height="30"/> <rect x="152" y="336" width="116" height="26" rx="13"/> </g> <g> <rect x="358" y="108" width="98" height="274" rx="34" fill="#F7F2E9"/> <rect x="390" y="128" width="34" height="10" rx="5" fill="#13282D"/> <rect x="376" y="180" width="62" height="24" rx="12" fill="#13282D"/> </g> <g> <path d="M 280 250 L 390 250" fill="none" stroke="#E4573B" stroke-width="42" stroke-linecap="round"/> </g> </svg></span><span>LanClip</span><small>Phase 06-R2 · UI 设计总览</small></div>
+  <div class="ov-brand"><span class="ov-brand-ic"><svg class="brand-inline" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"> <g> <rect width="512" height="512" rx="116" fill="#13282D"/> </g> <g> <rect x="88" y="148" width="244" height="164" rx="38" fill="#F7F2E9"/> <rect x="124" y="188" width="122" height="26" rx="13" fill="#13282D"/> <rect x="124" y="228" width="74" height="26" rx="13" fill="#13282D"/> </g> <g fill="#F7F2E9"> <rect x="192" y="312" width="36" height="30"/> <rect x="152" y="336" width="116" height="26" rx="13"/> </g> <g> <rect x="358" y="108" width="98" height="274" rx="34" fill="#F7F2E9"/> <rect x="390" y="128" width="34" height="10" rx="5" fill="#13282D"/> <rect x="376" y="180" width="62" height="24" rx="12" fill="#13282D"/> </g> <g> <path d="M 280 250 L 390 250" fill="none" stroke="#E4573B" stroke-width="42" stroke-linecap="round"/> </g> </svg></span><span>LanClip</span><small>Phase 06-R3 · UI 设计总览</small></div>
   <nav class="ov-links" aria-label="页面导航">
     <a href="#boards">总览板</a>
+    <a href="#r3">R3 修复</a>
     <a href="#r2">R2 修订</a>
     <a href="#inbox">收件箱故事</a>
     <a href="#pending">发送三态</a>
@@ -1518,9 +1523,9 @@ body.capture-board .board{display:block}
 <main class="ov-wrap">
   <section class="ov-hero">
     <div>
-      <div class="ov-kicker"><i></i>PHASE 06-R2 · UI DESIGN REVIEW · 复审修订稿 · v1.2</div>
+      <div class="ov-kicker"><i></i>PHASE 06-R3 · UI DESIGN REVIEW · 定向复审修订 · v1.3</div>
       <h1>Signal Paper <em>/</em> 信号纸</h1>
-      <p>LanClip 从「局域网剪贴板」走向「局域网协作台」：共享剪贴板是一号模块，隔空传文件是二号模块，未来还能继续加。06-R 已按复审意见<b>删减辅助说明与解释性侧栏</b>，新增发送等待三态与未启用占位并换用推荐图标 F；<b>06-R2</b> 再按第二轮复审修订：Android 底栏 / 操作栏固定在底部安全区、内容独立滚动；A4 增加「预计需预留约 77 MB」；角标只统计待确认邀请；邀请 TTL 统一自创建起 10 分钟并区分两个方向的离线规则；补充源文件变更规则；三态明确「并排仅为设计对照、运行时只显示当前状态」；F 仍为推荐，<b>不新增候选、暂不替换正式应用图标</b>。</p>
+      <p>LanClip 从「局域网剪贴板」走向「局域网协作台」：共享剪贴板是一号模块，隔空传文件是二号模块，未来还能继续加。06-R 已按复审意见<b>删减辅助说明与解释性侧栏</b>，新增发送等待三态与未启用占位并换用推荐图标 F；<b>06-R2</b> 按第二轮复审修订：Android 底栏 / 操作栏固定在底部安全区、内容独立滚动；A4 增加「预计需预留约 77 MB」；角标只统计 incoming 待确认邀请；邀请 TTL 统一自创建起 10 分钟并区分两个方向的离线规则；三态明确「并排仅为设计对照、运行时只显示当前状态」；F 仍为推荐，<b>不新增候选、暂不替换正式应用图标</b>。<b>06-R3</b> 修复总览板布局 bug：<code>.b-frame-wrap&gt;.win-frame/.and-frame</code> 曾误设 <code>display:block</code> 覆盖 flex，导致总览板里 Windows 侧栏不到底、Android 底栏 / 操作栏悬空、与单屏不一致；现改为 <code>display:flex</code> 并重导两板，保留缺陷现场 <code>negative-control/</code> 作负向对照。同时把「源文件版本检查（属性+身份，best-effort）」与「传输完整性（长度+SHA-256，只证本次字节一致）」分开：整批 0 字节仅用于正式传输前预检；正式传输中后续文件变化保留已 saved，停止该文件与剩余未发送文件。</p>
     </div>
     <div class="ov-meta">
       <span class="ver">DESIGN ONLY · 未改生产代码</span>
@@ -1528,8 +1533,21 @@ body.capture-board .board{display:block}
       <span>Windows 1360 × 860</span>
       <span>Android 393 × 852</span>
       <span>应用图标：F 双屏一线（推荐 · 暂不替换正式图标）</span>
-      <span>06-R2 · 仅设计修订</span>
+      <span>06-R3 · 仅设计修订</span>
+      <span>总览板与单屏 1:1 已像素核对</span>
       <span>离线 HTML · 无 CDN</span>
+    </div>
+  </section>
+
+  <section class="ov-r2 ov-r3" id="r3" aria-label="06-R3 修订摘要">
+    <div class="ov-r2-head"><span class="ov-r2-tag">06-R3 修复</span><b>总览板布局修复 · 真实板图验证 · 负向对照 · 源版本检查 ≠ 传输完整性</b><span>16 屏不变 · 仅设计修订 · 未改生产代码/图标</span></div>
+    <div class="ov-r2-grid">
+      <div class="ov-r2-card"><div class="k">BOARD FIX</div><b>display:block → display:flex</b><span><code>.b-frame-wrap&gt;.win-frame,.b-frame-wrap&gt;.and-frame</code> 恢复 flex；Windows 侧栏延伸到底、Android 底栏 / 操作栏贴底；单屏、三份 HTML 内联 CSS、总览板全部同源重建。板尺寸 <b>2880 × 4539 / 1840 × 2389</b>。</span></div>
+      <div class="ov-r2-card"><div class="k">REAL BOARD VERIFY</div><b>总览每格 1:1 与单屏比对</b><span>verify 在板上定位 8+8 格画面并裁切，与对应单屏做 16×16 块均值容差比较（mean≤1.0、max≤70）；另查 Windows 侧栏底部暗色约 0.93–0.98、Android 最后深色行 y=828 / 底栏上边线 y=776（步骤页 772）/ 手势区无文字 / 底栏米白到底。</span></div>
+      <div class="ov-r2-card"><div class="k">NEGATIVE CONTROL</div><b>缺陷现场作负向对照</b><span><a href="negative-control/README.md">negative-control/</a> 保存 d1db9cb 的 display:block 板图（<code>windows-board-display-block.png</code> / <code>android-board-display-block.png</code>，非交付图）。<code>python verify.py --negative-control</code> 必须检出失败并报告「负向对照有效」。</span></div>
+      <div class="ov-r2-card"><div class="k">SOURCE VERSION ≠ INTEGRITY</div><b>属性 / 身份 best-effort ≠ 内容哈希</b><span>邀请时只记路径 / URI、size、mtime、稳定身份（非内容哈希；不预读全文、不做快照）；不能保证识别所有内容变化（原地覆盖且属性 / 身份不变可能漏检）。长度+SHA-256 只证本次收发 / 落盘字节一致、未损坏，不能证明等于邀请创建时版本，不能检测源内容替换，不做源指纹兜底。</span></div>
+      <div class="ov-r2-card"><div class="k">PREFLIGHT vs PER-FILE</div><b>整批 0 字节仅限正式传输前预检</b><span>接受后、正式传输前整批预检任一文件变化 → 整批 0 字节、旧邀请失效、无临时 / 成品、无旧重试。正式传输中每文件读取前再次 revalidate；后续文件读取前 / 读取中变化 → 停止该文件与剩余未发送文件，已 saved 保留、不追溯 / 不回滚 / 不重传；结果部分失败或失败且无文件，不称整批 0 字节。</span></div>
+      <div class="ov-r2-card"><div class="k">W6 / A6 VARIANT</div><b>源文件变更变体（不新增屏幕）</b><span>发送端「源文件已变更或不存在，请重新选择文件并发送新邀请」；接收端原因「源文件已变更或不存在，未保存」+「请发送方重新选择文件并发送新邀请」；旧重试不可用 →「重新选择文件并发送新邀请」。画面示例仍为网络中断。</span></div>
     </div>
   </section>
 
@@ -1540,7 +1558,7 @@ body.capture-board .board{display:block}
       <div class="ov-r2-card"><div class="k">A4 RESERVE</div><b>预计需预留约 77 MB</b><span>ΣS 6.0 + Smax 4.2 + 64 MiB≈67.1 ≈ 77.3 MB（暂存与最终文件短暂并存）；应用私有卷 ≈ Smax + 64 MiB ≈ 71 MB；A5 保留「预留约 77 MB」。W4 / W5 为约 90 MB。</span></div>
       <div class="ov-r2-card"><div class="k">BADGE</div><b>角标只统计待确认邀请（incoming）</b><span>incoming pending invitations · 本机作为接收方：W1 / W4 / A1 为 1；W5–W8、A2–A8（传输/结果/发送等待/占位/未连接）不显示角标；历史、已接收、进行中、失败都不计数。</span></div>
       <div class="ov-r2-card"><div class="k">TTL &amp; DIRECTIONS</div><b>邀请自创建起 10 分钟内有效</b><span>PC→手机可对离线已配对手机发邀请（离线等待，有效期内上线即可接受）；手机→电脑电脑离线不能发起、无队列；A7 不写离线等待。W7 = 电脑→手机，A7 = 手机→电脑。</span></div>
-      <div class="ov-r2-card"><div class="k">SOURCE CHANGED</div><b>源文件变更 / 不存在：旧邀请失效</b><span>预检失败 = 整批 0 字节、无临时/成品、无旧重试；传输中失败 = 已完整发送并校验或已进入保存阶段的文件不追溯；重试前重新校验源指纹，变了只能重新选择文件并发送新邀请。</span></div>
+      <div class="ov-r2-card"><div class="k">SOURCE CHANGED</div><b>源文件版本检查（属性 + 身份，best-effort）</b><span>整批 0 字节仅用于正式传输前预检；正式传输中每文件读取前再次 revalidate，后续文件读取前/读取中变化 → 停止该文件与剩余未发送文件，已 saved 保留、不追溯/不回滚/不重传（部分失败或失败且无文件）；不能检测所有内容变化；长度/SHA-256 是完整性检查，不证明源版本。</span></div>
       <div class="ov-r2-card"><div class="k">DESIGN vs RUNTIME</div><b>三态并排仅为设计对照</b><span>W7 / A7 同屏三卡只用于评审；真实运行时只显示当前一态（等待接受 / 正在发送 / 等待对方保存），三者都不是成功。</span></div>
       <div class="ov-r2-card"><div class="k">ICON</div><b>不新增候选，暂不替换正式应用图标</b><span>A–F 六套保留；F「双屏一线」仍为当前推荐并用于全部 16 屏；定稿前不改生产图标 / 资源。</span></div>
     </div>
@@ -1553,11 +1571,11 @@ body.capture-board .board{display:block}
     </div>
     <div class="ov-board-wrap">
       <a class="ov-board-link" href="windows-board.png" target="_blank" rel="noopener"><img src="windows-board.png" alt="Windows 八个界面状态总览板：W1 已连接剪贴板、W2 未连接设备配对、W3 选择设备、W4 待接收、W5 传输中、W6 部分失败、W7 发送等待三态、W8 文件传输未启用占位"></a>
-      <div class="ov-board-cap"><b>windows-board.png</b> · 2880 × 4517（1:1 嵌入 8 个 1360×860 画面，每屏下方带说明与编号标注）· <a href="windows-board.png" target="_blank" rel="noopener">单独打开 PNG ↗</a></div>
+      <div class="ov-board-cap"><b>windows-board.png</b> · 2880 × 4539（1:1 嵌入 8 个 1360×860 画面，每屏下方带说明与编号标注）· <a href="windows-board.png" target="_blank" rel="noopener">单独打开 PNG ↗</a></div>
     </div>
     <div class="ov-board-wrap android">
       <a class="ov-board-link" href="android-board.png" target="_blank" rel="noopener"><img src="android-board.png" alt="Android 八个界面状态总览板：A1 已连接剪贴板、A2 未连接离线空态、A3 选择设备、A4 待接收、A5 传输中、A6 部分失败、A7 发送等待三态、A8 文件传输未启用占位"></a>
-      <div class="ov-board-cap"><b>android-board.png</b> · 1840 × 2369（1:1 嵌入 8 个 393×852 画面，4 列 × 2 行，每屏下方带说明与编号标注）· <a href="android-board.png" target="_blank" rel="noopener">单独打开 PNG ↗</a></div>
+      <div class="ov-board-cap"><b>android-board.png</b> · 1840 × 2389（1:1 嵌入 8 个 393×852 画面，4 列 × 2 行，每屏下方带说明与编号标注）· <a href="android-board.png" target="_blank" rel="noopener">单独打开 PNG ↗</a></div>
     </div>
   </section>
 
@@ -1652,14 +1670,14 @@ body.capture-board .board{display:block}
     <div class="ov-icon-notes">
       <div class="ov-icon-note"><div class="k">IN-CONTEXT SHEET · 图标设计师交付</div><b>A–F 六套放进同一套界面环境</b><span>Windows 标题栏 / 侧栏 / 任务栏（浅色 + 深色）与 Android 顶栏 / 启动图标（圆形 + 圆角方形）；F 为当前推荐，A–C 为初轮保留，D/E 为新增候选。评审图：<a href="../icons/icon-in-context.png" target="_blank" rel="noopener">icon-in-context.png</a>（1800×840） · <a href="../icons/icon-in-context.html" target="_blank" rel="noopener">HTML 源</a>。</span></div>
       <div class="ov-icon-note"><div class="k">IN THESE 16 SCREENS · 本稿实际使用</div><b>F · 双屏一线 / Screen Link</b><span>文件：<code>icon-f-screenlink.svg</code> 与反白稿 <code>icon-f-screenlink-light.svg</code>（深墨侧栏 / 标题栏 / 深色卡）。16 张单屏与两张总览板内的应用图标均为 F；本稿不修改生产图标资源，定稿前旧资源保留。</span></div>
-      <div class="ov-icon-note"><div class="k">DECISION · 状态</div><b>F 仍为推荐 · 暂不替换正式应用图标</b><span>06-R2 保留 A–F 六套、不新增候选；F 的 16px 光学校正、D/E/F 素材与对比图由图标交付物给出。定稿前生产图标 / 资源不改；完整论证见 <a href="../../../roadmap/06-icon-candidates.md" target="_blank" rel="noopener">06-icon-candidates.md</a> 与 <a href="../icons/README.md" target="_blank" rel="noopener">icons/README.md</a>。</span></div>
+      <div class="ov-icon-note"><div class="k">DECISION · 状态</div><b>F 仍为推荐 · 暂不替换正式应用图标</b><span>06-R2/R3 保留 A–F 六套、不新增候选；F 的 16px 光学校正、D/E/F 素材与对比图由图标交付物给出。定稿前生产图标 / 资源不改；完整论证见 <a href="../../../roadmap/06-icon-candidates.md" target="_blank" rel="noopener">06-icon-candidates.md</a> 与 <a href="../icons/README.md" target="_blank" rel="noopener">icons/README.md</a>。</span></div>
     </div>
   </section>
 
   <section class="ov-sec" id="windows">
     <div class="ov-sec-head">
       <div class="ov-sec-title"><span class="ov-sec-no">06</span><h2>Windows · 八个状态</h2></div>
-      <div class="ov-sec-sub">1360 × 860 桌面窗口。深墨侧栏 + 暖纸内容区；W1 默认落在剪贴板；W3 是文件页上的居中确认面板；W4–W8 是文件模块的接收、进行、结果、发送等待与占位。<b>06-R2：</b>W3 离线可发（有效期内上线即可接受）；W4/W5 显示需预留约 90 MB；W7 三态仅设计对照（电脑→手机，运行时单态）；角标只数待确认邀请。</div>
+      <div class="ov-sec-sub">1360 × 860 桌面窗口。深墨侧栏 + 暖纸内容区；W1 默认落在剪贴板；W3 是文件页上的居中确认面板；W4–W8 是文件模块的接收、进行、结果、发送等待与占位。<b>06-R3：</b>总览板已修复（display:flex，侧栏到底、与单屏 1:1 一致）；源版本检查 ≠ 完整性。<b>06-R2：</b>W3 离线可发（有效期内上线即可接受）；W4/W5 显示需预留约 90 MB；W7 三态仅设计对照（电脑→手机，运行时单态）；角标只数 incoming 待确认邀请。</div>
     </div>
     <div class="ov-grid-win">
       <a class="ov-card" href="windows-states/w1-connected-clipboard.png" target="_blank" rel="noopener">
@@ -1700,7 +1718,7 @@ body.capture-board .board{display:block}
   <section class="ov-sec" id="android">
     <div class="ov-sec-head">
       <div class="ov-sec-title"><span class="ov-sec-no">07</span><h2>Android · 八个状态</h2></div>
-      <div class="ov-sec-sub">393 × 852 手机画面。<b>底栏 / 底部操作栏固定在屏幕底部安全区</b>（14px 手势条 + <code>env(safe-area-inset-bottom)</code>），中间 <code>.and-scroll</code> 独立滚动；短内容在滚动区垂直居中（A2–A7），A1 顶部铺满。A3/A4 隐藏底栏、用固定操作栏；A1、A2、A5–A8 显示底栏。只连接当前这一台电脑；A2 不再展示本地历史；<b>06-R2：</b>A4 增加预计需预留约 77 MB；A7 为手机→电脑方向（不写离线等待）；角标只数待确认邀请。</div>
+      <div class="ov-sec-sub">393 × 852 手机画面。<b>底栏 / 底部操作栏固定在屏幕底部安全区</b>（14px 手势条 + <code>env(safe-area-inset-bottom)</code>），中间 <code>.and-scroll</code> 独立滚动；短内容在滚动区垂直居中（A2–A7），A1 顶部铺满。A3/A4 隐藏底栏、用固定操作栏；A1、A2、A5–A8 显示底栏。只连接当前这一台电脑；A2 不再展示本地历史。<b>06-R3：</b>总览板已修复（display:flex，底栏/操作栏贴底、与单屏 1:1 一致）；源版本检查 ≠ 完整性。<b>06-R2：</b>A4 增加预计需预留约 77 MB；A7 为手机→电脑方向（不写离线等待）；角标只数 incoming 待确认邀请。</div>
     </div>
     <div class="ov-grid-and">
       <a class="ov-card" href="android-states/a1-connected-clipboard.png" target="_blank" rel="noopener">
@@ -1774,7 +1792,7 @@ body.capture-board .board{display:block}
   </section>
 
   <div class="ov-foot">
-    <span>LanClip · Phase 06-R2 · Signal Paper / 信号纸 · 设计评审稿 v1.2 · 2026-12-19 · 本目录所有 HTML 与 PNG 均为设计原型，不包含可用的配对凭据（二维码为示例图案、配对码为占位符），未改动生产代码、资源、包名、应用名或图标。应用图标仍用推荐 F「双屏一线」；不新增候选、暂不替换正式应用图标（定稿前生产资源不改）。</span>
+    <span>LanClip · Phase 06-R3 · Signal Paper / 信号纸 · 设计评审稿 v1.3 · 2026-12-19 · 本目录所有 HTML 与 PNG 均为设计原型，不包含可用的配对凭据（二维码为示例图案、配对码为占位符），未改动生产代码、资源、包名、应用名或图标。应用图标仍用推荐 F「双屏一线」；不新增候选、暂不替换正式应用图标（定稿前生产资源不改）。<code>negative-control/</code> 仅保存 display:block 缺陷现场作负向对照，不是交付图。</span>
     <span><a href="ui-prototype.html">交互原型</a> · <a href="windows-board.png">Windows 总览板</a> · <a href="android-board.png">Android 总览板</a> · <a href="../../../roadmap/06-ui-prototypes.md">设计说明</a></span>
   </div>
 </main>

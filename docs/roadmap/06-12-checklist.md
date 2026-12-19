@@ -12,10 +12,10 @@
 
 ## 06｜先交互设计和技术方案
 
-> **状态（2026-12-19，Phase 06 初轮 + 06-R + 06-R2 复审修订完成，待用户审阅）**：以下 4 项交付物已完成；**审阅通过前不启动 07**。阶段 05-R/05-R2 代码修复见 [`docs/windows-tray-phase05r.md`](../windows-tray-phase05r.md)、[`docs/windows-tray-phase05r2.md`](../windows-tray-phase05r2.md)（独立提交 `13cba01`/`8135b69`，不改界面/托盘实现）。评审入口：[06-design-review.md](06-design-review.md)；架构修订 [06-architecture.md](06-architecture.md)；界面修订 [06-ui-prototypes.md](06-ui-prototypes.md)；图标 [06-icon-candidates.md](06-icon-candidates.md)。本阶段未改生产代码/资源/安装数据。
+> **状态（2026-12-19，Phase 06 初轮 + 06-R + 06-R2 + 06-R3 定向修订完成，待用户审阅）**：以下 4 项交付物已完成；**审阅通过前不启动 07**。阶段 05-R/05-R2/05-R3 代码修复见 [`docs/windows-tray-phase05r.md`](../windows-tray-phase05r.md)、[`docs/windows-tray-phase05r2.md`](../windows-tray-phase05r2.md)、[`docs/windows-tray-phase05r3.md`](../windows-tray-phase05r3.md)（独立提交 `13cba01`/`8135b69`/`9066175`，不改界面/托盘实现）。评审入口：[06-design-review.md](06-design-review.md)；架构修订 [06-architecture.md](06-architecture.md)；界面修订 [06-ui-prototypes.md](06-ui-prototypes.md)；图标 [06-icon-candidates.md](06-icon-candidates.md)。本阶段未改生产代码/资源/安装数据。
 
 - [x] 从阶段05结束后的代码梳理设备、配对、鉴权、网络、数据目录、剪贴板、日志和界面依赖。列出保留、提取、新增的类和对应风险。确认旧安装、自启动和配对如何兼容。（交付：[06-architecture.md](06-architecture.md) §1–§2、§5）
-- [x] 交付Windows与Android可查看的界面原型，覆盖已连接、未连接、选择设备、待接收、传输中、部分失败。把接收文件从剪贴板页面也能看见的方式画清楚。（交付：[06-ui-prototypes.md](06-ui-prototypes.md)、`docs/design/phase-06/ui/` **16 屏** = 原 W1–W6/A1–A6 精简 + **W7/A7 发送等待三态** + **W8/A8 文件未启用占位**；8 屏总览板 + 可交互 HTML；辅助文案较初版删减 31%–49%。06-R2：Android 固定底栏/底部安全区/独立滚动、A4 预计需预留约 77 MB、源文件变更规则、三态仅设计对照/运行时单态；仍 16 屏）
+- [x] 交付Windows与Android可查看的界面原型，覆盖已连接、未连接、选择设备、待接收、传输中、部分失败。把接收文件从剪贴板页面也能看见的方式画清楚。（交付：[06-ui-prototypes.md](06-ui-prototypes.md)、`docs/design/phase-06/ui/` **16 屏** = 原 W1–W6/A1–A6 精简 + **W7/A7 发送等待三态** + **W8/A8 文件未启用占位**；8 屏总览板 + 可交互 HTML；辅助文案较初版删减 31%–49%。06-R2：Android 固定底栏/底部安全区/独立滚动、A4 预计需预留约 77 MB、三态仅设计对照/运行时单态；**06-R3：总览板 display:flex 修复 + 三份 HTML 同步 + 重导（Windows 2880×4539、Android 1840×2389）+ 16 屏核对；仍 16 屏**）
 - [x] 交付三套原创应用图标候选，分别尝试双设备互联、双向流动、模块组合。提供一张并排对比图，包含Windows 16/24/32像素实际尺寸、深浅任务栏及Android圆形和圆角方形预览。图形不依赖剪贴板、文件夹、字母细节或既有品牌标志。（交付：[06-icon-candidates.md](06-icon-candidates.md)、`docs/design/phase-06/icons/`：**A–C 原三套保留 + D 搭档/E 切流/F 双屏一线**，共六套；六套对比图 `icon-candidates-comparison-6.png`、界面语境图 `icon-in-context.png`；**06-R/R2 推荐 F；R2 起冻结不再新增候选，F 暂不替换正式应用图标**，待用户确认/阶段 11 定稿）
 - [x] 给出推荐方案与取舍。产品名暂用LanClip，可提备选名。图标定稿前保留旧资源，不改包名、签名、配对URI、安装目录或数据路径。此阶段只做方案和原型，无需动生产代码。（交付：[06-design-review.md](06-design-review.md) §2–§3：推荐 F 图标、双独立宿主、TTL 10 分钟/离线/Android 单电脑/不持久化离线历史/401 只清文件凭据/Phase 07 占位等，待用户审阅/选择）
 
@@ -34,10 +34,18 @@
 - **Android 固定布局**：底部导航固定在屏幕底部；发送/接收/拒绝操作栏固定在底部安全区；中间区域独立滚动；短内容在滚动区垂直居中，底栏下方不再有大块留白；A3/A4 全屏步骤页隐藏底栏、底部固定操作栏；实现用 `WindowInsets`/`fitsSystemWindows` 等价处理（真机未验证）。
 - **统一口径**：邀请 TTL 两方向均**自邀请创建时间起算 10 分钟**（不因预检/重试延长；接受后 10 分钟内开始；无 24h/「上线后 10 分钟内可接受」）；PC→手机允许离线等待（有效期内上线可接受）；手机→PC 电脑离线**不能发起、无队列**（A7 不写离线等待）；**文件角标只统计 incoming pending invitations**（W1/W4/A1=1；其余 13 屏无；历史/已接收/进行中/失败/发送等待/占位不计）。
 - **A4 预计需预留磁盘空间**：`ΣS+Smax+64 MiB` → 6.0+4.2+67.108864 = 77.308864 ≈ **77 MB**；应用私有卷 `Smax+64 MiB≈71.3 MB`（文档说明）；A5 预留约 77 MB；W4 约 90 MB / W5 约 90 MB；verify 按 Python 重算校验。
-- **源文件变更规则**（架构 §6.5/§6.6；UI §8.5/§10）：邀请时记录源指纹（路径/URI、大小、mtime、稳定身份；不预读 hash）；接受后传输前逐文件 revalidate；任一坏文件 → **整批 0 字节失败**、旧邀请失效不可再接受、无临时/成品/旧重试、不自动新建邀请；发送端提示重新选文件并发送新邀请；接收端「源文件已变更或不存在，未保存」；传输中失败删暂存/不完整目标、不落盘；已完整发送并校验/已进入保存阶段不追溯不回滚；重试前复验指纹，指纹变更则旧重试不可用；TTL 不因预检/重试延长（推荐 A，待用户确认）。
+- **源文件变更规则**（架构 §6.5/§6.6；UI §8.5/§10）：**（R3 修正后最终口径见下方 06-R3）**邀请时记录属性+身份（路径/URI、大小、mtime、稳定身份；不预读 hash）；接受后传输前整批预检；任一坏文件 → **整批 0 字节失败**、旧邀请失效不可再接受、无临时/成品/旧重试、不自动新建邀请；发送端提示重新选文件并发送新邀请；接收端「源文件已变更或不存在，未保存」；已完整发送并校验/已进入保存阶段不追溯不回滚；重试前复验属性/身份指纹，变更则旧重试不可用；TTL 不因预检/重试延长（推荐 A，待用户确认）。
 - **发送等待三态**：W7/A7 三态并排**仅为设计对照**；真实运行时只显示当前单态；三者都不是成功，仅保存回执后显示「已保存」。
 - **验证**：UI `verify.py` **255 PASS / 0 FAIL**（纯静态；含固定底栏像素、角标逐状态、TTL/方向、A4/W4 公式、源文件规则、三态运行时、图标冻结/六套）；icons `build/verify.py` 全绿（文件未改）；评审入口 [06-design-review.md](06-design-review.md)（R2 更新，含 #8 源文件处理待确认）。
 - **05-R2（独立提交 `8135b69`）**：`Directory.Delete(path,false)` 非交互删除 + T11e 非交互/并发写入；安装目录归属枚举 `-ErrorAction Stop` + T13；回滚前核对当前+备份 marker、显式披露 A↔B 切换、回滚后重读并验证报告=实际启动（T14/T15）；托盘 HWND 每周期逐项断言。安装 91/91、托盘 HWND 33/33；托盘/架构/应用源码未改；未部署。
+
+### 06-R3 定向修订（设计 + 05-R3 安装器；2026-12-19；未开始 07）
+
+- **05-R3（独立提交 `9066175`）**：安装目录归属预检改为**直接子项** `Get-ChildItem -LiteralPath $installFull -Force -ErrorAction Stop`（去 `-File`/`-Recurse`；含隐藏文件与隐藏目录）；无合法 marker 时只有零子项才允许替换；枚举失败拒绝。**T16a 仅空子目录 / T16b 仅隐藏文件 / T16c 仅隐藏空子目录** → 全部拒绝；递归结构快照（路径/类型/属性/SHA-256）前后一致，子项/隐藏属性保留，无 `LanClip.exe`/staging/rollback/failed/backups 残留。安装套件 **97/97**（T0–T16），原有安装迁移测试回归通过。
+- **06-R3 总览板修复**：`assets/frames.css` 第 753 行 `.b-frame-wrap>.win-frame,.b-frame-wrap>.and-frame` 的 `display:block` 改为 **`display:flex`**（保留 `border-radius:0`；不改视觉风格）；`build.py` 重建三份 HTML，逐字内联 `frames.css` 且无该 `display:block` 覆盖；重导两板 **Windows 2880×4539 / Android 1840×2389**；16 张单屏未改（原本正确）。逐张目检 + 像素检查：Windows 每格侧栏底部暗色占比 0.966–0.987（缺陷板 0.000）；Android 最后深色行 828–829（缺陷板 523–717）、footer 边线 772/776/777、y800–839 有导航/按钮、y843–851 无文字、y850 为 footer 米白底（缺陷板纸色）→ 底栏/操作栏贴底。
+- **verify.py 真实板图检查**：正常 **390 PASS / 0 FAIL**（纯静态只读）；新增 100 项板图检查（Windows 34 / Android 66）：实际定位/裁切各格；**每格与单屏 1:1 以 16×16 块均值/极值/超阈块容差比较**（修复板 mean 0.10–0.40/0.15–1.07；缺陷板 2.94–16.74/2.14–21.50）；关键像素与页脚/网格/哈希/内联 CSS 同源检查。**负向对照**：`verify.py --negative-control` 对 `negative-control/*-display-block.png`（`d1db9cb` 缺陷板原样副本，非交付）运行同一套 `board_checks()` → Windows **16/34 FAIL**（`cell-vs-single`,`win-sidebar-bottom`）、Android **40/66 FAIL**（`cell-vs-single`,`footer-at-bottom`,`footer-border`,`nav-action-in-footer`,`footer-bg-at-bottom`）；`NEGATIVE CONTROL: PASS`（exit 0）。fixture 与 README 入库并明确“不是交付图”。
+- **源文件检测承诺修正**（架构 §6.5/§6.6、transfer-contract 第 29 行、UI §8.5/§10）：区分**源文件版本检查**（邀请时记录/比较文件属性+身份；不是内容哈希；不预读全文、无快照；**best-effort**，不能保证识别所有内容变化；原地覆盖且 size/mtime/身份不变可能漏检——不承诺检测、不作验收失败）与**传输完整性**（长度+SHA-256 只证明本次实际发送/接收/落盘字节一致未损坏；**不证明字节即邀请创建时版本、不能检测源内容替换、不做源指纹兜底**）；两者及读取失败为不同失败原因。**整批 0 字节失败只适用于正式传输前预检**（保留：任一坏文件 → 整批 0 字节、旧邀请失效、无旧重试、不自动新建）；**正式传输中每个文件开始读取前再次 revalidate**；后续文件读取前/读取中变化/URI 失效/读错 → 停止该文件与剩余未发送文件，**已 saved 保留且不追溯/不回滚/不重传**，部分失败或失败且无文件，**不称整批 0 字节**；重试前复验属性/身份，变了旧重试不可用；**多文件正式传输期间后续源文件变化**已加入后续测试清单。删除“hash 兜底/以读取字节 SHA-256 作为源版本依据/传输中 hash 不符=源变了”等旧表述（verify 断言旧句不存在）。
+- **范围不变**：A–F 六套保留、不新增候选、F 当前推荐且暂不替换正式图标；模块化架构/双宿主/`HostSupervisor`/托盘未改；不升版本；不生成/部署 EXE/APK/安装包；未开始 07；旧 EXE/APK 仍是旧界面；**只设计，不实现文件传输**。
 
 ## 07｜先容纳第二个模块，保持旧功能可用
 

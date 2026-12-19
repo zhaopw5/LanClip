@@ -31,7 +31,17 @@ LanClip 是一个 Windows 桌面端 + Android 客户端的个人局域网协同�
 - **源文件变更规则**（架构 §6.5/§6.6、UI §8.5）：邀请时记源指纹；接受后传输前逐文件 revalidate，任一不存在/身份变/size 或 mtime 变 → **整批 0 字节失败**、旧邀请失效不可再接受、无旧重试、不自动新建邀请；发送端提示重新选文件并发送新邀请，接收端「源文件已变更或不存在，未保存」；传输中失败不落盘；已完整校验/进入保存阶段不追溯；重试前复验指纹，变了旧重试不可用（推荐 A，待确认）。
 - **发送等待三态**：W7/A7 三态并排**仅为设计对照**；真实运行时只显示当前状态；三者都不是成功，仅保存回执后显示「已保存」。
 - **图标**：保留 A–F 六套、**不再新增候选**；F「双屏一线」仍为当前推荐并用于 16 屏，**暂不替换正式应用图标/资源**（阶段 11 定稿）。图标文件本轮未改。
-- 验证：UI `verify.py` **255 PASS / 0 FAIL**（纯静态）；icons verify 全绿（未改）；仍 16 屏（W7/A7 发送等待、W8/A8 占位）；总览板 Windows 2880×4517、Android 1840×2369。
+- 验证：UI `verify.py` **255 PASS / 0 FAIL**（纯静态；R2 当时）；icons verify 全绿（未改）；仍 16 屏（W7/A7 发送等待、W8/A8 占位）；总览板在 R3 修复后为 Windows 2880×4539、Android 1840×2389（见下）。
+
+## Phase 06-R3 设计评审修订（第三轮定向；仅设计，未实施、未开始 07）
+
+按第三轮复审只做针对性修正（独立提交；评审入口 [docs/roadmap/06-design-review.md](docs/roadmap/06-design-review.md)）。**不重新设计视觉风格、不新增图标候选（A–F 保留、F 仍推荐、暂不替换正式图标）；已通过审查的模块化架构/双宿主/`HostSupervisor`/托盘实现不变；不升版本；不生成/部署 EXE/APK；只改设计，不实现文件传输。**
+
+- **总览板布局 bug 修复**：根因 `ui/assets/frames.css` 第 753 行 `.b-frame-wrap>.win-frame,.b-frame-wrap>.and-frame{display:block}` 覆盖 flex；改为 `display:flex`（保留 `border-radius:0`）。`build.py` 重建 `ui-prototype.html`/`capture.html`/`overview.html`（逐字内联 `frames.css`，无该 `display:block` 覆盖）；重导 **Windows 2880×4539、Android 1840×2389** 总览板；16 张单屏未改（原本正确）。逐张目检 + 像素核对：Windows 每格侧栏延伸到底（底部暗色占比 0.966–0.987；缺陷板 0.000）；Android 底栏/操作栏贴底（最后深色行 828–829；缺陷板 523–717）、y843–851 无文字、底边 footer 米白。
+- **verify.py 真正检查总览图**：正常 **390 PASS / 0 FAIL**（纯静态只读；新增 100 项板图检查：实际定位/裁切每格、每格 vs 单屏 1:1 块均值容差比较、侧栏底部/Android footer/边线/导航行/底边像素、页脚/网格/哈希/内联 CSS 同源）。**负向控制**：`python verify.py --negative-control` 对 `negative-control/*-display-block.png`（`d1db9cb` 缺陷板原样副本，非交付）跑同一套 `board_checks()` → **Windows 16/34 FAIL、Android 40/66 FAIL**（`cell-vs-single`、`win-sidebar-bottom`、`footer-at-bottom`、`footer-border`、`nav-action-in-footer`、`footer-bg-at-bottom`），`NEGATIVE CONTROL: PASS`。
+- **源文件变化检测承诺修正**（架构 §6.5/§6.6、transfer-contract 第 29 行、UI §8.5/§10）：区分**源文件版本检查**（邀请时记录/比较**文件属性+身份**：路径/URI、大小、mtime、稳定身份；**不是内容哈希**；不预读全文、无快照；**best-effort**，不能保证识别所有内容变化，原地覆盖且 size/mtime/身份不变可能漏检——不承诺/不作验收失败）与**传输完整性**（长度+SHA-256 只证明本次实际发送/接收/落盘字节一致、未损坏；**不证明字节即邀请创建时版本，不能检测源内容替换，不做源指纹兜底**）；两者及读取失败是不同失败原因。**整批 0 字节失败只适用于正式传输前预检**；正式传输中**每个文件开始读取前再次 revalidate**；后续文件读取前/读取中变化或读错 → 保留已 saved、停止该文件及剩余未发送文件，部分失败/失败且无文件，不称整批 0 字节；重试前复验；多文件后续源文件变化加入后续测试清单。删除“hash 兜底/以读取字节 SHA-256 作为源版本依据”等旧表述。
+- **05-R3（独立提交 `9066175`）**：安装目录归属预检改为直接子项（去 `-File`/`-Recurse`；含空子目录/隐藏文件/隐藏目录；无 marker 只有零子项才允许替换）；T16a/b/c 负向测试；安装 97/97（T0–T16）；只改安装器/安装测试，托盘/架构/应用源码未动。详见 [windows-tray-phase05r3.md](docs/windows-tray-phase05r3.md)。
+- **未做**：未改生产代码/资源/正式图标/版本；未安装/部署；未生成新 EXE/APK/安装包；未开始 07；旧 EXE/APK 仍是旧界面、不是本轮交付物。
 
 ## Phase 05-R 复审修复（0.1.4 源码，未部署；不改界面）
 
