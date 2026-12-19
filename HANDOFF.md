@@ -14,6 +14,8 @@
 
 > **Phase 06-R（2026-12-18 21:30 后，仅设计修订，未实施、未开始 07）**：按远程复审修订设计：架构保留模块化单体，改为 `LegacyClipboardHost`(HTTP 8765) + `SecureTransferHost`(HTTPS 8766) 两个独立宿主/故障隔离；Android 峰值空间公式；剪贴板未来迁 HTTPS 仅 post-12；TTL 统一 10min/离线规则/Android 单电脑/不持久化离线历史/401 只清文件凭据/Phase 07 占位；UI 16 屏（精简原 12 屏 + W7/A7 发送等待三态 + W8/A8 占位，辅助文字 −31~49%）；图标 A–C 保留 + D/E/F 新增，**新推荐 F「双屏一线」**并已用于全部界面 + A–F in-context。**未改生产代码/资源/数据、未生成/部署 EXE/APK；旧 EXE/APK 仍是旧界面。** 评审入口：[`docs/roadmap/06-design-review.md`](docs/roadmap/06-design-review.md)。
 
+> **Phase 05-R2（2026-12-19，安装器/回滚复审修复；未部署）**：空目录删除改 `[System.IO.Directory]::Delete(path,false)`（非递归/不提示/内容出现即失败）+ T11e 非交互并发写入；安装目录归属枚举移除 `SilentlyContinue` + T13 注入读失败；回滚前同时核对当前与备份 marker，V1 A→V2 B→不带 DataDir 回滚明确披露 B→A、回滚后重读 marker 断言报告=实际启动 A、A/B 数据不动（T14），malformed 备份 marker 移动前拒绝（T15）；`test-tray-hwnd.ps1` 每周期逐项断言，33/33。**托盘实现未改；未升版本/未生成安装包/未部署；安装 91/91。** 详见 [`docs/windows-tray-phase05r2.md`](docs/windows-tray-phase05r2.md)。
+
 > 用户已要求停止继续排查，先交接给下一位工程师分析。**Windows 托盘图标问题尚未解决**；0.1.2 目前是「解释 + 降级 + 提权重启入口」方案，根因仍未闭环。下面把已确认的事实、做过的实验、当前代码状态和下一步建议全部列清楚。
 
 ## 0. 一分钟摘要

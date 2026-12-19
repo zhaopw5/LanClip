@@ -30,6 +30,16 @@ LanClip 是一个 Windows 桌面端 + Android 客户端的个人局域网协同�
 - **回滚数据路径**：`-Rollback` 先解析 marker；无 `-DataDir` 时报告实际启动的自定义数据目录并注明来源；新增 PS5.1/PS7 共享解析器（17/17 一致），malformed marker 在升级/回滚前报错（T12）；`AppPaths` 解析失败记录 `InstalledDataDirError` 并写 WARN（不再静默）。T10 实际启动验证首次安装/升级/回滚（均不传 `-DataDir`）都使用自定义目录。
 - 验证：单测 38/38、marker PS5.1/7 17/17、build 23/23、安装 74/74、托盘 HWND 11/11、托盘 41/41；隔离验证构建仅用于测试，**没有发布/安装新 EXE/APK，生产 0.1.3 与真实数据未动**。
 
+## Phase 05-R2 复审修复（安装器/回滚；0.1.4 源码，未部署；托盘实现未改）
+
+第二轮复审对 `f289ca0` 的 05-R2 增补完成（独立提交；见 `docs/windows-tray-phase05r2.md`）：
+
+- **空目录删除**：`Remove-Item`（即使不带 `-Recurse`）改为 `[System.IO.Directory]::Delete($dataFull, $false)`，非递归、无提示，内容出现即 IOException 并保留现场。新增 **T11e 非交互+并发写入**（`-NonInteractive`、stdin 关闭、45s 上限；不超时、拒绝、sentinel 保留）。
+- **安装目录归属检查**：移除第 198 行枚举的 `SilentlyContinue`（改 `-ErrorAction Stop`）；测试钩子 `LANCLIP_TEST_FAIL_INSTALL_ENUM` 模拟读失败，T13 验证非 LanClip 目录哨兵不变、无 staging/failed 产物。
+- **回滚数据目录**：回滚前同时解析**当前 marker 与备份 marker**（备份损坏/缺失拒绝，不猜默认）；V1 用目录 A、V2 显式 `-DataDir B`、不传 `-DataDir` 回滚时，**明确披露活动数据目录 B→A**（不是静默切换），回滚后重读恢复的 marker 并断言与报告一致、实际不带 `--data-dir` 启动用 A（T14）；A/B 数据目录逐字节未动；malformed 备份 marker 在移动前拒绝（T15）。同目录回滚仍输出 `Data directory was not changed`（T10）。
+- **托盘 HWND 测试**：`test-tray-hwnd.ps1` 每次 hide/restore 都断言窗口状态、tray HWND 存活/不变、外部 GetRect S_OK、日志无失败；10/10 hide + 10/10 restore 全检，**33/33**。
+- 验证：安装 **91/91**（T0–T15）；托盘 HWND **33/33**；回归单测 38/38、marker 17/17、build 23/23、托盘 41/41。**托盘实现/模块架构/应用源码未改；未升版本、未生成/部署 EXE/APK；生产 0.1.3 未动。**
+
 ## 0. 0.1.4 更新（Phase 05 复审修复，**源码/隔离验证已构建，尚未部署**）
 
 > ⚠️ **没有安装、没有替换正式实例，也没有读写真实用户数据**。已安装生产版仍是 **0.1.3**（`C:\Users\zpw\AppData\Local\Programs\LanClip\LanClip.exe`、数据 `%LOCALAPPDATA%\LanClip\data`）。0.1.4 的隔离构建（`%LOCALAPPDATA%\LanClipTrayAB\phase05\artifact\LanClip.exe`）与 Android APK（`android\build\outputs\LanClip-android.apk`）**仍是旧界面/旧图标，不是 Phase 06 设计稿的可运行版本**；05-R 的修复也只验证、未部署。完整说明见 [`docs\windows-tray-phase05.md`](docs/windows-tray-phase05.md)、[`docs\windows-tray-phase05r.md`](docs/windows-tray-phase05r.md)。

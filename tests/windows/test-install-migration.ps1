@@ -65,6 +65,55 @@ function Run-Installer([string[]]$Arguments, [hashtable]$EnvOverrides = @{}) {
     return [pscustomobject]@{ Code = $code; Output = $out }
 }
 
+# Phase 05-R2: non-interactive install with closed stdin and a bounded wait. Used to prove the
+# installer never hangs on a delete confirmation prompt (e.g. Directory.Delete on a raced directory)
+# and returns a real failure promptly.
+function Run-InstallerNonInteractive([string[]]$Arguments, [hashtable]$EnvOverrides = @{}, [int]$TimeoutMs = 45000) {
+    $previous = $ErrorActionPreference
+    $saved = @{}
+    try {
+        $ErrorActionPreference = 'Continue'
+        foreach ($k in $EnvOverrides.Keys) {
+            $saved[$k] = [Environment]::GetEnvironmentVariable($k, 'Process')
+            [Environment]::SetEnvironmentVariable($k, [string]$EnvOverrides[$k], 'Process')
+        }
+        $quoted = @()
+        foreach ($a in $Arguments) { $quoted += ('"' + ([string]$a).Replace('"', '\"') + '"') }
+        $argLine = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $installer + '"'
+        if ($quoted.Count -gt 0) { $argLine += ' ' + ($quoted -join ' ') }
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        $psi.FileName = 'powershell.exe'
+        $psi.Arguments = $argLine
+        $psi.UseShellExecute = $false
+        $psi.RedirectStandardInput = $true
+        $psi.RedirectStandardOutput = $true
+        $psi.RedirectStandardError = $true
+        $psi.CreateNoWindow = $true
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        $p = [System.Diagnostics.Process]::Start($psi)
+        $outTask = $p.StandardOutput.ReadToEndAsync()
+        $errTask = $p.StandardError.ReadToEndAsync()
+        $p.StandardInput.Close()
+        $timedOut = $false
+        if (-not $p.WaitForExit($TimeoutMs)) {
+            $timedOut = $true
+            try { if (-not $p.HasExited) { $p.Kill() } } catch { }
+            try { [void]$p.WaitForExit(5000) } catch { }
+        }
+        $sw.Stop()
+        $out = ''; $err = ''
+        try { $out = [string]$outTask.Result } catch { }
+        try { $err = [string]$errTask.Result } catch { }
+        $code = -999
+        if (-not $timedOut) { try { $code = $p.ExitCode } catch { } }
+        return [pscustomobject]@{ Code = $code; Output = ($out + $err); TimedOut = $timedOut; DurationMs = [int]$sw.ElapsedMilliseconds }
+    }
+    finally {
+        foreach ($k in $saved.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k], 'Process') }
+        $ErrorActionPreference = $previous
+    }
+}
+
 function New-SyntheticData([string]$Dir) {
     New-Item -ItemType Directory -Force -Path (Join-Path $Dir 'media') | Out-Null
     Set-Content -LiteralPath (Join-Path $Dir 'history.json') -Value '{"nextSeq":3,"clips":[]}' -Encoding UTF8
@@ -333,7 +382,7 @@ try {
     Assert 'T10 upgraded app active (v2 marker present)' (Test-Path -LiteralPath (Join-Path $inst10 'v2-marker.txt'))
     $r10c = Run-Installer @('-Rollback', '-InstallDir', $inst10, '-BackupRoot', $backup10, '-SourceDir', $v2)   # no -DataDir
     Assert 'T10 rollback without -DataDir exit 0' ($r10c.Code -eq 0) $r10c.Output
-    Assert 'T10 rollback output reports ACTUAL custom DataDir + marker source' (($r10c.Output -match [regex]::Escape("Data directory was not changed: $data10")) -and ($r10c.Output -match 'installed marker')) $r10c.Output
+Assert 'T10 rollback output reports ACTUAL custom DataDir + marker source' (($r10c.Output -match [regex]::Escape("Data directory was not changed: $data10")) -and ($r10c.Output -match 'restored backup marker') -and ($r10c.Output -match [regex]::Escape("verified by re-reading restored marker): $data10"))) $r10c.Output
     Assert 'T10 rollback keeps custom data-dir in marker' (Test-MarkerDataDir $inst10 $data10)
     if (-not (Test-MarkerDataDir $inst10 $data10)) { throw 'T10 SAFETY: marker changed after rollback; aborting before launch.' }
     Assert 'T10 rolled-back app launch (no --data-dir) uses custom DataDir' (Test-InstalledDataDirStartup $inst10 $data10 'T10-rollback')
@@ -371,8 +420,20 @@ try {
     $inst11d = Join-Path $c11d 'Programs\LanClip'
     $r11d = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst11d, '-DataDir', $target11d, '-LegacyDataDir', $legacy11d, '-BackupRoot', (Join-Path $c11d 'backups'), '-MigrateData') -EnvOverrides @{ LANCLIP_TEST_RACE_DATA_WRITE = '1' }
     $raceSentinel = Join-Path $target11d 'concurrent-write.txt'
-    Assert 'T11d concurrent write during remove rejected and data preserved' (($r11d.Code -ne 0) -and (Test-Path -LiteralPath $raceSentinel -PathType Leaf) -and ((Get-Content -LiteralPath $raceSentinel -Raw) -match 'race sentinel') -and (-not (Test-Path -LiteralPath $inst11d))) $r11d.Output
-    Assert 'T11d output says target was preserved' ($r11d.Output -match 'preserving it at') $r11d.Output
+Assert 'T11d concurrent write during remove rejected and data preserved' (($r11d.Code -ne 0) -and (Test-Path -LiteralPath $raceSentinel -PathType Leaf) -and ((Get-Content -LiteralPath $raceSentinel -Raw) -match 'race sentinel') -and (-not (Test-Path -LiteralPath $inst11d))) $r11d.Output
+Assert 'T11d output says target was preserved' ($r11d.Output -match 'preserving it at') $r11d.Output
+
+# T11e: the same concurrent-write race under a NON-INTERACTIVE installer with closed stdin. The
+# non-recursive Directory.Delete must fail immediately (no child-delete prompt / no hang) and keep
+# both the raced-in file and the target directory.
+$c11e = Join-Path $workFull 'case11e'
+$legacy11e = Join-Path $c11e 'legacy-data'; New-SyntheticData $legacy11e
+$target11e = Join-Path $c11e 'Local\LanClip\data'; New-Item -ItemType Directory -Force -Path $target11e | Out-Null
+$inst11e = Join-Path $c11e 'Programs\LanClip'
+$r11e = Run-InstallerNonInteractive @('-SourceDir', $sourceFull, '-InstallDir', $inst11e, '-DataDir', $target11e, '-LegacyDataDir', $legacy11e, '-BackupRoot', (Join-Path $c11e 'backups'), '-MigrateData') -EnvOverrides @{ LANCLIP_TEST_RACE_DATA_WRITE = '1' } -TimeoutMs 45000
+$raceSentinel11e = Join-Path $target11e 'concurrent-write.txt'
+Assert 'T11e non-interactive + concurrent write did not hang (no delete prompt)' ((-not $r11e.TimedOut) -and ($r11e.Code -ne 0) -and ($r11e.DurationMs -lt 45000)) ("timedOut=$($r11e.TimedOut) code=$($r11e.Code) ms=$($r11e.DurationMs)")
+Assert 'T11e non-interactive concurrent write rejected, sentinel+target preserved, no install' ((Test-Path -LiteralPath $raceSentinel11e -PathType Leaf) -and ((Get-Content -LiteralPath $raceSentinel11e -Raw) -match 'race sentinel') -and (Test-Path -LiteralPath $target11e -PathType Container) -and (-not (Test-Path -LiteralPath $inst11e))) $r11e.Output
 
     # T12: malformed marker is an error before rollback/upgrade; no files are moved or written.
     Write-Host "`n=== T12 malformed marker: no silent fallback, no changes ==="
@@ -390,12 +451,71 @@ try {
     Assert 'T12 rollback with malformed marker rejected before moving anything' (($r12b.Code -ne 0) -and ($r12b.Output -match 'Malformed installed marker')) $r12b.Output
     Assert 'T12 install dir/marker/backup unchanged by failed upgrade+rollback' (((Get-FileHash -LiteralPath $badMarker12 -Algorithm SHA256).Hash -eq $badHash12) -and (Test-Path -LiteralPath (Join-Path $rollback12 'LanClip.exe')) -and (-not (Test-Path -LiteralPath (Join-Path $inst12 'LanClip.exe'))) -and (-not (Test-Path -LiteralPath (Join-Path $inst12 'data'))))
 
+    # T13: install-directory ownership enumeration failure is NOT treated as an empty install.
+    # A non-LanClip directory with a sentinel must survive; old SilentlyContinue behavior could
+    # misread a read failure as 0 files and allow the directory to be replaced.
+    Write-Host "`n=== T13 install ownership read failure is not misjudged as empty ==="
+    $c13 = Join-Path $workFull 'case13'
+    $inst13 = Join-Path $c13 'Programs\ForeignFolder'; New-Item -ItemType Directory -Force -Path $inst13 | Out-Null
+    Set-Content -LiteralPath (Join-Path $inst13 'keep.txt') -Value 'foreign sentinel' -Encoding UTF8
+    $keepHash13 = (Get-FileHash -LiteralPath (Join-Path $inst13 'keep.txt') -Algorithm SHA256).Hash
+    $r13 = Run-InstallerNonInteractive @('-SourceDir', $sourceFull, '-InstallDir', $inst13, '-BackupRoot', (Join-Path $c13 'backups')) -EnvOverrides @{ LANCLIP_TEST_FAIL_INSTALL_ENUM = '1' } -TimeoutMs 45000
+    Assert 'T13 install enumeration failure rejected without hanging' ((-not $r13.TimedOut) -and ($r13.Code -ne 0) -and ($r13.Output -match 'injected failure enumerating install directory')) ("timedOut=$($r13.TimedOut) code=$($r13.Code) out=$($r13.Output)")
+    $siblings13 = @(Get-ChildItem -LiteralPath (Split-Path -Parent $inst13) -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'ForeignFolder.*' })
+    Assert 'T13 foreign directory untouched / no staging or failed-install artifacts' (((Get-FileHash -LiteralPath (Join-Path $inst13 'keep.txt') -Algorithm SHA256).Hash -eq $keepHash13) -and (-not (Test-Path -LiteralPath (Join-Path $inst13 'LanClip.exe'))) -and ($siblings13.Count -eq 0))
+
+    # T14: V1 uses data dir A; V2 explicitly switches to data dir B; rollback WITHOUT -DataDir.
+    # The rollback must resolve BOTH markers, report the switch B -> A explicitly, verify the restored
+    # marker after the move, leave both data directories untouched, and actually start with A.
+    Write-Host "`n=== T14 V1 dir A -> V2 explicit dir B -> rollback without -DataDir (explicit switch, report=actual) ==="
+    $c14 = Join-Path $workFull 'case14'
+    $inst14 = Join-Path $c14 'Programs\LanClip'; $dataA14 = Join-Path $c14 'Local\LanClip\data-A'; $dataB14 = Join-Path $c14 'Local\LanClip\data-B'; $backup14 = Join-Path $c14 'backups'
+    New-SyntheticData $dataA14; Set-Content -LiteralPath (Join-Path $dataA14 'v1-sentinel.txt') -Value 'v1 data A' -Encoding UTF8
+    New-SyntheticData $dataB14; Set-Content -LiteralPath (Join-Path $dataB14 'v2-sentinel.txt') -Value 'v2 data B' -Encoding UTF8
+    $manA14 = @(New-Manifest $dataA14); $manB14 = @(New-Manifest $dataB14)
+    $r14a = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst14, '-DataDir', $dataA14, '-BackupRoot', $backup14)
+    Assert 'T14 V1 install uses dir A in marker' (($r14a.Code -eq 0) -and (Test-MarkerDataDir $inst14 $dataA14)) $r14a.Output
+    Set-Content -LiteralPath (Join-Path $inst14 'v1-marker.txt') -Value 'v1' -Encoding UTF8
+    $v2build14 = Join-Path $c14 'build-v2'; Copy-Item -LiteralPath $sourceFull -Destination $v2build14 -Recurse -Force
+    Set-Content -LiteralPath (Join-Path $v2build14 'v2-marker.txt') -Value 'v2' -Encoding UTF8
+    $r14b = Run-Installer @('-SourceDir', $v2build14, '-InstallDir', $inst14, '-DataDir', $dataB14, '-BackupRoot', $backup14)
+    Assert 'T14 V2 explicit -DataDir B exit 0; marker now points B' (($r14b.Code -eq 0) -and (Test-MarkerDataDir $inst14 $dataB14) -and (Test-Path -LiteralPath (Join-Path $inst14 'v2-marker.txt'))) $r14b.Output
+    Assert 'T14 V2 install did not touch data A or data B' (((Compare-Object $manA14 (New-Manifest $dataA14)).Count -eq 0) -and ((Compare-Object $manB14 (New-Manifest $dataB14)).Count -eq 0))
+    $r14c = Run-Installer @('-Rollback', '-InstallDir', $inst14, '-BackupRoot', $backup14, '-SourceDir', $v2build14)   # no -DataDir
+    Assert 'T14 rollback without -DataDir exit 0' ($r14c.Code -eq 0) $r14c.Output
+    Assert 'T14 rollback preflight reports current B and backup A' (($r14c.Output -match [regex]::Escape("current version data directory = $dataB14")) -and ($r14c.Output -match [regex]::Escape("backup version data directory = $dataA14"))) $r14c.Output
+    Assert 'T14 rollback explicitly discloses ACTIVE data directory change B -> A (not silent)' (($r14c.Output -match 'Data directory CHANGED by rollback') -and ($r14c.Output -match [regex]::Escape("Active before rollback: $dataB14")) -and ($r14c.Output -match [regex]::Escape("Active after rollback:  $dataA14"))) $r14c.Output
+    Assert 'T14 rollback report after re-reading restored marker is A (not B)' (($r14c.Output -match [regex]::Escape("verified by re-reading restored marker): $dataA14")) -and ($r14c.Output -notmatch 'Data directory was not changed')) $r14c.Output
+    Assert 'T14 restored v1 marker points A; v2 marker gone' ((Test-MarkerDataDir $inst14 $dataA14) -and (Test-Path -LiteralPath (Join-Path $inst14 'v1-marker.txt')) -and (-not (Test-Path -LiteralPath (Join-Path $inst14 'v2-marker.txt'))))
+    Assert 'T14 both data directories A and B remain byte-identical (no overwrite/move)' (((Compare-Object $manA14 (New-Manifest $dataA14)).Count -eq 0) -and ((Compare-Object $manB14 (New-Manifest $dataB14)).Count -eq 0))
+    if (-not (Test-MarkerDataDir $inst14 $dataA14)) { throw 'T14 SAFETY: restored marker does not point at isolated dir A; aborting before launch.' }
+    Assert 'T14 actual rolled-back app launch (no --data-dir) uses dir A' (Test-InstalledDataDirStartup $inst14 $dataA14 'T14-rollback-A')
+    Assert 'T14 no data folder created beside installed exe' (-not (Test-Path -LiteralPath (Join-Path $inst14 'data')))
+
+    # T15: malformed BACKUP marker is checked before any move; rollback aborts and current install,
+    # backup and data directories stay untouched.
+    Write-Host "`n=== T15 malformed backup marker: abort before moving anything ==="
+    $c15 = Join-Path $workFull 'case15'
+    $inst15 = Join-Path $c15 'Programs\LanClip'; $data15 = Join-Path $c15 'Local\LanClip\data'; $backup15 = Join-Path $c15 'backups'
+    $r15a = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst15, '-DataDir', $data15, '-BackupRoot', $backup15)
+    $r15b = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst15, '-DataDir', $data15, '-BackupRoot', $backup15)
+    $rollbackDir15 = @(Get-ChildItem -LiteralPath (Split-Path -Parent $inst15) -Directory -Force -Filter 'LanClip.rollback-*' | Sort-Object Name -Descending | Select-Object -First 1)
+    if ($rollbackDir15.Count -eq 0) { throw 'T15 setup: rollback backup not found' }
+    $badBackupMarker15 = Join-Path $rollbackDir15[0].FullName 'lanclip-installed.flag'
+    [IO.File]::WriteAllText($badBackupMarker15, "format=2`nnot a valid line`ndata-dir=$data15`n", (New-Object System.Text.UTF8Encoding($false)))
+    $badBackupHash15 = (Get-FileHash -LiteralPath $badBackupMarker15 -Algorithm SHA256).Hash
+    $currentMarker15 = (Get-FileHash -LiteralPath (Join-Path $inst15 'lanclip-installed.flag') -Algorithm SHA256).Hash
+    $r15c = Run-Installer @('-Rollback', '-InstallDir', $inst15, '-BackupRoot', $backup15)
+    Assert 'T15 rollback with malformed backup marker rejected (no silent move)' (($r15c.Code -ne 0) -and ($r15c.Output -match 'Malformed installed marker')) $r15c.Output
+    $failed15 = @(Get-ChildItem -LiteralPath (Split-Path -Parent $inst15) -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'LanClip.failed-*' })
+    Assert 'T15 current install/backup marker unchanged; no failed-rollback dir created' (((Get-FileHash -LiteralPath (Join-Path $inst15 'lanclip-installed.flag') -Algorithm SHA256).Hash -eq $currentMarker15) -and ((Get-FileHash -LiteralPath $badBackupMarker15 -Algorithm SHA256).Hash -eq $badBackupHash15) -and (Test-Path -LiteralPath (Join-Path $rollbackDir15[0].FullName 'LanClip.exe')) -and ($failed15.Count -eq 0))
+
     Write-Host ''
     if ($script:failed -gt 0) {
         Write-Host "FAILED: $($script:failed) failed, $($script:passed) passed"
         exit 1
     }
-    Write-Host "OK: $($script:passed) checks passed (T0-T12)"
+    Write-Host "OK: $($script:passed) checks passed (T0-T15)"
 }
 finally {
     if ($p8 -and -not $p8.HasExited) {

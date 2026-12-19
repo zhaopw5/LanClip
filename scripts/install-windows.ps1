@@ -80,16 +80,47 @@ function Test-IsSameOrInside {
     return ($c.Equals($p, [StringComparison]::OrdinalIgnoreCase)) -or $c.StartsWith($p + '\', [StringComparison]::OrdinalIgnoreCase)
 }
 
+function Get-RollbackBackup {
+    param([Parameter(Mandatory = $true)][string]$InstallDirectory)
+    $installParentPath = Split-Path -Parent $InstallDirectory
+    $installLeafName = Split-Path -Leaf $InstallDirectory
+    if (-not (Test-Path -LiteralPath $installParentPath -PathType Container)) { throw "Install parent not found: $installParentPath" }
+    $backups = @(Get-ChildItem -LiteralPath $installParentPath -Directory -Force -ErrorAction Stop |
+        Where-Object { $_.Name -like ($installLeafName + '.rollback-*') } | Sort-Object Name -Descending)
+    if ($backups.Count -eq 0) { throw "No rollback backup found next to $InstallDirectory" }
+    return $backups[0].FullName
+}
+
+function Resolve-MarkerDataDir {
+    param([object]$Marker, [string]$Fallback)
+    if ($Marker -and $Marker.Status -eq 'Ok') { return $Marker.DataDir }
+    return $Fallback
+}
+
 function Invoke-Rollback {
-    param([string]$ActualDataDir, [object]$Marker)
+    # Phase 05-R2: rollback is PROGRAM-ONLY. The active data directory of the restored version is
+    # determined by the BACKUP version's marker (not by the current version's marker). Both markers
+    # were parsed before this function is called; the restored marker is re-read after the move and
+    # must resolve to the same directory that was reported. Data directories are never moved,
+    # copied, deleted or overwritten here. If current and restored data directories differ, the
+    # change is disclosed explicitly before and after the move (never silent).
+    param([object]$Plan, [string]$DefaultDataDir)
     $installParent = Split-Path -Parent $InstallDir
     $installLeaf = Split-Path -Leaf $InstallDir
-    if (-not (Test-Path -LiteralPath $installParent)) { throw "Install parent not found: $installParent" }
-    $backups = @(Get-ChildItem -LiteralPath $installParent -Directory -Force -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -like ($installLeaf + '.rollback-*') } | Sort-Object Name -Descending)
-    if ($backups.Count -eq 0) { throw "No rollback backup found next to $InstallDir" }
-    $backup = $backups[0].FullName
+    $backup = $Plan.BackupPath
+    if (-not (Test-Path -LiteralPath $backup -PathType Container)) { throw "Rollback backup missing: $backup" }
     if (-not (Test-Path -LiteralPath (Join-Path $backup 'LanClip.exe'))) { throw "Rollback backup is missing LanClip.exe: $backup" }
+
+    Write-Host ("Rollback preflight: current version data directory = {0}; backup version data directory = {1}" -f $Plan.BeforeDataDir, $Plan.AfterDataDir)
+    if ($Plan.BeforeDataDir -ne $Plan.AfterDataDir) {
+        Write-Host 'Rollback will change the ACTIVE data directory (program-only rollback; no data is moved, copied, deleted or overwritten):'
+        Write-Host ("  before rollback (current marker): {0}" -f $Plan.BeforeDataDir)
+        Write-Host ("  after rollback  (backup marker):  {0}" -f $Plan.AfterDataDir)
+        if (-not (Test-Path -LiteralPath $Plan.AfterDataDir -PathType Container)) {
+            Write-Warning "The restored version's data directory does not currently exist: $($Plan.AfterDataDir). The rolled-back app may create a fresh data directory there; existing data at $($Plan.BeforeDataDir) is untouched."
+        }
+    }
+
     $failed = $null
     if (Test-Path -LiteralPath $InstallDir) {
         $failed = Join-Path $installParent ($installLeaf + '.failed-' + $stamp + '-' + $guid)
@@ -104,24 +135,40 @@ function Invoke-Rollback {
         if ($failed -and (Test-Path -LiteralPath $failed)) { try { Move-Item -LiteralPath $failed -Destination $InstallDir -ErrorAction SilentlyContinue } catch { } }
         throw
     }
+
+    # Re-read the restored marker AFTER moving it into place. The report must describe the directory
+    # the restored app will actually resolve, not the pre-rollback marker.
+    $restoredMarker = Read-InstalledMarker -InstallDirectory $InstallDir
+    $restoredActual = Resolve-MarkerDataDir -Marker $restoredMarker -Fallback $DefaultDataDir
+    if ($restoredMarker.Status -eq 'Missing') {
+        throw "Rollback verification failed: restored install has no installed marker, so its data directory cannot be verified. Program files were rolled back; no data directories were changed. Inspect $InstallDir."
+    }
+    if ($restoredActual -ne $Plan.AfterDataDir) {
+        throw "Rollback verification failed: restored marker resolves data directory '$restoredActual' but preflight expected '$($Plan.AfterDataDir)'. Program files were rolled back; no data directories were changed. Inspect $InstallDir\lanclip-installed.flag."
+    }
+
     Write-Host "Rolled back program files: $backup -> $InstallDir"
     if ($failed) { Write-Host "Previous (failed-rollback) install kept at: $failed" }
-    Write-Host "Data directory was not changed: $ActualDataDir"
-    if ($Marker -and $Marker.Status -eq 'Ok') {
-        Write-Host ("Data directory source: installed marker {0} (format={1})" -f $Marker.MarkerPath, $Marker.Format)
-    }
-    elseif ($Marker -and $Marker.Status -eq 'Legacy') {
-        Write-Host "Data directory source: legacy marker without data-dir; default %LOCALAPPDATA%\LanClip\data (same as the installed app)"
+    if ($restoredActual -eq $Plan.BeforeDataDir) {
+        Write-Host "Data directory was not changed: $restoredActual"
     }
     else {
-        Write-Host "Data directory source: no installed marker; default %LOCALAPPDATA%\LanClip\data (same as the installed app)"
+        Write-Host 'Data directory CHANGED by rollback (explicit disclosure; no data moved/copied/deleted/overwritten):'
+        if ($Plan.BeforeDataDir) { Write-Host ("  Active before rollback: {0}" -f $Plan.BeforeDataDir) }
+        else { Write-Host '  Active before rollback: (no current install existed)' }
+        Write-Host ("  Active after rollback:  {0}" -f $restoredActual)
     }
+    Write-Host ("Data directory after rollback (verified by re-reading restored marker): {0}" -f $restoredActual)
+    Write-Host ("Data directory source: restored backup marker {0} (status={1}, format={2})" -f $restoredMarker.MarkerPath, $restoredMarker.Status, $restoredMarker.Format)
+    Write-Host ("Pre-rollback marker: {0} (status={1})" -f $Plan.CurrentMarker.MarkerPath, $Plan.CurrentMarker.Status)
+    Write-Host "Data directories were not modified or overwritten: current-version data stays at $(if ($Plan.BeforeDataDir) { $Plan.BeforeDataDir } else { '(none)' }); restored-version data stays at $restoredActual."
     Write-Host "To use the old portable copy + old data instead: $SourceDir\LanClip.exe (legacy data: $LegacyDataDir)"
 }
 
-# Resolve the installed marker BEFORE the rollback branch. The marker is the same source of truth
-# AppPaths uses, so a rollback without -DataDir reports the directory the app will actually start
-# with (custom DataDir included). Read-InstalledMarker throws on read/parse errors; never guess.
+# Resolve the installed marker BEFORE the rollback branch. The current version's marker tells us the
+# active data directory before rollback; for -Rollback we ALSO resolve and validate the rollback
+# backup's marker (the version that will become active). Read-InstalledMarker throws on read/parse
+# errors; never guess, never silently switch data directories.
 $installFullForMarker = [IO.Path]::GetFullPath($InstallDir).TrimEnd('\')
 $markerInfo = Read-InstalledMarker -InstallDirectory $installFullForMarker
 $defaultDataDir = Join-Path $env:LOCALAPPDATA 'LanClip\data'
@@ -129,14 +176,38 @@ $markerDataDir = $null
 if ($markerInfo.Status -eq 'Ok') { $markerDataDir = $markerInfo.DataDir }
 
 if ($Rollback) {
-    if ($markerDataDir) { $actualDataDir = $markerDataDir } else { $actualDataDir = $defaultDataDir }
+    $currentInstallExists = Test-Path -LiteralPath $installFullForMarker -PathType Container
+    if ($currentInstallExists -and $markerInfo.Status -eq 'Missing') {
+        throw "Current install has no installed marker; cannot verify its data directory. Refusing rollback before moving anything: $installFullForMarker"
+    }
+    $backupPath = Get-RollbackBackup -InstallDirectory $installFullForMarker
+    $backupMarker = Read-InstalledMarker -InstallDirectory $backupPath
+    if ($backupMarker.Status -eq 'Missing') {
+        throw "Rollback backup has no installed marker; cannot verify the restored version's data directory. Refusing rollback before moving anything: $backupPath"
+    }
+    if ($currentInstallExists) {
+        $beforeDataDir = Resolve-MarkerDataDir -Marker $markerInfo -Fallback $defaultDataDir
+    }
+    else {
+        # No current install to run; there is no active data directory before rollback. Report the
+        # restored version's directory after rollback.
+        $beforeDataDir = $null
+    }
+    $afterDataDir = Resolve-MarkerDataDir -Marker $backupMarker -Fallback $defaultDataDir
     if ($DataDir) {
         $explicitDataDir = [IO.Path]::GetFullPath($DataDir).TrimEnd('\')
-        if ($explicitDataDir -ne $actualDataDir) {
-            Write-Warning "Rollback does not use -DataDir; the installed app actually uses: $actualDataDir (marker status: $($markerInfo.Status))"
+        if ($explicitDataDir -ne $afterDataDir) {
+            Write-Warning "Rollback does not use -DataDir; the rolled-back version will actually use: $afterDataDir (backup marker status: $($backupMarker.Status))"
         }
     }
-    Invoke-Rollback -ActualDataDir $actualDataDir -Marker $markerInfo
+    $plan = [pscustomobject]@{
+        BackupPath    = $backupPath
+        BackupMarker  = $backupMarker
+        CurrentMarker = $markerInfo
+        BeforeDataDir = $beforeDataDir
+        AfterDataDir  = $afterDataDir
+    }
+    Invoke-Rollback -Plan $plan -DefaultDataDir $defaultDataDir
     exit 0
 }
 
@@ -195,7 +266,10 @@ if (($legacyUnderSource -or $sourceUnderLegacy) -and -not ($legacyFull.Equals((J
 $installExists = Test-Path -LiteralPath $installFull
 if ($installExists) {
     if (-not (Test-Path -LiteralPath $installFull -PathType Container)) { throw "InstallDir exists but is not a directory: $installFull" }
-    $installFiles = @(Get-ChildItem -LiteralPath $installFull -Recurse -File -Force -ErrorAction SilentlyContinue)
+    # Phase 05-R2: never suppress read errors here. A read failure used to look like "0 files" and
+    # could let a non-LanClip directory be treated as an empty/owned install and replaced.
+    if ($env:LANCLIP_TEST_FAIL_INSTALL_ENUM -eq '1') { throw 'injected failure enumerating install directory (test hook)' }
+    $installFiles = @(Get-ChildItem -LiteralPath $installFull -Recurse -File -Force -ErrorAction Stop)
     $isLanClipInstall = (Test-Path -LiteralPath (Join-Path $installFull 'lanclip-installed.flag')) -or ($installFiles.Count -eq 0)
     if (-not $isLanClipInstall) { throw "InstallDir exists and is not a LanClip install; refusing to replace: $installFull" }
 }
@@ -311,7 +385,10 @@ try {
                     # Fault injection: a concurrent writer creates a file after the emptiness check.
                     [IO.File]::WriteAllText((Join-Path $dataFull 'concurrent-write.txt'), 'race sentinel', (New-Object System.Text.UTF8Encoding($false)))
                 }
-                try { Remove-Item -LiteralPath $dataFull -Force -ErrorAction Stop }
+                # Phase 05-R2: Remove-Item (even without -Recurse) may consult/prompt on child items in
+                # non-interactive hosts. Directory.Delete(path, false) is non-recursive, never prompts,
+                # and throws immediately if any file/subdirectory exists (or appears concurrently).
+                try { [System.IO.Directory]::Delete($dataFull, $false) }
                 catch { throw "Target data directory is no longer a truly empty directory; preserving it at $dataFull : $($_.Exception.Message)" }
             }
             Move-Item -LiteralPath $dataStage -Destination $dataFull -ErrorAction Stop

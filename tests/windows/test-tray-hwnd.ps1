@@ -77,25 +77,42 @@ try {
   Assert 'initial tray-bound HWND is a live window' ([TrayHwndTest]::IsWin($tray0) -eq 'True')
   Assert 'initial external GetRect(trayHwnd)=S_OK' ([TrayHwndTest]::RectHr($tray0,1) -eq 0) ([TrayHwndTest]::RectText($tray0,1))
   Assert 'initial log shows dedicated tray window + confirmed' (((Get-Log $data) -match 'tray message window created') -and ((Get-Log $data) -match 'systemRegistration=confirmed'))
-  $mainChanged=0; $trayChanged=0; $bad=0
+  $mainChanged=0; $trayChanged=0; $bad=0; $hidePass=0; $restorePass=0
   for($i=1;$i -le 10;$i++){
     $mainBefore=[TrayHwndTest]::MainHwnd($p.Id); $trayBefore=[TrayHwndTest]::TrayHwnd($p.Id)
     [void](Close-Dialog $p.Id); [void](Wait-Until { (Get-UiaButtons $p.Id) -contains '最小化到托盘' } 5000); [void](Click-Uia $p.Id '最小化到托盘')
     $hid=Wait-Until { ((Get-Log $data) -match 'window hidden to tray') -and ([TrayHwndTest]::IsVis([TrayHwndTest]::MainHwnd($p.Id)) -eq 'False') } 7000
     Start-Sleep -Milliseconds 200
     $mainAfter=[TrayHwndTest]::MainHwnd($p.Id); $trayAfter=[TrayHwndTest]::TrayHwnd($p.Id)
-    $rectHr=[TrayHwndTest]::RectHr($tray0,1)
+    $rectHr=[TrayHwndTest]::RectHr($tray0,1); $hideLog=Get-Log $data
     if($mainAfter -ne $mainBefore){ $mainChanged++ }; if($trayAfter -ne $trayBefore){ $trayChanged++ }
-    if(-not ($hid -and ($trayAfter -eq $tray0) -and ([TrayHwndTest]::IsWin($tray0) -eq 'True') -and ($rectHr -eq 0))){ $bad++ }
+    # Every hidden cycle must confirm ALL of: window hidden, tray HWND same+live, shell registration
+    # S_OK, and the app log still reports the confirmed registration (no failure/recovery line).
+    $hideStateOk=($hid -and ($mainAfter -ne 0) -and ([TrayHwndTest]::IsVis($mainAfter) -eq 'False') -and ([TrayHwndTest]::IsVis([TrayHwndTest]::MainHwnd($p.Id)) -eq 'False'))
+    $hideTrayOk=(($trayAfter -eq $tray0) -and ($tray0 -ne 0) -and ([TrayHwndTest]::IsWin($tray0) -eq 'True') -and ([TrayHwndTest]::IsWin($trayAfter) -eq 'True'))
+    $hideRegOk=(($rectHr -eq 0) -and ($hideLog -match 'systemRegistration=confirmed') -and ($hideLog -notmatch 'tray registration failed|tray icon is not confirmed|restoring the main window'))
+    $hideCycleOk=($hideStateOk -and $hideTrayOk -and $hideRegOk)
+    if($hideCycleOk){ $hidePass++ } else { $bad++ }
     Write-Host "hide#$i hidden=$hid main 0x$($mainBefore.ToString('X'))->0x$($mainAfter.ToString('X')) tray 0x$($trayBefore.ToString('X'))->0x$($trayAfter.ToString('X')) trayIsWindow=$([TrayHwndTest]::IsWin($tray0)) oldMainIsWindow=$([TrayHwndTest]::IsWin($mainBefore)) trayRectHr=0x$($rectHr.ToString('X8'))"
+    Assert "hide#$i window hidden + tray HWND stable/live + shell registration S_OK" $hideCycleOk "state=$hideStateOk tray=$hideTrayOk reg=$hideRegOk main=0x$($mainAfter.ToString('X'))"
     $p2=Launch $data $port
-    [void](Wait-Until { [TrayHwndTest]::IsVis([TrayHwndTest]::MainHwnd($p.Id)) -eq 'True' } 8000)
+    $restored=Wait-Until { [TrayHwndTest]::IsVis([TrayHwndTest]::MainHwnd($p.Id)) -eq 'True' } 8000
     Start-Sleep -Milliseconds 250
     $trayR=[TrayHwndTest]::TrayHwnd($p.Id); $mainR=[TrayHwndTest]::MainHwnd($p.Id)
+    $rectRR=[TrayHwndTest]::RectHr($tray0,1); $restoreLog=Get-Log $data
     if($trayR -ne $tray0){ $trayChanged++ }
-    if(-not (($trayR -eq $tray0) -and ([TrayHwndTest]::RectHr($tray0,1) -eq 0))){ $bad++ }
-    Write-Host "  restore#$i main=0x$($mainR.ToString('X')) tray=0x$($trayR.ToString('X')) trayRectHr=0x$(([TrayHwndTest]::RectHr($tray0,1)).ToString('X8'))"
+    # Every restore cycle must confirm ALL of: window visible again, tray HWND same+live,
+    # shell registration S_OK and no tray failure/recovery state.
+    $restoreStateOk=($restored -and ($mainR -ne 0) -and ([TrayHwndTest]::IsVis($mainR) -eq 'True'))
+    $restoreTrayOk=(($trayR -eq $tray0) -and ($tray0 -ne 0) -and ([TrayHwndTest]::IsWin($tray0) -eq 'True') -and ([TrayHwndTest]::IsWin($trayR) -eq 'True'))
+    $restoreRegOk=(($rectRR -eq 0) -and ($restoreLog -match 'systemRegistration=confirmed') -and ($restoreLog -notmatch 'tray registration failed|tray icon is not confirmed|restoring the main window'))
+    $restoreCycleOk=($restoreStateOk -and $restoreTrayOk -and $restoreRegOk)
+    if($restoreCycleOk){ $restorePass++ } else { $bad++ }
+    Write-Host "  restore#$i main=0x$($mainR.ToString('X')) tray=0x$($trayR.ToString('X')) trayRectHr=0x$($rectRR.ToString('X8'))"
+    Assert "restore#$i window visible + tray HWND stable/live + shell registration S_OK" $restoreCycleOk "restored=$restored state=$restoreStateOk tray=$restoreTrayOk reg=$restoreRegOk main=0x$($mainR.ToString('X'))"
   }
+  Assert '10/10 hide cycles fully verified (window state + tray HWND + registration)' ($hidePass -eq 10) "hidePass=$hidePass"
+  Assert '10/10 restore cycles fully verified (window state + tray HWND + registration)' ($restorePass -eq 10) "restorePass=$restorePass"
   Assert '10 hide/restore cycles: tray-bound HWND never changed' ($trayChanged -eq 0) "trayChanged=$trayChanged"
   Assert '10 hide/restore cycles: tray HWND live + external GetRect=S_OK while hidden and restored' ($bad -eq 0) "bad=$bad"
   Write-Host "main HMOD changed in $mainChanged/10 cycles (expected WinForms ShowInTaskbar recreation); tray changed=$trayChanged"

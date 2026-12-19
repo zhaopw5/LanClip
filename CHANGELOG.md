@@ -1,5 +1,13 @@
 # LanClip 更新记录
 
+## 0.1.4-R2（Phase 05-R2：安装器/回滚复审修复；源码未部署）
+
+- **空目录删除**：`Remove-Item`（无 `-Recurse` 仍可能触发子项确认）改为 `[System.IO.Directory]::Delete($dataFull, $false)`；非递归、无提示；任何内容/并发写入立即 IOException 并保留。新增 T11e 非交互（`-NonInteractive`、关闭 stdin、45 秒上限）+ 并发写入测试：不挂起、退出非 0、sentinel 保留；T11a–d 仍通过。
+- **安装目录归属**：移除第 198 行 `Get-ChildItem ... -ErrorAction SilentlyContinue`，改 `-ErrorAction Stop`（读失败不再被当 0 文件）；测试钩子 `LANCLIP_TEST_FAIL_INSTALL_ENUM` + T13：非 LanClip 目录哨兵不变、无 staging/failed 产物、非交互快速拒绝。
+- **回滚数据目录**：回滚前同时解析当前 marker 与备份 marker（备份/当前缺失或损坏均拒绝，不猜默认）；V1 目录 A → V2 显式 `-DataDir B` → 不传 `-DataDir` 回滚时明确披露 ACTIVE 数据目录 B→A、不移动/覆盖数据；回滚后重读恢复的 marker 并断言报告=实际启动目录（实际不带 `--data-dir` 启动用 A）；A/B 数据逐字节不变（T14）；malformed 备份 marker 移动前拒绝（T15）；同目录回滚保留 `Data directory was not changed`（T10）。
+- **托盘 HWND 测试**：每次 hide/restore 单独断言窗口可见性、tray HWND 一致且存活、外部 GetRect S_OK、日志无失败/恢复；10/10 hide + 10/10 restore 全确认（33/33）；托盘实现未改。
+- 验证：安装 91/91；托盘 HWND 33/33；回归单测 38/38、marker 17/17、build 23/23、托盘 41/41。**未改托盘/模块架构/应用源码/版本；未生成/部署 EXE/APK；生产 0.1.3 未动。** 详见 `docs/windows-tray-phase05r2.md`。
+
 ## 设计评审修订（Phase 06-R，0.1.4 设计稿；未实施、未发布）
 
 > 仅设计文档/原型/图标候选；不改生产代码/资源/图标/包名/路径；未生成或部署 EXE/APK；未开始 Phase 07。评审入口：`docs/roadmap/06-design-review.md`。
