@@ -1,4 +1,4 @@
-# Installs the built Windows artifact into a normal user directory and (optionally) migrates the
+﻿# Installs the built Windows artifact into a normal user directory and (optionally) migrates the
 # portable data directory. It never changes ACLs/integrity labels, never deletes the old portable
 # copy or its data, and never touches startup entries. Close any LanClip launched from the target
 # install directory before running this script.
@@ -27,6 +27,34 @@ if (-not $BackupRoot) { $BackupRoot = Join-Path $env:LOCALAPPDATA 'LanClip\backu
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $guid = [Guid]::NewGuid().ToString('N').Substring(0, 6)
 . (Join-Path $PSScriptRoot 'installed-marker.ps1')
+
+# Phase 07-R1: all test hooks are inert unless the test fixture deliberately opts in by setting
+# LANCLIP_TEST_FIXTURE_ROOT. A stale/inherited LANCLIP_TEST_* variable alone must never alter a
+# normal install target. Target writes for race tests live in the test fixture, not in this script;
+# the installer only waits at explicit pause points when the fixture created the matching
+# "expect-<point>" file under its own root.
+function Test-FixtureHooksActive {
+    return (-not [string]::IsNullOrWhiteSpace($env:LANCLIP_TEST_FIXTURE_ROOT))
+}
+function Test-InstallHookOn {
+    param([Parameter(Mandatory = $true)][string]$Name)
+    if (-not (Test-FixtureHooksActive)) { return $false }
+    return ([Environment]::GetEnvironmentVariable($Name) -eq '1')
+}
+function Wait-TestFixture {
+    param([Parameter(Mandatory = $true)][string]$Point)
+    $root = $env:LANCLIP_TEST_FIXTURE_ROOT
+    if (-not (Test-FixtureHooksActive) -or -not $root) { return }
+    $expect = Join-Path $root ('expect-' + $Point)
+    if (-not (Test-Path -LiteralPath $expect -PathType Leaf)) { return }
+    [IO.File]::WriteAllText((Join-Path $root ('ready-' + $Point)), "ready $Point`n", (New-Object System.Text.UTF8Encoding($false)))
+    $deadline = [DateTime]::UtcNow.AddSeconds(40)
+    while (-not (Test-Path -LiteralPath (Join-Path $root ('go-' + $Point)) -PathType Leaf)) {
+        if ([DateTime]::UtcNow -gt $deadline) { throw "test fixture timeout waiting for go at pause point '$Point'" }
+        Start-Sleep -Milliseconds 40
+    }
+}
+Write-Host ("Runtime: PowerShell {0} ({1})" -f $PSVersionTable.PSVersion, $PSVersionTable.PSEdition)
 
 function Get-TreeManifest {
     param([string]$Root, [switch]$ExcludeTopData)
@@ -96,12 +124,35 @@ function Get-InstallDirOwnership {
     param([Parameter(Mandatory = $true)][string]$Dir, [ValidateSet('Preflight', 'Revalidate')][string]$Phase = 'Preflight')
     if (-not (Test-Path -LiteralPath $Dir)) { return [pscustomobject]@{ State = 'Missing'; ChildCount = 0 } }
     if (-not (Test-Path -LiteralPath $Dir -PathType Container)) { throw "InstallDir exists but is not a directory: $Dir" }
-    if ($Phase -eq 'Preflight' -and $env:LANCLIP_TEST_FAIL_INSTALL_ENUM -eq '1') { throw 'injected failure enumerating install directory (test hook)' }
-    if ($Phase -eq 'Revalidate' -and $env:LANCLIP_TEST_FAIL_REVALIDATE_ENUM -eq '1') { throw 'injected failure enumerating install directory during revalidation (test hook)' }
+    if ($Phase -eq 'Preflight' -and (Test-InstallHookOn 'LANCLIP_TEST_FAIL_INSTALL_ENUM')) { throw 'injected failure enumerating install directory (test hook)' }
+    if ($Phase -eq 'Revalidate' -and (Test-InstallHookOn 'LANCLIP_TEST_FAIL_REVALIDATE_ENUM')) { throw 'injected failure enumerating install directory during revalidation (test hook)' }
     # Direct children only, including hidden items; enumeration errors propagate (never "empty").
     $children = @(Get-ChildItem -LiteralPath $Dir -Force -ErrorAction Stop)
-    $hasMarker = Test-Path -LiteralPath (Join-Path $Dir 'lanclip-installed.flag') -PathType Leaf
-    if ($hasMarker) { return [pscustomobject]@{ State = 'Marked'; ChildCount = $children.Count } }
+    $markerPath = Join-Path $Dir 'lanclip-installed.flag'
+    $markerExists = Test-Path -LiteralPath $markerPath
+    if ($markerExists) {
+        # Phase 07-R1: a marker's mere existence is not ownership. It must be a readable, valid
+        # LanClip marker (format 1/2 or legacy); malformed/unreadable markers are errors and the
+        # directory is preserved, never treated as a LanClip install.
+        if (-not (Test-Path -LiteralPath $markerPath -PathType Leaf)) {
+            throw "Installed marker path is not a file; cannot verify install ownership: $markerPath"
+        }
+        try { $markerInfo = Read-InstalledMarker -InstallDirectory $Dir }
+        catch { throw "Cannot verify installed marker for install ownership: $($_.Exception.Message)" }
+        if ($markerInfo.Status -ne 'Ok' -and $markerInfo.Status -ne 'Legacy') {
+            throw "Installed marker status '$($markerInfo.Status)' does not verify install ownership: $markerPath"
+        }
+        try {
+            $markerHash = (Get-FileHash -LiteralPath $markerPath -Algorithm SHA256).Hash
+            $markerLength = (Get-Item -LiteralPath $markerPath -Force).Length
+        }
+        catch { throw "Cannot read installed marker for install ownership verification: $markerPath : $($_.Exception.Message)" }
+        return [pscustomobject]@{
+            State = 'Marked'; ChildCount = $children.Count; MarkerPath = $markerPath;
+            MarkerStatus = $markerInfo.Status; MarkerFormat = $markerInfo.Format; MarkerDataDir = $markerInfo.DataDir;
+            MarkerHash = $markerHash; MarkerLength = $markerLength
+        }
+    }
     if ($children.Count -eq 0) { return [pscustomobject]@{ State = 'EmptyUnmarked'; ChildCount = 0 } }
     return [pscustomobject]@{ State = 'Foreign'; ChildCount = $children.Count }
 }
@@ -182,16 +233,46 @@ function Invoke-Rollback {
     $failed = $null
     if (Test-Path -LiteralPath $InstallDir) {
         $failed = Join-Path $installParent ($installLeaf + '.failed-' + $stamp + '-' + $guid)
-        try { Move-Item -LiteralPath $InstallDir -Destination $failed -ErrorAction Stop }
-        catch { throw "Cannot move current install (close LanClip launched from $InstallDir first): $($_.Exception.Message)" }
+        try { [System.IO.Directory]::Move($InstallDir, $failed) }
+        catch { throw "Cannot move current install (close LanClip launched from $InstallDir first): $($_.Exception.Message). Current install remains at: $InstallDir; backup remains at: $backup" }
     }
+    Wait-TestFixture 'rollback-after-current-moved'
     try {
-        Move-Item -LiteralPath $backup -Destination $InstallDir -ErrorAction Stop
+        if (Test-Path -LiteralPath $InstallDir) {
+            throw "Rollback destination appeared before restore; refusing to overwrite or nest the backup: $InstallDir (backup remains at $backup; previous current install is at $failed)"
+        }
+        # Never Move-Item here: Directory.Move fails if the destination exists and cannot nest the
+        # backup inside a directory recreated by another process.
+        [System.IO.Directory]::Move($backup, $InstallDir)
         if (-not (Test-Path -LiteralPath (Join-Path $InstallDir 'LanClip.exe'))) { throw 'Restored install is missing LanClip.exe' }
     }
     catch {
-        if ($failed -and (Test-Path -LiteralPath $failed)) { try { Move-Item -LiteralPath $failed -Destination $InstallDir -ErrorAction SilentlyContinue } catch { } }
-        throw
+        $err = $_.Exception.Message
+        $positions = @()
+        if ($failed -and (Test-Path -LiteralPath $failed)) { $positions += "moved current install tree: $failed" }
+        elseif ($failed) { $positions += "moved current install tree: $failed (not found)" }
+        if (Test-Path -LiteralPath $backup) { $positions += "backup tree: $backup" }
+        else { $positions += "backup tree: $backup (not found)" }
+        if (Test-Path -LiteralPath $InstallDir) {
+            $item = Get-Item -LiteralPath $InstallDir -Force -ErrorAction SilentlyContinue
+            $kind = if ($item -and $item.PSIsContainer) { 'directory' } elseif ($item) { 'file' } else { 'item' }
+            $positions += "current destination: $InstallDir (present as $kind; NOT overwritten, nested or deleted)"
+        }
+        else { $positions += "current destination: $InstallDir (absent)" }
+        $restoreNote = ''
+        if ($failed -and (Test-Path -LiteralPath $failed) -and -not (Test-Path -LiteralPath $InstallDir)) {
+            try {
+                [System.IO.Directory]::Move($failed, $InstallDir)
+                $restoreNote = ' The previous current-install tree was moved back to its original location.'
+                $restoredFailed = $filled = $null
+            }
+            catch {
+                $restoreNote = " Restoring the moved current-install tree also failed: $($_.Exception.Message)"
+                $positions += "restore failed; moved current install still at: $failed"
+                $positions += "restore destination: $InstallDir"
+            }
+        }
+        throw "Rollback failed to restore backup: $err. Preserved actual locations: $($positions -join '; ').$restoreNote"
     }
 
     # Re-read the restored marker AFTER moving it into place. The report must describe the directory
@@ -402,62 +483,52 @@ try {
     # - Every placement uses [IO.Directory]::Move (fails if the destination exists) so our staging can
     #   never be nested inside external content and external content is never overwritten.
     # - State flags are set only after a confirmed move.
-    if ($env:LANCLIP_TEST_RACE_INSTALL) {
-        $raceMode = [string]$env:LANCLIP_TEST_RACE_INSTALL
-        if (-not (Test-Path -LiteralPath $installFull)) { New-Item -ItemType Directory -Force -Path $installFull | Out-Null }
-        switch ($raceMode) {
-            'normal' { Set-Content -LiteralPath (Join-Path $installFull 'external-sentinel.txt') -Value 'external race sentinel' -Encoding UTF8 }
-            'hidden' {
-                $hiddenRace = Join-Path $installFull 'external-hidden.txt'
-                Set-Content -LiteralPath $hiddenRace -Value 'external hidden sentinel' -Encoding UTF8
-                [IO.File]::SetAttributes($hiddenRace, ([IO.File]::GetAttributes($hiddenRace) -bor [IO.FileAttributes]::Hidden))
-            }
-            'emptydir' { New-Item -ItemType Directory -Force -Path (Join-Path $installFull 'external-empty-sub') | Out-Null }
-            'dir' { }
-            'foreign' {
-                $markerForRace = Join-Path $installFull 'lanclip-installed.flag'
-                if (Test-Path -LiteralPath $markerForRace) { Remove-Item -LiteralPath $markerForRace -Force }
-                Set-Content -LiteralPath (Join-Path $installFull 'external-sentinel.txt') -Value 'marker replaced with external content' -Encoding UTF8
-            }
-            default { throw "unknown LANCLIP_TEST_RACE_INSTALL mode: $raceMode (test hook)" }
-        }
-    }
-    $recheckedOwnership = Get-InstallDirOwnership -Dir $installFull -Phase Revalidate
+    # Phase 07-R1: race/failure target writes are performed by the external test fixture while the
+    # installer waits at explicit pause points. This script never creates/deletes/overwrites target
+    # content for tests, and hooks are inert without LANCLIP_TEST_FIXTURE_ROOT.
+    Wait-TestFixture 'before-revalidate'
+    try { $recheckedOwnership = Get-InstallDirOwnership -Dir $installFull -Phase Revalidate }
+    catch { throw "InstallDir ownership could not be revalidated; refusing to replace concurrent content: $installFull : $($_.Exception.Message)" }
     if ($initialInstallState -eq 'Missing' -and $recheckedOwnership.State -ne 'Missing') {
         throw "InstallDir appeared after preflight (now $($recheckedOwnership.State)); refusing to replace concurrent content: $installFull"
     }
     if ($initialInstallState -eq 'EmptyUnmarked' -and $recheckedOwnership.State -ne 'EmptyUnmarked') {
         throw "InstallDir changed after preflight (was EmptyUnmarked, now $($recheckedOwnership.State)); refusing to replace concurrent content: $installFull"
     }
-    if ($initialInstallState -eq 'Marked' -and $recheckedOwnership.State -ne 'Marked') {
-        throw "InstallDir ownership changed after preflight (was a LanClip install, now $($recheckedOwnership.State)); refusing to replace concurrent content: $installFull"
-    }
     if ($initialInstallState -eq 'Marked') {
+        if ($recheckedOwnership.State -ne 'Marked') {
+            throw "InstallDir ownership changed after preflight (was a LanClip install, now $($recheckedOwnership.State)); refusing to replace concurrent content: $installFull"
+        }
+        # Phase 07-R1: record the exact marker content/verified marker info at preflight, then re-read
+        # it before moving. Even another VALID marker (A -> B) is a changed install; refuse and keep it.
+        if ($recheckedOwnership.MarkerHash -ne $initialOwnership.MarkerHash -or
+            $recheckedOwnership.MarkerStatus -ne $initialOwnership.MarkerStatus -or
+            $recheckedOwnership.MarkerFormat -ne $initialOwnership.MarkerFormat -or
+            ([string]$recheckedOwnership.MarkerDataDir -ne [string]$initialOwnership.MarkerDataDir)) {
+            throw "InstallDir ownership changed after preflight (installed marker content changed: was status=$($initialOwnership.MarkerStatus)/format=$($initialOwnership.MarkerFormat)/sha256=$($initialOwnership.MarkerHash); now status=$($recheckedOwnership.MarkerStatus)/format=$($recheckedOwnership.MarkerFormat)/sha256=$($recheckedOwnership.MarkerHash)); refusing to replace concurrent content: $installFull"
+        }
         $installBackup = Join-Path $installParent ($installLeaf + '.rollback-' + $stamp + '-' + $guid)
         try { [System.IO.Directory]::Move($installFull, $installBackup) }
         catch { throw "Cannot move existing install to backup at $installBackup (close LanClip launched from $installFull first): $($_.Exception.Message)" }
         $oldInstallMoved = $true
-        if ($env:LANCLIP_TEST_RACE_AFTER_BACKUP -eq '1') {
-            # Test-only: external process recreates the install path after the old install was backed up.
-            New-Item -ItemType Directory -Force -Path $installFull | Out-Null
-            Set-Content -LiteralPath (Join-Path $installFull 'external-sentinel.txt') -Value 'path recreated before app commit' -Encoding UTF8
+        try {
+            $movedMarkerHash = (Get-FileHash -LiteralPath (Join-Path $installBackup 'lanclip-installed.flag') -Algorithm SHA256).Hash
         }
+        catch { throw "Cannot verify the moved backup marker at $installBackup after moving; refusing to continue: $($_.Exception.Message)" }
+        if ($movedMarkerHash -ne $initialOwnership.MarkerHash) {
+            throw "Moved backup marker verification failed (marker changed between revalidation and move); refusing to continue: $installBackup"
+        }
+        Wait-TestFixture 'after-backup'
     }
     elseif ($initialInstallState -eq 'EmptyUnmarked') {
         # Non-recursive empty-dir handling only; no pseudo-old-version backup. If content appears after
         # the delete, the no-overwrite move below fails and external content is preserved.
         try { [System.IO.Directory]::Delete($installFull, $false) }
         catch { throw "Empty InstallDir changed before replacement; refusing to remove it: $installFull : $($_.Exception.Message)" }
-        if ($env:LANCLIP_TEST_RACE_AFTER_EMPTY_INSTALL -eq '1') {
-            New-Item -ItemType Directory -Force -Path $installFull | Out-Null
-            Set-Content -LiteralPath (Join-Path $installFull 'external-sentinel.txt') -Value 'path recreated after empty-dir handling' -Encoding UTF8
-        }
+        Wait-TestFixture 'after-empty-install'
     }
     else {
-        if ($env:LANCLIP_TEST_RACE_BEFORE_APP_MOVE -eq '1') {
-            New-Item -ItemType Directory -Force -Path $installFull | Out-Null
-            Set-Content -LiteralPath (Join-Path $installFull 'external-sentinel.txt') -Value 'path recreated before app commit from missing state' -Encoding UTF8
-        }
+        Wait-TestFixture 'before-app-move'
     }
     if (Test-Path -LiteralPath $installFull) {
         throw "InstallDir exists immediately before program commit; refusing to overwrite or nest staging: $installFull. Previous backup (if any): $installBackup"
@@ -475,7 +546,7 @@ try {
         $finalMarkerInfo = Read-InstalledMarker -InstallDirectory $installFull
         if ($finalMarkerInfo.Status -ne 'Ok') { throw "Installed marker verification failed: status=$($finalMarkerInfo.Status)" }
         if (-not $finalMarkerInfo.DataDir.Equals($dataFull, [StringComparison]::OrdinalIgnoreCase)) { throw "Installed marker DataDir mismatch: marker=$($finalMarkerInfo.DataDir), expected=$dataFull" }
-        if ($env:LANCLIP_TEST_FAIL_AFTER_APP_COMMIT -eq '1') { throw 'injected failure after app commit (test hook)' }
+        if (Test-InstallHookOn 'LANCLIP_TEST_FAIL_AFTER_APP_COMMIT') { throw 'injected failure after app commit (test hook)' }
     }
     catch {
         $err = $_.Exception.Message
@@ -501,55 +572,34 @@ try {
     # 4) Commit data. On failure, roll back the app swap so the old install + old data stay usable.
     if ($MigrateData) {
         try {
-            if ($env:LANCLIP_TEST_RACE_DATA_TARGET) {
-                $dataRaceMode = [string]$env:LANCLIP_TEST_RACE_DATA_TARGET
-                if (-not (Test-Path -LiteralPath $dataFull)) { New-Item -ItemType Directory -Force -Path $dataFull | Out-Null }
-                switch ($dataRaceMode) {
-                    'normal' { Set-Content -LiteralPath (Join-Path $dataFull 'external-data-sentinel.txt') -Value 'external data race sentinel' -Encoding UTF8 }
-                    'hidden' {
-                        $hiddenDataRace = Join-Path $dataFull 'external-data-hidden.txt'
-                        Set-Content -LiteralPath $hiddenDataRace -Value 'external data hidden sentinel' -Encoding UTF8
-                        [IO.File]::SetAttributes($hiddenDataRace, ([IO.File]::GetAttributes($hiddenDataRace) -bor [IO.FileAttributes]::Hidden))
-                    }
-                    'emptydir' { New-Item -ItemType Directory -Force -Path (Join-Path $dataFull 'external-empty-sub') | Out-Null }
-                    'dir' { }
-                    default { throw "unknown LANCLIP_TEST_RACE_DATA_TARGET mode: $dataRaceMode (test hook)" }
-                }
-            }
+            Wait-TestFixture 'before-data-commit'
             if (Test-Path -LiteralPath $dataFull) {
                 $dataItem = Get-Item -LiteralPath $dataFull -Force -ErrorAction Stop
                 if (-not $dataItem.PSIsContainer) { throw "Target data exists but is not a directory: $dataFull" }
                 # Phase 05-R4: an originally-nonexistent data target that appeared after preflight is
                 # external content; never delete or quarantine it. Preserve it and fail this attempt.
                 if (-not $dataTargetInitiallyExisted) { throw "DataDir appeared after preflight; refusing to overwrite concurrent content: $dataFull" }
-                if ($env:LANCLIP_TEST_FAIL_DATA_ENUM -eq '1') { throw 'injected failure enumerating target data (test hook)' }
+                if (Test-InstallHookOn 'LANCLIP_TEST_FAIL_DATA_ENUM') { throw 'injected failure enumerating target data (test hook)' }
                 # Only a TRULY empty directory may be removed. Errors are never suppressed; any entry
                 # (file, subdirectory, hidden item) means the target must be preserved.
                 try { $remaining = @(Get-ChildItem -LiteralPath $dataFull -Force -ErrorAction Stop) }
                 catch { throw "Cannot verify whether target data is empty; preserving it at $dataFull : $($_.Exception.Message)" }
                 if ($remaining.Count -gt 0) { throw "Target data became non-empty during migration ($($remaining.Count) item(s)); refusing to delete: $dataFull" }
-                if ($env:LANCLIP_TEST_RACE_DATA_WRITE -eq '1') {
-                    # Fault injection: a concurrent writer creates a file after the emptiness check.
-                    [IO.File]::WriteAllText((Join-Path $dataFull 'concurrent-write.txt'), 'race sentinel', (New-Object System.Text.UTF8Encoding($false)))
-                }
+                Wait-TestFixture 'after-data-empty-check'
                 # Phase 05-R2: Remove-Item (even without -Recurse) may consult/prompt on child items in
                 # non-interactive hosts. Directory.Delete(path, false) is non-recursive, never prompts,
                 # and throws immediately if any file/subdirectory exists (or appears concurrently).
                 try { [System.IO.Directory]::Delete($dataFull, $false) }
                 catch { throw "Target data directory is no longer a truly empty directory; preserving it at $dataFull : $($_.Exception.Message)" }
             }
-            if ($env:LANCLIP_TEST_RACE_DATA_AFTER_EMPTY -eq '1') {
-                # Test-only: external process recreates the data target after empty-dir handling.
-                New-Item -ItemType Directory -Force -Path $dataFull | Out-Null
-                Set-Content -LiteralPath (Join-Path $dataFull 'external-data-sentinel.txt') -Value 'data target recreated after empty-dir handling' -Encoding UTF8
-            }
+            Wait-TestFixture 'after-empty-data'
             if (Test-Path -LiteralPath $dataFull) {
                 throw "DataDir exists immediately before data commit; refusing to overwrite or nest data staging. External content preserved: $dataFull"
             }
             # Phase 05-R4: non-overwriting move (fails if destination exists; never nests staging inside an external dir).
             [System.IO.Directory]::Move($dataStage, $dataFull)
             $dataMoved = $true
-            if ($env:LANCLIP_TEST_FAIL_AFTER_DATA_MOVE -eq '1') { throw 'injected failure after data moved (test hook)' }
+            if (Test-InstallHookOn 'LANCLIP_TEST_FAIL_AFTER_DATA_MOVE') { throw 'injected failure after data moved (test hook)' }
             $installedDataManifest = @(Get-TreeManifest -Root $dataFull)
             Compare-Manifests -A $sourceDataManifest -B $installedDataManifest -Label 'Installed data'
         }

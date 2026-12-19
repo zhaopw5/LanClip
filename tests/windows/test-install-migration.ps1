@@ -114,6 +114,135 @@ function Run-InstallerNonInteractive([string[]]$Arguments, [hashtable]$EnvOverri
     }
 }
 
+
+# ---- Phase 07-R1 fixture helpers: target writes happen HERE (test fixture), never in the installer. ----
+function Add-FixtureInstallContent {
+    param([Parameter(Mandatory = $true)][string]$Dir, [Parameter(Mandatory = $true)][string]$Mode)
+    if (-not (Test-Path -LiteralPath $Dir)) { New-Item -ItemType Directory -Force -Path $Dir | Out-Null }
+    switch ($Mode) {
+        'normal' { Set-Content -LiteralPath (Join-Path $Dir 'external-sentinel.txt') -Value 'external race sentinel' -Encoding UTF8 }
+        'hidden' {
+            $f = Join-Path $Dir 'external-hidden.txt'
+            Set-Content -LiteralPath $f -Value 'external hidden sentinel' -Encoding UTF8
+            [IO.File]::SetAttributes($f, ([IO.File]::GetAttributes($f) -bor [IO.FileAttributes]::Hidden))
+        }
+        'emptydir' { New-Item -ItemType Directory -Force -Path (Join-Path $Dir 'external-empty-sub') | Out-Null }
+        'dir' { }
+        'foreign' {
+            $m = Join-Path $Dir 'lanclip-installed.flag'
+            if (Test-Path -LiteralPath $m) { Remove-Item -LiteralPath $m -Force }
+            Set-Content -LiteralPath (Join-Path $Dir 'external-sentinel.txt') -Value 'marker replaced with external content' -Encoding UTF8
+        }
+        default { throw "unknown fixture install mode: $Mode" }
+    }
+}
+function Add-FixtureDataContent {
+    param([Parameter(Mandatory = $true)][string]$Dir, [Parameter(Mandatory = $true)][string]$Mode)
+    if (-not (Test-Path -LiteralPath $Dir)) { New-Item -ItemType Directory -Force -Path $Dir | Out-Null }
+    switch ($Mode) {
+        'normal' { Set-Content -LiteralPath (Join-Path $Dir 'external-data-sentinel.txt') -Value 'external data race sentinel' -Encoding UTF8 }
+        'hidden' {
+            $f = Join-Path $Dir 'external-data-hidden.txt'
+            Set-Content -LiteralPath $f -Value 'external data hidden sentinel' -Encoding UTF8
+            [IO.File]::SetAttributes($f, ([IO.File]::GetAttributes($f) -bor [IO.FileAttributes]::Hidden))
+        }
+        'emptydir' { New-Item -ItemType Directory -Force -Path (Join-Path $Dir 'external-empty-sub') | Out-Null }
+        'dir' { }
+        default { throw "unknown fixture data mode: $Mode" }
+    }
+}
+function Run-InstallerWithFixture {
+    # External fixture drives race scenarios: installer only waits at pause points whose expect-<point>
+    # file this fixture created. Actions mutate the isolated target directories; installer writes no
+    # target content for tests. Non-interactive, closed stdin, bounded timeout, process killed on timeout.
+    param(
+        [string[]]$Arguments,
+        [hashtable]$EnvOverrides = @{},
+        [System.Collections.IDictionary]$Actions = @{},
+        [Parameter(Mandatory = $true)][string]$FixtureDir,
+        [int]$TimeoutMs = 45000,
+        [string]$PowerShellExe = 'powershell.exe'
+    )
+    $previous = $ErrorActionPreference
+    $saved = @{}
+    $p = $null
+    try {
+        $ErrorActionPreference = 'Continue'
+        if (Test-Path -LiteralPath $FixtureDir) { Remove-Item -LiteralPath $FixtureDir -Recurse -Force }
+        New-Item -ItemType Directory -Force -Path $FixtureDir | Out-Null
+        foreach ($pt in @($Actions.Keys)) { Set-Content -LiteralPath (Join-Path $FixtureDir ('expect-' + $pt)) -Value 'expect' -Encoding ASCII }
+        $allEnv = @{}
+        foreach ($k in $EnvOverrides.Keys) { $allEnv[$k] = $EnvOverrides[$k] }
+        $allEnv['LANCLIP_TEST_FIXTURE_ROOT'] = $FixtureDir
+        # When the outer suite runs under pwsh 7, an inherited PS7 PSModulePath can hide Windows
+        # PowerShell 5.1's own modules (e.g. Get-FileHash) from a powershell.exe child. Give a
+        # 5.1 child the machine's 5.1 module path so its runtime is genuine, unmodified 5.1.
+        if ($PSVersionTable.PSEdition -eq 'Core' -and (Split-Path -Leaf $PowerShellExe) -ieq 'powershell.exe') {
+            $allEnv['PSModulePath'] = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')
+        }
+        foreach ($k in $allEnv.Keys) {
+            $saved[$k] = [Environment]::GetEnvironmentVariable($k, 'Process')
+            [Environment]::SetEnvironmentVariable($k, [string]$allEnv[$k], 'Process')
+        }
+        $quoted = @()
+        foreach ($a in $Arguments) { $quoted += ('"' + ([string]$a).Replace('"', '\"') + '"') }
+        $argLine = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $installer + '"'
+        if ($quoted.Count -gt 0) { $argLine += ' ' + ($quoted -join ' ') }
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        $psi.FileName = $PowerShellExe
+        $psi.Arguments = $argLine
+        $psi.UseShellExecute = $false
+        $psi.RedirectStandardInput = $true
+        $psi.RedirectStandardOutput = $true
+        $psi.RedirectStandardError = $true
+        $psi.CreateNoWindow = $true
+        $p = [System.Diagnostics.Process]::Start($psi)
+        $outTask = $p.StandardOutput.ReadToEndAsync()
+        $errTask = $p.StandardError.ReadToEndAsync()
+        $p.StandardInput.Close()
+        $pending = @($Actions.Keys)
+        $done = @()
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        $timedOut = $false
+        while (-not $p.HasExited -and $sw.ElapsedMilliseconds -lt $TimeoutMs) {
+            foreach ($pt in @($pending)) {
+                if (Test-Path -LiteralPath (Join-Path $FixtureDir ('ready-' + $pt)) -PathType Leaf) {
+                    try { & $Actions[$pt] }
+                    catch {
+                        try { if (-not $p.HasExited) { $p.Kill() } } catch { }
+                        throw "fixture action '$pt' failed: $($_.Exception.Message)"
+                    }
+                    [IO.File]::WriteAllText((Join-Path $FixtureDir ('go-' + $pt)), 'go', (New-Object System.Text.UTF8Encoding($false)))
+                    $done += $pt
+                    $pending = @($pending | Where-Object { $_ -ne $pt })
+                }
+            }
+            if ($p.HasExited) { break }
+            Start-Sleep -Milliseconds 40
+        }
+        if (-not $p.HasExited) {
+            $timedOut = $true
+            try { $p.Kill() } catch { }
+            try { [void]$p.WaitForExit(5000) } catch { }
+        }
+        $sw.Stop()
+        $out = ''; $err = ''
+        try { $out = [string]$outTask.Result } catch { }
+        try { $err = [string]$errTask.Result } catch { }
+        $code = -999
+        if (-not $timedOut) { try { $code = $p.ExitCode } catch { } }
+        return [pscustomobject]@{
+            Code = $code; Output = ($out + $err); TimedOut = $timedOut; DurationMs = [int]$sw.ElapsedMilliseconds;
+            PausedPoints = @($done); MissingPauses = @($pending); FixtureDir = $FixtureDir
+        }
+    }
+    finally {
+        if ($p -and -not $p.HasExited) { try { $p.Kill() } catch { } }
+        foreach ($k in $saved.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k], 'Process') }
+        $ErrorActionPreference = $previous
+    }
+}
+
 function Get-RollbackCommandFromOutput([string]$Output) {
     # Parse ONLY the explicit, single-line Rollback command emitted by the installer (phase 05-R4).
     # Accepted shape is exactly:  & '<script>' -Rollback -InstallDir '<dir>'  (single-quoted literals,
@@ -449,7 +578,7 @@ try {
     $rOld = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst9, '-DataDir', $data9, '-BackupRoot', $backup9)
     Assert 'T9 first (old) install setup exit 0' ($rOld.Code -eq 0) $rOld.Output
     Set-Content -LiteralPath (Join-Path $inst9 'old-install-marker.txt') -Value 'old' -Encoding UTF8
-    $r9 = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst9, '-DataDir', $data9, '-LegacyDataDir', $legacy9, '-BackupRoot', $backup9, '-MigrateData') -EnvOverrides @{ LANCLIP_TEST_FAIL_AFTER_DATA_MOVE = '1' }
+    $r9 = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst9, '-DataDir', $data9, '-LegacyDataDir', $legacy9, '-BackupRoot', $backup9, '-MigrateData') -EnvOverrides @{ LANCLIP_TEST_FAIL_AFTER_DATA_MOVE = '1'; LANCLIP_TEST_FIXTURE_ROOT = (Join-Path $c9 'fixture-T9') }
     Assert 'T9 injected post-data-move failure rejected' ($r9.Code -ne 0) $r9.Output
     $q9 = @(Get-ChildItem -LiteralPath (Split-Path -Parent $data9) -Directory -Filter 'data.failed-*' -ErrorAction SilentlyContinue)
     Assert 'T9 migrated data quarantined, not deleted' (($q9.Count -ge 1) -and (Test-ManifestMatches $legacy9 $q9[0].FullName))
@@ -506,7 +635,7 @@ Assert 'T10 rollback output reports ACTUAL custom DataDir + marker source' (($r1
     $legacy11c = Join-Path $c11c 'legacy-data'; New-SyntheticData $legacy11c
     $target11c = Join-Path $c11c 'Local\LanClip\data'; New-Item -ItemType Directory -Force -Path $target11c | Out-Null
     $inst11c = Join-Path $c11c 'Programs\LanClip'
-    $r11c = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst11c, '-DataDir', $target11c, '-LegacyDataDir', $legacy11c, '-BackupRoot', (Join-Path $c11c 'backups'), '-MigrateData') -EnvOverrides @{ LANCLIP_TEST_FAIL_DATA_ENUM = '1' }
+    $r11c = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst11c, '-DataDir', $target11c, '-LegacyDataDir', $legacy11c, '-BackupRoot', (Join-Path $c11c 'backups'), '-MigrateData') -EnvOverrides @{ LANCLIP_TEST_FAIL_DATA_ENUM = '1'; LANCLIP_TEST_FIXTURE_ROOT = (Join-Path $c11c 'fixture-T11c') }
     Assert 'T11c target enumeration failure rejected' (($r11c.Code -ne 0) -and ($r11c.Output -match 'injected failure enumerating target data')) $r11c.Output
     Assert 'T11c target directory preserved (not deleted) and no install left' ((Test-Path -LiteralPath $target11c -PathType Container) -and (@(Get-ChildItem -LiteralPath $target11c -Force).Count -eq 0) -and (-not (Test-Path -LiteralPath $inst11c)))
 
@@ -514,7 +643,8 @@ Assert 'T10 rollback output reports ACTUAL custom DataDir + marker source' (($r1
     $legacy11d = Join-Path $c11d 'legacy-data'; New-SyntheticData $legacy11d
     $target11d = Join-Path $c11d 'Local\LanClip\data'; New-Item -ItemType Directory -Force -Path $target11d | Out-Null
     $inst11d = Join-Path $c11d 'Programs\LanClip'
-    $r11d = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst11d, '-DataDir', $target11d, '-LegacyDataDir', $legacy11d, '-BackupRoot', (Join-Path $c11d 'backups'), '-MigrateData') -EnvOverrides @{ LANCLIP_TEST_RACE_DATA_WRITE = '1' }
+    $act11d = { [IO.File]::WriteAllText((Join-Path $target11d 'concurrent-write.txt'), 'race sentinel', (New-Object System.Text.UTF8Encoding($false))) }.GetNewClosure()
+    $r11d = Run-InstallerWithFixture -Arguments @('-SourceDir', $sourceFull, '-InstallDir', $inst11d, '-DataDir', $target11d, '-LegacyDataDir', $legacy11d, '-BackupRoot', (Join-Path $c11d 'backups'), '-MigrateData') -Actions ([ordered]@{ 'after-data-empty-check' = $act11d }) -FixtureDir (Join-Path $c11d 'fixture-T11d') -TimeoutMs 45000
     $raceSentinel = Join-Path $target11d 'concurrent-write.txt'
 Assert 'T11d concurrent write during remove rejected and data preserved' (($r11d.Code -ne 0) -and (Test-Path -LiteralPath $raceSentinel -PathType Leaf) -and ((Get-Content -LiteralPath $raceSentinel -Raw) -match 'race sentinel') -and (-not (Test-Path -LiteralPath $inst11d))) $r11d.Output
 Assert 'T11d output says target was preserved' ($r11d.Output -match 'preserving it at') $r11d.Output
@@ -526,7 +656,8 @@ $c11e = Join-Path $workFull 'case11e'
 $legacy11e = Join-Path $c11e 'legacy-data'; New-SyntheticData $legacy11e
 $target11e = Join-Path $c11e 'Local\LanClip\data'; New-Item -ItemType Directory -Force -Path $target11e | Out-Null
 $inst11e = Join-Path $c11e 'Programs\LanClip'
-$r11e = Run-InstallerNonInteractive @('-SourceDir', $sourceFull, '-InstallDir', $inst11e, '-DataDir', $target11e, '-LegacyDataDir', $legacy11e, '-BackupRoot', (Join-Path $c11e 'backups'), '-MigrateData') -EnvOverrides @{ LANCLIP_TEST_RACE_DATA_WRITE = '1' } -TimeoutMs 45000
+$act11e = { [IO.File]::WriteAllText((Join-Path $target11e 'concurrent-write.txt'), 'race sentinel', (New-Object System.Text.UTF8Encoding($false))) }.GetNewClosure()
+$r11e = Run-InstallerWithFixture -Arguments @('-SourceDir', $sourceFull, '-InstallDir', $inst11e, '-DataDir', $target11e, '-LegacyDataDir', $legacy11e, '-BackupRoot', (Join-Path $c11e 'backups'), '-MigrateData') -Actions ([ordered]@{ 'after-data-empty-check' = $act11e }) -FixtureDir (Join-Path $c11e 'fixture-T11e') -TimeoutMs 45000
 $raceSentinel11e = Join-Path $target11e 'concurrent-write.txt'
 Assert 'T11e non-interactive + concurrent write did not hang (no delete prompt)' ((-not $r11e.TimedOut) -and ($r11e.Code -ne 0) -and ($r11e.DurationMs -lt 45000)) ("timedOut=$($r11e.TimedOut) code=$($r11e.Code) ms=$($r11e.DurationMs)")
 Assert 'T11e non-interactive concurrent write rejected, sentinel+target preserved, no install' ((Test-Path -LiteralPath $raceSentinel11e -PathType Leaf) -and ((Get-Content -LiteralPath $raceSentinel11e -Raw) -match 'race sentinel') -and (Test-Path -LiteralPath $target11e -PathType Container) -and (-not (Test-Path -LiteralPath $inst11e))) $r11e.Output
@@ -555,7 +686,7 @@ Assert 'T11e non-interactive concurrent write rejected, sentinel+target preserve
     $inst13 = Join-Path $c13 'Programs\ForeignFolder'; New-Item -ItemType Directory -Force -Path $inst13 | Out-Null
     Set-Content -LiteralPath (Join-Path $inst13 'keep.txt') -Value 'foreign sentinel' -Encoding UTF8
     $keepHash13 = (Get-FileHash -LiteralPath (Join-Path $inst13 'keep.txt') -Algorithm SHA256).Hash
-    $r13 = Run-InstallerNonInteractive @('-SourceDir', $sourceFull, '-InstallDir', $inst13, '-BackupRoot', (Join-Path $c13 'backups')) -EnvOverrides @{ LANCLIP_TEST_FAIL_INSTALL_ENUM = '1' } -TimeoutMs 45000
+    $r13 = Run-InstallerNonInteractive @('-SourceDir', $sourceFull, '-InstallDir', $inst13, '-BackupRoot', (Join-Path $c13 'backups')) -EnvOverrides @{ LANCLIP_TEST_FAIL_INSTALL_ENUM = '1'; LANCLIP_TEST_FIXTURE_ROOT = (Join-Path $c13 'fixture-T13') } -TimeoutMs 45000
     Assert 'T13 install enumeration failure rejected without hanging' ((-not $r13.TimedOut) -and ($r13.Code -ne 0) -and ($r13.Output -match 'injected failure enumerating install directory')) ("timedOut=$($r13.TimedOut) code=$($r13.Code) out=$($r13.Output)")
     $siblings13 = @(Get-ChildItem -LiteralPath (Split-Path -Parent $inst13) -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'ForeignFolder.*' })
     Assert 'T13 foreign directory untouched / no staging or failed-install artifacts' (((Get-FileHash -LiteralPath (Join-Path $inst13 'keep.txt') -Algorithm SHA256).Hash -eq $keepHash13) -and (-not (Test-Path -LiteralPath (Join-Path $inst13 'LanClip.exe'))) -and ($siblings13.Count -eq 0))
@@ -755,11 +886,11 @@ Assert 'T11e non-interactive concurrent write rejected, sentinel+target preserve
     Assert 'T18 data dir exists after actual startup; no data folder beside exe' ((Test-Path -LiteralPath $data18 -PathType Container) -and (-not (Test-Path -LiteralPath (Join-Path $inst18 'data'))))
     Assert 'T18 final marker still valid after launch; no rollback command for first install' ((Test-MarkerDataDir $inst18 $data18) -and ($r18.Output -notmatch 'Rollback command:'))
 
-    # T19 (Phase 05-R4/R4-04): concurrent directory changes after preflight / before formal commit.
-    # Only test-only env hooks create the competing content; the installer must refuse, preserve the
-    # external sentinel untouched, never nest our staging inside it, produce no false success, and
-    # leave any backup/staging locatable. Every run is non-interactive with a bounded timeout.
-    Write-Host "`n=== T19 concurrent target changes: ownership recheck, no-overwrite moves, data race ==="
+    # T19 (Phase 05-R4/R4-04 + R1-4): concurrent directory changes after preflight / before formal
+    # commit. Phase 07-R1: target writes are executed by the external fixture at explicit installer
+    # pause points; the installer no longer has write-side race hooks. Non-interactive, bounded,
+    # external sentinels preserved, no nesting, no false success, backup/staging locatable.
+    Write-Host "`n=== T19 concurrent target changes: fixture races, ownership content check, no-overwrite moves ==="
     $c19 = Join-Path $workFull 'case19'
     $local19 = Join-Path $c19 'LocalAppData'
     $programs19 = Join-Path $c19 'Programs'
@@ -767,11 +898,13 @@ Assert 'T11e non-interactive concurrent write rejected, sentinel+target preserve
     $v2build19 = Join-Path $c19 'build-v2'; Copy-Item -LiteralPath $sourceFull -Destination $v2build19 -Recurse -Force
     Set-Content -LiteralPath (Join-Path $v2build19 'v2-marker.txt') -Value 'v2' -Encoding UTF8
 
-    # 19a) Initially MISSING install target; external content appears after preflight (pre-commit recheck).
+    # 19a) Initially MISSING install target; external content appears after preflight (fixture pause
+    # before revalidation).
     foreach ($raceMode in @('normal', 'hidden', 'emptydir', 'dir')) {
         $inst = Join-Path $programs19 "RaceMissing-$raceMode"
         $data = Join-Path $c19 "Data\RaceMissing-$raceMode"
-        $r = Run-InstallerNonInteractive @('-SourceDir', $sourceFull, '-InstallDir', $inst, '-DataDir', $data, '-BackupRoot', (Join-Path $c19 "Backups\RaceMissing-$raceMode")) -EnvOverrides @{ LOCALAPPDATA = $local19; LANCLIP_TEST_RACE_INSTALL = $raceMode } -TimeoutMs 45000
+        $act19a = { Add-FixtureInstallContent -Dir $inst -Mode $raceMode }.GetNewClosure()
+        $r = Run-InstallerWithFixture -Arguments @('-SourceDir', $sourceFull, '-InstallDir', $inst, '-DataDir', $data, '-BackupRoot', (Join-Path $c19 "Backups\RaceMissing-$raceMode")) -EnvOverrides @{ LOCALAPPDATA = $local19 } -Actions ([ordered]@{ 'before-revalidate' = $act19a }) -FixtureDir (Join-Path $c19 "fixture-T19a-$raceMode") -TimeoutMs 45000
         $externalOk = $false
         if ($raceMode -eq 'normal') { $externalOk = (Test-Path -LiteralPath (Join-Path $inst 'external-sentinel.txt') -PathType Leaf) -and ((Get-Content -LiteralPath (Join-Path $inst 'external-sentinel.txt') -Raw) -match 'external race sentinel') }
         elseif ($raceMode -eq 'hidden') { $externalOk = (Test-Path -LiteralPath (Join-Path $inst 'external-hidden.txt') -PathType Leaf) -and (Test-TestHiddenAttribute (Join-Path $inst 'external-hidden.txt')) }
@@ -779,83 +912,87 @@ Assert 'T11e non-interactive concurrent write rejected, sentinel+target preserve
         else { $externalOk = (Test-Path -LiteralPath $inst -PathType Container) -and (@(Get-ChildItem -LiteralPath $inst -Force).Count -eq 0) }
         $nested = @(Get-ChildItem -LiteralPath $inst -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like '*.staging-*' -or $_.Name -eq 'LanClip.exe' })
         $leftovers = @(Get-ChildItem -LiteralPath $programs19 -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "RaceMissing-$raceMode.rollback-*" -or $_.Name -like "RaceMissing-$raceMode.failed*" -or $_.Name -like '.*staging-*' })
-        Assert "T19a install race '$raceMode' rejected (non-interactive, no hang) and external content preserved" ((-not $r.TimedOut) -and ($r.Code -ne 0) -and $externalOk -and ($r.Output -match 'appeared after preflight') -and (-not (Test-Path -LiteralPath (Join-Path $inst 'LanClip.exe'))) -and ($nested.Count -eq 0) -and ($leftovers.Count -eq 0)) ("timedOut=$($r.TimedOut) code=$($r.Code) out=$($r.Output)")
+        Assert "T19a install race '$raceMode' rejected (fixture pause, non-interactive) and external content preserved" (($r.PausedPoints -contains 'before-revalidate') -and (-not $r.TimedOut) -and ($r.Code -ne 0) -and $externalOk -and ($r.Output -match 'appeared after preflight') -and (-not (Test-Path -LiteralPath (Join-Path $inst 'LanClip.exe'))) -and ($nested.Count -eq 0) -and ($leftovers.Count -eq 0)) ("paused=$($r.PausedPoints -join ',') timedOut=$($r.TimedOut) code=$($r.Code) out=$($r.Output)")
     }
 
-    # 19b) Initially EMPTY UNMARKED install dir; external content appears after preflight -> refuse
-    # before any delete/backup; no pseudo-old-version backup.
+    # 19b) Initially EMPTY UNMARKED install dir; external content appears after preflight -> refuse.
     $instRaceEmpty = Join-Path $programs19 'RaceEmptyInitially'; New-Item -ItemType Directory -Force -Path $instRaceEmpty | Out-Null
-    $r19b = Run-InstallerNonInteractive @('-SourceDir', $sourceFull, '-InstallDir', $instRaceEmpty, '-DataDir', (Join-Path $c19 'Data\RaceEmptyInitially'), '-BackupRoot', (Join-Path $c19 'Backups\RaceEmptyInitially')) -EnvOverrides @{ LOCALAPPDATA = $local19; LANCLIP_TEST_RACE_INSTALL = 'normal' } -TimeoutMs 45000
+    $act19b = { Add-FixtureInstallContent -Dir $instRaceEmpty -Mode 'normal' }.GetNewClosure()
+    $r19b = Run-InstallerWithFixture -Arguments @('-SourceDir', $sourceFull, '-InstallDir', $instRaceEmpty, '-DataDir', (Join-Path $c19 'Data\RaceEmptyInitially'), '-BackupRoot', (Join-Path $c19 'Backups\RaceEmptyInitially')) -EnvOverrides @{ LOCALAPPDATA = $local19 } -Actions ([ordered]@{ 'before-revalidate' = $act19b }) -FixtureDir (Join-Path $c19 'fixture-T19b') -TimeoutMs 45000
     $raceEmptyEntries = @(Get-ChildItem -LiteralPath $instRaceEmpty -Force -ErrorAction SilentlyContinue)
-    Assert 'T19b initially-empty install dir changed after preflight -> refused, external file preserved, no backup' ((-not $r19b.TimedOut) -and ($r19b.Code -ne 0) -and ($r19b.Output -match 'changed after preflight') -and ($raceEmptyEntries.Count -eq 1) -and ($raceEmptyEntries[0].Name -eq 'external-sentinel.txt') -and (@(Get-ChildItem -LiteralPath $programs19 -Force | Where-Object { $_.Name -like 'RaceEmptyInitially.*' }).Count -eq 0))
+    Assert 'T19b initially-empty install dir changed after preflight -> refused, external file preserved, no backup' (($r19b.PausedPoints -contains 'before-revalidate') -and (-not $r19b.TimedOut) -and ($r19b.Code -ne 0) -and ($r19b.Output -match 'changed after preflight') -and ($raceEmptyEntries.Count -eq 1) -and ($raceEmptyEntries[0].Name -eq 'external-sentinel.txt') -and (@(Get-ChildItem -LiteralPath $programs19 -Force | Where-Object { $_.Name -like 'RaceEmptyInitially.*' }).Count -eq 0))
 
     # 19c) Initially MARKED (valid LanClip install); ownership changes (marker removed + foreign file)
     # after preflight -> refused before backup; original directory not moved/replaced.
     $instMarkedRace = Join-Path $programs19 'RaceMarkedForeign'; $dataMarkedRace = Join-Path $c19 'Data\RaceMarkedForeign'
     $r19c0 = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $instMarkedRace, '-DataDir', $dataMarkedRace, '-BackupRoot', (Join-Path $c19 'Backups\RaceMarkedForeign')) -EnvOverrides @{ LOCALAPPDATA = $local19 }
     Set-Content -LiteralPath (Join-Path $instMarkedRace 'v1-marker.txt') -Value 'v1' -Encoding UTF8
-    $r19c = Run-InstallerNonInteractive @('-SourceDir', $v2build19, '-InstallDir', $instMarkedRace, '-DataDir', $dataMarkedRace, '-BackupRoot', (Join-Path $c19 'Backups\RaceMarkedForeign')) -EnvOverrides @{ LOCALAPPDATA = $local19; LANCLIP_TEST_RACE_INSTALL = 'foreign' } -TimeoutMs 45000
-    Assert 'T19c marked install ownership changed after preflight -> refused, no backup, old dir preserved' (($r19c0.Code -eq 0) -and (-not $r19c.TimedOut) -and ($r19c.Code -ne 0) -and ($r19c.Output -match 'ownership changed after preflight') -and (Test-Path -LiteralPath (Join-Path $instMarkedRace 'external-sentinel.txt')) -and (Test-Path -LiteralPath (Join-Path $instMarkedRace 'LanClip.exe')) -and (Test-Path -LiteralPath (Join-Path $instMarkedRace 'v1-marker.txt')) -and (-not (Test-Path -LiteralPath (Join-Path $instMarkedRace 'v2-marker.txt'))) -and (@(Get-ChildItem -LiteralPath $programs19 -Force | Where-Object { $_.Name -like 'RaceMarkedForeign.*' }).Count -eq 0)) ("out=$($r19c.Output)")
+    $act19c = { Add-FixtureInstallContent -Dir $instMarkedRace -Mode 'foreign' }.GetNewClosure()
+    $r19c = Run-InstallerWithFixture -Arguments @('-SourceDir', $v2build19, '-InstallDir', $instMarkedRace, '-DataDir', $dataMarkedRace, '-BackupRoot', (Join-Path $c19 'Backups\RaceMarkedForeign')) -EnvOverrides @{ LOCALAPPDATA = $local19 } -Actions ([ordered]@{ 'before-revalidate' = $act19c }) -FixtureDir (Join-Path $c19 'fixture-T19c') -TimeoutMs 45000
+    Assert 'T19c marked install marker removed + foreign content after preflight -> refused, no backup, old dir preserved' (($r19c0.Code -eq 0) -and ($r19c.PausedPoints -contains 'before-revalidate') -and (-not $r19c.TimedOut) -and ($r19c.Code -ne 0) -and ($r19c.Output -match 'ownership changed after preflight') -and (Test-Path -LiteralPath (Join-Path $instMarkedRace 'external-sentinel.txt')) -and (Test-Path -LiteralPath (Join-Path $instMarkedRace 'LanClip.exe')) -and (Test-Path -LiteralPath (Join-Path $instMarkedRace 'v1-marker.txt')) -and (-not (Test-Path -LiteralPath (Join-Path $instMarkedRace 'v2-marker.txt'))) -and (@(Get-ChildItem -LiteralPath $programs19 -Force | Where-Object { $_.Name -like 'RaceMarkedForeign.*' }).Count -eq 0)) ("out=$($r19c.Output)")
 
     # 19d) Revalidation enumeration read failure -> reject, preserve old install, no backup/staging residue.
     $instRevalFail = Join-Path $programs19 'RaceRevalReadFail'; $dataRevalFail = Join-Path $c19 'Data\RaceRevalReadFail'
     $r19d0 = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $instRevalFail, '-DataDir', $dataRevalFail, '-BackupRoot', (Join-Path $c19 'Backups\RaceRevalReadFail')) -EnvOverrides @{ LOCALAPPDATA = $local19 }
     Set-Content -LiteralPath (Join-Path $instRevalFail 'v1-marker.txt') -Value 'v1' -Encoding UTF8
-    $r19d = Run-InstallerNonInteractive @('-SourceDir', $v2build19, '-InstallDir', $instRevalFail, '-DataDir', $dataRevalFail, '-BackupRoot', (Join-Path $c19 'Backups\RaceRevalReadFail')) -EnvOverrides @{ LOCALAPPDATA = $local19; LANCLIP_TEST_FAIL_REVALIDATE_ENUM = '1' } -TimeoutMs 45000
-    Assert 'T19d revalidation enumeration failure -> rejected, old install untouched, no backup/failed' (($r19d0.Code -eq 0) -and (-not $r19d.TimedOut) -and ($r19d.Code -ne 0) -and ($r19d.Output -match 'injected failure enumerating install directory during revalidation') -and (Test-Path -LiteralPath (Join-Path $instRevalFail 'v1-marker.txt')) -and (-not (Test-Path -LiteralPath (Join-Path $instRevalFail 'v2-marker.txt'))) -and (@(Get-ChildItem -LiteralPath $programs19 -Force | Where-Object { $_.Name -like 'RaceRevalReadFail.*' -or $_.Name -like '.*staging-*' }).Count -eq 0)) ("out=$($r19d.Output)")
+    $fx19d = Join-Path $c19 'fixture-T19d'; New-Item -ItemType Directory -Force -Path $fx19d | Out-Null
+    $r19d = Run-InstallerNonInteractive @('-SourceDir', $v2build19, '-InstallDir', $instRevalFail, '-DataDir', $dataRevalFail, '-BackupRoot', (Join-Path $c19 'Backups\RaceRevalReadFail')) -EnvOverrides @{ LOCALAPPDATA = $local19; LANCLIP_TEST_FAIL_REVALIDATE_ENUM = '1'; LANCLIP_TEST_FIXTURE_ROOT = $fx19d } -TimeoutMs 45000
+    Assert 'T19d revalidation enumeration failure -> rejected via fixture-gated read hook, old install untouched, no backup/failed' (($r19d0.Code -eq 0) -and (-not $r19d.TimedOut) -and ($r19d.Code -ne 0) -and ($r19d.Output -match 'injected failure enumerating install directory during revalidation') -and (Test-Path -LiteralPath (Join-Path $instRevalFail 'v1-marker.txt')) -and (-not (Test-Path -LiteralPath (Join-Path $instRevalFail 'v2-marker.txt'))) -and (@(Get-ChildItem -LiteralPath $programs19 -Force | Where-Object { $_.Name -like 'RaceRevalReadFail.*' -or $_.Name -like '.*staging-*' }).Count -eq 0)) ("out=$($r19d.Output)")
 
-    # 19e) Old install moved to backup, then the install path is recreated externally before the app
-    # move: no-overwrite move fails; backup is preserved and reported; external dir is NOT overwritten.
+    # 19e) Old install moved to backup, then the install path is recreated externally (fixture pause
+    # after-backup): no-overwrite move fails; backup preserved+reported; external dir not overwritten.
     $instAfterBackup = Join-Path $programs19 'RaceAfterBackup'; $dataAfterBackup = Join-Path $c19 'Data\RaceAfterBackup'
     $r19e0 = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $instAfterBackup, '-DataDir', $dataAfterBackup, '-BackupRoot', (Join-Path $c19 'Backups\RaceAfterBackup')) -EnvOverrides @{ LOCALAPPDATA = $local19 }
     Set-Content -LiteralPath (Join-Path $instAfterBackup 'v1-marker.txt') -Value 'v1' -Encoding UTF8
-    $r19e = Run-InstallerNonInteractive @('-SourceDir', $v2build19, '-InstallDir', $instAfterBackup, '-DataDir', $dataAfterBackup, '-BackupRoot', (Join-Path $c19 'Backups\RaceAfterBackup')) -EnvOverrides @{ LOCALAPPDATA = $local19; LANCLIP_TEST_RACE_AFTER_BACKUP = '1' } -TimeoutMs 45000
-    # PowerShell's error formatting wraps long lines; collapse newlines so the reported backup path
-    # can be reconstructed and verified as a real, accurate recovery path.
+    $act19e = { New-Item -ItemType Directory -Force -Path $instAfterBackup | Out-Null; Set-Content -LiteralPath (Join-Path $instAfterBackup 'external-sentinel.txt') -Value 'path recreated before app commit' -Encoding UTF8 }.GetNewClosure()
+    $r19e = Run-InstallerWithFixture -Arguments @('-SourceDir', $v2build19, '-InstallDir', $instAfterBackup, '-DataDir', $dataAfterBackup, '-BackupRoot', (Join-Path $c19 'Backups\RaceAfterBackup')) -EnvOverrides @{ LOCALAPPDATA = $local19 } -Actions ([ordered]@{ 'after-backup' = $act19e }) -FixtureDir (Join-Path $c19 'fixture-T19e') -TimeoutMs 45000
     $norm19e = ($r19e.Output -replace "\r?\n", '')
     $backupMatch19e = [regex]::Match($norm19e, 'Previous backup \(if any\): (C:\\[^\r\n]+?\.rollback-\d{8}-\d{6}-[0-9a-f]{6})')
     $reportedBackup19e = if ($backupMatch19e.Success) { $backupMatch19e.Groups[1].Value.Trim() } else { '' }
     $backupOk19e = ($reportedBackup19e.Length -gt 0) -and (Test-Path -LiteralPath (Join-Path $reportedBackup19e 'LanClip.exe') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $reportedBackup19e 'v1-marker.txt')) -and ($reportedBackup19e.StartsWith($programs19 + '\', [StringComparison]::OrdinalIgnoreCase))
     $externalOnly19e = @(Get-ChildItem -LiteralPath $instAfterBackup -Force -ErrorAction SilentlyContinue | ForEach-Object Name)
-    Assert 'T19e install path recreated after backup -> refused, backup preserved+reported, external dir not overwritten/nested' (($r19e0.Code -eq 0) -and (-not $r19e.TimedOut) -and ($r19e.Code -ne 0) -and ($r19e.Output -match 'InstallDir exists immediately before program commit') -and $backupOk19e -and ($externalOnly19e.Count -eq 1) -and ($externalOnly19e[0] -eq 'external-sentinel.txt') -and (-not (Test-Path -LiteralPath (Join-Path $instAfterBackup 'LanClip.exe'))) -and (-not (Test-Path -LiteralPath (Join-Path $instAfterBackup 'v2-marker.txt'))) -and (@(Get-ChildItem -LiteralPath $programs19 -Force | Where-Object { $_.Name -like 'RaceAfterBackup.failed-*' -or $_.Name -like '.*staging-*' }).Count -eq 0)) ("backup=$reportedBackup19e external=$($externalOnly19e -join ',') out=$($r19e.Output)")
+    Assert 'T19e install path recreated after backup -> refused, backup preserved+reported, external dir not overwritten/nested' (($r19e0.Code -eq 0) -and ($r19e.PausedPoints -contains 'after-backup') -and (-not $r19e.TimedOut) -and ($r19e.Code -ne 0) -and ($r19e.Output -match 'InstallDir exists immediately before program commit') -and $backupOk19e -and ($externalOnly19e.Count -eq 1) -and ($externalOnly19e[0] -eq 'external-sentinel.txt') -and (-not (Test-Path -LiteralPath (Join-Path $instAfterBackup 'LanClip.exe'))) -and (-not (Test-Path -LiteralPath (Join-Path $instAfterBackup 'v2-marker.txt'))) -and (@(Get-ChildItem -LiteralPath $programs19 -Force | Where-Object { $_.Name -like 'RaceAfterBackup.failed-*' -or $_.Name -like '.*staging-*' }).Count -eq 0)) ("backup=$reportedBackup19e external=$($externalOnly19e -join ',') out=$($r19e.Output)")
 
-    # 19f) Initially missing install target recreated just before the app move: refused, external
-    # dir preserved, no backup created, no staging nested.
+    # 19f) Initially missing install target recreated just before the app move (fixture pause).
     $instBeforeMove = Join-Path $programs19 'RaceBeforeAppMove'; $dataBeforeMove = Join-Path $c19 'Data\RaceBeforeAppMove'
-    $r19f = Run-InstallerNonInteractive @('-SourceDir', $v2build19, '-InstallDir', $instBeforeMove, '-DataDir', $dataBeforeMove, '-BackupRoot', (Join-Path $c19 'Backups\RaceBeforeAppMove')) -EnvOverrides @{ LOCALAPPDATA = $local19; LANCLIP_TEST_RACE_BEFORE_APP_MOVE = '1' } -TimeoutMs 45000
+    $act19f = { New-Item -ItemType Directory -Force -Path $instBeforeMove | Out-Null; Set-Content -LiteralPath (Join-Path $instBeforeMove 'external-sentinel.txt') -Value 'path recreated before app commit from missing state' -Encoding UTF8 }.GetNewClosure()
+    $r19f = Run-InstallerWithFixture -Arguments @('-SourceDir', $v2build19, '-InstallDir', $instBeforeMove, '-DataDir', $dataBeforeMove, '-BackupRoot', (Join-Path $c19 'Backups\RaceBeforeAppMove')) -EnvOverrides @{ LOCALAPPDATA = $local19 } -Actions ([ordered]@{ 'before-app-move' = $act19f }) -FixtureDir (Join-Path $c19 'fixture-T19f') -TimeoutMs 45000
     $external19f = @(Get-ChildItem -LiteralPath $instBeforeMove -Force -ErrorAction SilentlyContinue | ForEach-Object Name)
-    Assert 'T19f missing install target recreated before app move -> refused, external dir preserved, no backup/nesting' ((-not $r19f.TimedOut) -and ($r19f.Code -ne 0) -and ($r19f.Output -match 'InstallDir exists immediately before program commit') -and ($external19f.Count -eq 1) -and ($external19f[0] -eq 'external-sentinel.txt') -and (-not (Test-Path -LiteralPath (Join-Path $instBeforeMove 'LanClip.exe'))) -and (@(Get-ChildItem -LiteralPath $programs19 -Force | Where-Object { $_.Name -like 'RaceBeforeAppMove.*' -or $_.Name -like '.*staging-*' }).Count -eq 0)) ("out=$($r19f.Output)")
+    Assert 'T19f missing install target recreated before app move -> refused, external dir preserved, no backup/nesting' (($r19f.PausedPoints -contains 'before-app-move') -and (-not $r19f.TimedOut) -and ($r19f.Code -ne 0) -and ($r19f.Output -match 'InstallDir exists immediately before program commit') -and ($external19f.Count -eq 1) -and ($external19f[0] -eq 'external-sentinel.txt') -and (-not (Test-Path -LiteralPath (Join-Path $instBeforeMove 'LanClip.exe'))) -and (@(Get-ChildItem -LiteralPath $programs19 -Force | Where-Object { $_.Name -like 'RaceBeforeAppMove.*' -or $_.Name -like '.*staging-*' }).Count -eq 0)) ("out=$($r19f.Output)")
 
-    # 19g) Data empty-dir handling: target is recreated externally after the empty dir is removed ->
-    # no-overwrite data move fails; external target preserved; app rolled back; data staging locatable.
+    # 19g) Data empty-dir handling: target is recreated externally after empty-dir removal (pause
+    # after-empty-data) -> no-overwrite data move fails; external preserved; app rolled back; staging locatable.
     $instDataAfterEmpty = Join-Path $programs19 'RaceDataAfterEmpty'; $dataAfterEmpty19 = Join-Path $c19 'Data\RaceDataAfterEmpty'; $legacyAfterEmpty = Join-Path $c19 'Legacy\RaceDataAfterEmpty'
     New-Item -ItemType Directory -Force -Path $dataAfterEmpty19 | Out-Null
     New-SyntheticData $legacyAfterEmpty; $legacyMan19 = @(New-Manifest $legacyAfterEmpty)
-    $r19g = Run-InstallerNonInteractive @('-SourceDir', $sourceFull, '-InstallDir', $instDataAfterEmpty, '-DataDir', $dataAfterEmpty19, '-LegacyDataDir', $legacyAfterEmpty, '-BackupRoot', (Join-Path $c19 'Backups\RaceDataAfterEmpty'), '-MigrateData') -EnvOverrides @{ LOCALAPPDATA = $local19; LANCLIP_TEST_RACE_DATA_AFTER_EMPTY = '1' } -TimeoutMs 60000
+    $act19g = { New-Item -ItemType Directory -Force -Path $dataAfterEmpty19 | Out-Null; Set-Content -LiteralPath (Join-Path $dataAfterEmpty19 'external-data-sentinel.txt') -Value 'data target recreated after empty-dir handling' -Encoding UTF8 }.GetNewClosure()
+    $r19g = Run-InstallerWithFixture -Arguments @('-SourceDir', $sourceFull, '-InstallDir', $instDataAfterEmpty, '-DataDir', $dataAfterEmpty19, '-LegacyDataDir', $legacyAfterEmpty, '-BackupRoot', (Join-Path $c19 'Backups\RaceDataAfterEmpty'), '-MigrateData') -EnvOverrides @{ LOCALAPPDATA = $local19 } -Actions ([ordered]@{ 'after-empty-data' = $act19g }) -FixtureDir (Join-Path $c19 'fixture-T19g') -TimeoutMs 60000
     $target19g = @(Get-ChildItem -LiteralPath $dataAfterEmpty19 -Force -ErrorAction SilentlyContinue | ForEach-Object Name)
     $stageMatch19g = [regex]::Match($r19g.Output, 'Data staging copy preserved at: (.+?)(?= New program copy preserved at:| Old install| Legacy data|\r?\n|$)')
     $stagePath19g = if ($stageMatch19g.Success) { $stageMatch19g.Groups[1].Value.Trim() } else { '' }
     $stageValid19g = ($stagePath19g.Length -gt 0) -and (Test-Path -LiteralPath (Join-Path $stagePath19g 'history.json') -PathType Leaf) -and ((Compare-Object $legacyMan19 (New-Manifest $stagePath19g)).Count -eq 0)
-    Assert 'T19g data target recreated after empty-dir handling -> refused, external data preserved, app rolled back, staging locatable' ((-not $r19g.TimedOut) -and ($r19g.Code -ne 0) -and ($r19g.Output -match 'DataDir exists immediately before data commit') -and (-not ($r19g.Output -match 'LanClip installed successfully')) -and ($target19g.Count -eq 1) -and ($target19g[0] -eq 'external-data-sentinel.txt') -and (Test-Path -LiteralPath (Join-Path $dataAfterEmpty19 'external-data-sentinel.txt')) -and (-not (Test-Path -LiteralPath (Join-Path $dataAfterEmpty19 'history.json'))) -and $stageValid19g -and (-not (Test-Path -LiteralPath $instDataAfterEmpty)) -and ((Compare-Object $legacyMan19 (New-Manifest $legacyAfterEmpty)).Count -eq 0) -and (@(Get-ChildItem -LiteralPath $dataAfterEmpty19 -Recurse -Force | Where-Object { $_.Name -like '*.staging-*' }).Count -eq 0)) ("external=$($target19g -join ',') stage=$stagePath19g out=$($r19g.Output)")
+    Assert 'T19g data target recreated after empty-dir handling -> refused, external data preserved, app rolled back, staging locatable' (($r19g.PausedPoints -contains 'after-empty-data') -and (-not $r19g.TimedOut) -and ($r19g.Code -ne 0) -and ($r19g.Output -match 'DataDir exists immediately before data commit') -and (-not ($r19g.Output -match 'LanClip installed successfully')) -and ($target19g.Count -eq 1) -and ($target19g[0] -eq 'external-data-sentinel.txt') -and (Test-Path -LiteralPath (Join-Path $dataAfterEmpty19 'external-data-sentinel.txt')) -and (-not (Test-Path -LiteralPath (Join-Path $dataAfterEmpty19 'history.json'))) -and $stageValid19g -and (-not (Test-Path -LiteralPath $instDataAfterEmpty)) -and ((Compare-Object $legacyMan19 (New-Manifest $legacyAfterEmpty)).Count -eq 0) -and (@(Get-ChildItem -LiteralPath $dataAfterEmpty19 -Recurse -Force | Where-Object { $_.Name -like '*.staging-*' }).Count -eq 0)) ("external=$($target19g -join ',') stage=$stagePath19g out=$($r19g.Output)")
 
     # 19h) Data target was originally nonexistent and appears with external content before data
-    # commit -> must NOT delete/quarantine the external dir; app rolled back; staging locatable.
+    # commit (pause before-data-commit) -> must NOT delete/quarantine external dir; app rolled back; staging locatable.
     $instDataAppeared = Join-Path $programs19 'RaceDataAppeared'; $dataAppeared19 = Join-Path $c19 'Data\RaceDataAppeared'; $legacyAppeared19 = Join-Path $c19 'Legacy\RaceDataAppeared'
     New-SyntheticData $legacyAppeared19; $legacyMan19h = @(New-Manifest $legacyAppeared19)
-    $r19h = Run-InstallerNonInteractive @('-SourceDir', $sourceFull, '-InstallDir', $instDataAppeared, '-DataDir', $dataAppeared19, '-LegacyDataDir', $legacyAppeared19, '-BackupRoot', (Join-Path $c19 'Backups\RaceDataAppeared'), '-MigrateData') -EnvOverrides @{ LOCALAPPDATA = $local19; LANCLIP_TEST_RACE_DATA_TARGET = 'normal' } -TimeoutMs 60000
+    $act19h = { Add-FixtureDataContent -Dir $dataAppeared19 -Mode 'normal' }.GetNewClosure()
+    $r19h = Run-InstallerWithFixture -Arguments @('-SourceDir', $sourceFull, '-InstallDir', $instDataAppeared, '-DataDir', $dataAppeared19, '-LegacyDataDir', $legacyAppeared19, '-BackupRoot', (Join-Path $c19 'Backups\RaceDataAppeared'), '-MigrateData') -EnvOverrides @{ LOCALAPPDATA = $local19 } -Actions ([ordered]@{ 'before-data-commit' = $act19h }) -FixtureDir (Join-Path $c19 'fixture-T19h') -TimeoutMs 60000
     $target19h = @(Get-ChildItem -LiteralPath $dataAppeared19 -Force -ErrorAction SilentlyContinue | ForEach-Object Name)
     $stageMatch19h = [regex]::Match($r19h.Output, 'Data staging copy preserved at: (.+?)(?= New program copy preserved at:| Old install| Legacy data|\r?\n|$)')
     $stagePath19h = if ($stageMatch19h.Success) { $stageMatch19h.Groups[1].Value.Trim() } else { '' }
     $stageValid19h = ($stagePath19h.Length -gt 0) -and (Test-Path -LiteralPath (Join-Path $stagePath19h 'history.json') -PathType Leaf)
-    Assert 'T19h originally-missing data target appeared with external content -> refused, external data preserved (not deleted), app rolled back, staging locatable' ((-not $r19h.TimedOut) -and ($r19h.Code -ne 0) -and ($r19h.Output -match 'DataDir appeared after preflight') -and (-not ($r19h.Output -match 'LanClip installed successfully')) -and ($target19h.Count -eq 1) -and ($target19h[0] -eq 'external-data-sentinel.txt') -and (-not (Test-Path -LiteralPath (Join-Path $dataAppeared19 'history.json'))) -and $stageValid19h -and (-not (Test-Path -LiteralPath $instDataAppeared)) -and ((Compare-Object $legacyMan19h (New-Manifest $legacyAppeared19)).Count -eq 0) -and (@(Get-ChildItem -LiteralPath $dataAppeared19 -Recurse -Force | Where-Object { $_.Name -like '*.staging-*' }).Count -eq 0)) ("external=$($target19h -join ',') stage=$stagePath19h out=$($r19h.Output)")
+    Assert 'T19h originally-missing data target appeared with external content -> refused, external data preserved (not deleted), app rolled back, staging locatable' (($r19h.PausedPoints -contains 'before-data-commit') -and (-not $r19h.TimedOut) -and ($r19h.Code -ne 0) -and ($r19h.Output -match 'DataDir appeared after preflight') -and (-not ($r19h.Output -match 'LanClip installed successfully')) -and ($target19h.Count -eq 1) -and ($target19h[0] -eq 'external-data-sentinel.txt') -and (-not (Test-Path -LiteralPath (Join-Path $dataAppeared19 'history.json'))) -and $stageValid19h -and (-not (Test-Path -LiteralPath $instDataAppeared)) -and ((Compare-Object $legacyMan19h (New-Manifest $legacyAppeared19)).Count -eq 0) -and (@(Get-ChildItem -LiteralPath $dataAppeared19 -Recurse -Force | Where-Object { $_.Name -like '*.staging-*' }).Count -eq 0)) ("external=$($target19h -join ',') stage=$stagePath19h out=$($r19h.Output)")
 
-    # 19i) Existing empty data target gets external content after preflight (normal / hidden file /
-    # empty subdir): refuse, preserve external content, never delete; app rolled back; staging locatable.
+    # 19i) Existing empty data target gets external content after preflight (fixture pause before
+    # data commit): refuse, preserve external content, never delete; app rolled back; staging locatable.
     foreach ($dataRaceMode in @('normal', 'hidden', 'emptydir')) {
         $instDataRace = Join-Path $programs19 "RaceDataExisting-$dataRaceMode"; $dataDataRace = Join-Path $c19 "Data\RaceDataExisting-$dataRaceMode"; $legacyDataRace = Join-Path $c19 "Legacy\RaceDataExisting-$dataRaceMode"
         New-Item -ItemType Directory -Force -Path $dataDataRace | Out-Null
         New-SyntheticData $legacyDataRace
-        $r = Run-InstallerNonInteractive @('-SourceDir', $sourceFull, '-InstallDir', $instDataRace, '-DataDir', $dataDataRace, '-LegacyDataDir', $legacyDataRace, '-BackupRoot', (Join-Path $c19 "Backups\RaceDataExisting-$dataRaceMode"), '-MigrateData') -EnvOverrides @{ LOCALAPPDATA = $local19; LANCLIP_TEST_RACE_DATA_TARGET = $dataRaceMode } -TimeoutMs 60000
+        $act19i = { Add-FixtureDataContent -Dir $dataDataRace -Mode $dataRaceMode }.GetNewClosure()
+        $r = Run-InstallerWithFixture -Arguments @('-SourceDir', $sourceFull, '-InstallDir', $instDataRace, '-DataDir', $dataDataRace, '-LegacyDataDir', $legacyDataRace, '-BackupRoot', (Join-Path $c19 "Backups\RaceDataExisting-$dataRaceMode"), '-MigrateData') -EnvOverrides @{ LOCALAPPDATA = $local19 } -Actions ([ordered]@{ 'before-data-commit' = $act19i }) -FixtureDir (Join-Path $c19 "fixture-T19i-$dataRaceMode") -TimeoutMs 60000
         $preserved = $false
         if ($dataRaceMode -eq 'normal') { $preserved = (Test-Path -LiteralPath (Join-Path $dataDataRace 'external-data-sentinel.txt') -PathType Leaf) }
         elseif ($dataRaceMode -eq 'hidden') { $preserved = (Test-Path -LiteralPath (Join-Path $dataDataRace 'external-data-hidden.txt') -PathType Leaf) -and (Test-TestHiddenAttribute (Join-Path $dataDataRace 'external-data-hidden.txt')) }
@@ -863,7 +1000,132 @@ Assert 'T11e non-interactive concurrent write rejected, sentinel+target preserve
         $nestedData = @(Get-ChildItem -LiteralPath $dataDataRace -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like '*.staging-*' -or $_.Name -eq 'history.json' })
         $stageMatch = [regex]::Match($r.Output, 'Data staging copy preserved at: (.+?)(?= New program copy preserved at:| Old install| Legacy data|\r?\n|$)')
         $stagePath = if ($stageMatch.Success) { $stageMatch.Groups[1].Value.Trim() } else { '' }
-        Assert "T19i existing empty data target changed ($dataRaceMode) -> refused, external data preserved, app rolled back, staging locatable" ((-not $r.TimedOut) -and ($r.Code -ne 0) -and ($r.Output -match 'Target data became non-empty during migration') -and (-not ($r.Output -match 'LanClip installed successfully')) -and $preserved -and ($nestedData.Count -eq 0) -and ($stagePath.Length -gt 0) -and (Test-Path -LiteralPath (Join-Path $stagePath 'history.json') -PathType Leaf) -and (-not (Test-Path -LiteralPath $instDataRace))) ("preserved=$preserved stage=$stagePath out=$($r.Output)")
+        Assert "T19i existing empty data target changed ($dataRaceMode) -> refused, external data preserved, app rolled back, staging locatable" (($r.PausedPoints -contains 'before-data-commit') -and (-not $r.TimedOut) -and ($r.Code -ne 0) -and ($r.Output -match 'Target data became non-empty during migration') -and (-not ($r.Output -match 'LanClip installed successfully')) -and $preserved -and ($nestedData.Count -eq 0) -and ($stagePath.Length -gt 0) -and (Test-Path -LiteralPath (Join-Path $stagePath 'history.json') -PathType Leaf) -and (-not (Test-Path -LiteralPath $instDataRace))) ("preserved=$preserved stage=$stagePath out=$($r.Output)")
+    }
+
+    # ==== T20 (Phase 07-R1): ownership = verified marker content, not mere marker existence ====
+    Write-Host "`n=== T20 marker content revalidation, damaged/unreadable marker, legacy marker, stale env hooks ==="
+    $c20 = Join-Path $workFull 'case20'; $local20 = Join-Path $c20 'LocalAppData'; $programs20 = Join-Path $c20 'Programs'; New-Item -ItemType Directory -Force -Path $programs20 | Out-Null
+    $inst20 = Join-Path $programs20 'LanClip20'; $data20 = Join-Path $c20 'Local\LanClip\data20'; $backup20 = Join-Path $c20 'Backups\LanClip20'
+    $v2build20 = Join-Path $c20 'build-v2'; Copy-Item -LiteralPath $sourceFull -Destination $v2build20 -Recurse -Force; Set-Content -LiteralPath (Join-Path $v2build20 'v2-marker.txt') -Value 'v2' -Encoding UTF8
+    $r20init = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst20, '-DataDir', $data20, '-BackupRoot', $backup20) -EnvOverrides @{ LOCALAPPDATA = $local20 }
+    Assert 'T20 setup V1 install exit 0' ($r20init.Code -eq 0) $r20init.Output
+    Set-Content -LiteralPath (Join-Path $inst20 'v1-marker.txt') -Value 'v1' -Encoding UTF8
+    $marker20 = Join-Path $inst20 'lanclip-installed.flag'
+    $v1MarkerHash20 = (Get-FileHash -LiteralPath $marker20 -Algorithm SHA256).Hash
+
+    # 20a) A VALID marker is replaced by ANOTHER VALID marker (A -> B, different data-dir) after preflight.
+    $dataB20 = Join-Path $c20 'Local\LanClip\dataB20'
+    $markerBText20 = "format=2`ninstalled-at=20261219-120000`nsource=external-B`ndata-dir=$dataB20`n"
+    $expB20 = Join-Path $c20 'expected-marker-B.flag'; [IO.File]::WriteAllText($expB20, $markerBText20, (New-Object System.Text.UTF8Encoding($false)))
+    $expBHash20 = (Get-FileHash -LiteralPath $expB20 -Algorithm SHA256).Hash
+    $act20a = { [IO.File]::WriteAllText($marker20, $markerBText20, (New-Object System.Text.UTF8Encoding($false))) }.GetNewClosure()
+    $r20a = Run-InstallerWithFixture -Arguments @('-SourceDir', $v2build20, '-InstallDir', $inst20, '-DataDir', $data20, '-BackupRoot', $backup20) -EnvOverrides @{ LOCALAPPDATA = $local20 } -Actions ([ordered]@{ 'before-revalidate' = $act20a }) -FixtureDir (Join-Path $c20 'fixture-T20a') -TimeoutMs 45000
+    $afterMarkerHash20a = (Get-FileHash -LiteralPath $marker20 -Algorithm SHA256).Hash
+    $siblings20a = @(Get-ChildItem -LiteralPath $programs20 -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'LanClip20.rollback-*' -or $_.Name -like 'LanClip20.failed-*' -or $_.Name -like '.*staging-*' })
+    Assert 'T20a valid marker A replaced by valid marker B after preflight -> refused by marker content check, B preserved, old files intact, no backup/staging' (($r20a.PausedPoints -contains 'before-revalidate') -and (-not $r20a.TimedOut) -and ($r20a.Code -ne 0) -and ($r20a.Output -match 'installed marker content changed') -and ($afterMarkerHash20a -eq $expBHash20) -and ($afterMarkerHash20a -ne $v1MarkerHash20) -and (Test-Path -LiteralPath (Join-Path $inst20 'v1-marker.txt')) -and (-not (Test-Path -LiteralPath (Join-Path $inst20 'v2-marker.txt'))) -and ($siblings20a.Count -eq 0) -and (-not (Test-Path -LiteralPath $dataB20)) -and (-not (Test-Path -LiteralPath (Join-Path $inst20 'external-sentinel.txt')))) ("paused=$($r20a.PausedPoints -join ',') out=$($r20a.Output)")
+
+    # 20b) Marker content becomes malformed after preflight -> ownership cannot be verified, target preserved.
+    $damagedText20 = "format=2`nthis is not key value`ndata-dir=$data20`n"
+    $expDmg20 = Join-Path $c20 'expected-damaged.flag'; [IO.File]::WriteAllText($expDmg20, $damagedText20, (New-Object System.Text.UTF8Encoding($false)))
+    $expDmgHash20 = (Get-FileHash -LiteralPath $expDmg20 -Algorithm SHA256).Hash
+    $act20b = { [IO.File]::WriteAllText($marker20, $damagedText20, (New-Object System.Text.UTF8Encoding($false))) }.GetNewClosure()
+    $r20b = Run-InstallerWithFixture -Arguments @('-SourceDir', $v2build20, '-InstallDir', $inst20, '-DataDir', $data20, '-BackupRoot', $backup20) -EnvOverrides @{ LOCALAPPDATA = $local20 } -Actions ([ordered]@{ 'before-revalidate' = $act20b }) -FixtureDir (Join-Path $c20 'fixture-T20b') -TimeoutMs 45000
+    Assert 'T20b marker content damaged after preflight -> ownership revalidation refused, damaged marker preserved, no backup/staging' (($r20b.PausedPoints -contains 'before-revalidate') -and (-not $r20b.TimedOut) -and ($r20b.Code -ne 0) -and ($r20b.Output -match 'could not be revalidated') -and ($r20b.Output -match 'Malformed installed marker') -and ((Get-FileHash -LiteralPath $marker20 -Algorithm SHA256).Hash -eq $expDmgHash20) -and (Test-Path -LiteralPath (Join-Path $inst20 'v1-marker.txt')) -and (-not (Test-Path -LiteralPath (Join-Path $inst20 'v2-marker.txt'))) -and (@(Get-ChildItem -LiteralPath $programs20 -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'LanClip20.rollback-*' -or $_.Name -like 'LanClip20.failed-*' -or $_.Name -like '.*staging-*' }).Count -eq 0)) ("paused=$($r20b.PausedPoints -join ',') out=$($r20b.Output)")
+
+    # 20c) Marker is locked unreadable (exclusive handle held by fixture) -> revalidation refuses, target preserved.
+    # Restore the valid marker first (T20b intentionally left a damaged marker; preflight would fail before the pause).
+    [IO.File]::WriteAllText($marker20, "format=2`ninstalled-at=20261219-110000`nsource=original-A`ndata-dir=$data20`n", (New-Object System.Text.UTF8Encoding($false)))
+    $expectedBeforeC = (Get-FileHash -LiteralPath $marker20 -Algorithm SHA256).Hash
+    $lockHolder20 = @{}
+    $act20c = { $lockHolder20['fs'] = [IO.File]::Open($marker20, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None) }.GetNewClosure()
+    try {
+        $r20c = Run-InstallerWithFixture -Arguments @('-SourceDir', $v2build20, '-InstallDir', $inst20, '-DataDir', $data20, '-BackupRoot', $backup20) -EnvOverrides @{ LOCALAPPDATA = $local20 } -Actions ([ordered]@{ 'before-revalidate' = $act20c }) -FixtureDir (Join-Path $c20 'fixture-T20c') -TimeoutMs 45000
+    }
+    finally {
+        if ($lockHolder20.ContainsKey('fs') -and $lockHolder20['fs']) { $lockHolder20['fs'].Dispose(); $lockHolder20.Remove('fs') }
+    }
+    Assert 'T20c marker unreadable (exclusive lock) after preflight -> ownership revalidation refused, marker+old files preserved, no backup/staging' (($r20c.PausedPoints -contains 'before-revalidate') -and (-not $r20c.TimedOut) -and ($r20c.Code -ne 0) -and ($r20c.Output -match 'could not be revalidated') -and ($r20c.Output -match 'Cannot read installed marker') -and ((Get-FileHash -LiteralPath $marker20 -Algorithm SHA256).Hash -eq $expectedBeforeC) -and (Test-Path -LiteralPath (Join-Path $inst20 'v1-marker.txt')) -and (-not (Test-Path -LiteralPath (Join-Path $inst20 'v2-marker.txt'))) -and (@(Get-ChildItem -LiteralPath $programs20 -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'LanClip20.rollback-*' -or $_.Name -like 'LanClip20.failed-*' -or $_.Name -like '.*staging-*' }).Count -eq 0)) ("paused=$($r20c.PausedPoints -join ',') out=$($r20c.Output)")
+
+    # 20d) Positive control: unchanged valid marker (restore original A bytes) upgrades normally.
+    [IO.File]::WriteAllText($marker20, "format=2`ninstalled-at=20261219-110000`nsource=original-A`ndata-dir=$data20`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r20d = Run-Installer @('-SourceDir', $v2build20, '-InstallDir', $inst20, '-DataDir', $data20, '-BackupRoot', $backup20) -EnvOverrides @{ LOCALAPPDATA = $local20 }
+    Assert 'T20d unchanged valid old marker upgrades normally (V2 active, backup created, no false refusal)' (($r20d.Code -eq 0) -and (Test-Path -LiteralPath (Join-Path $inst20 'v2-marker.txt')) -and (-not (Test-Path -LiteralPath (Join-Path $inst20 'v1-marker.txt'))) -and (Test-MarkerDataDir $inst20 $data20) -and (@(Get-ChildItem -LiteralPath $programs20 -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'LanClip20.rollback-*' }).Count -eq 1)) $r20d.Output
+
+    # 20e) Legacy valid marker (installed-at/source only, no format/data-dir; Status=Legacy) is compatible.
+    $inst20e = Join-Path $programs20 'LanClip20Legacy'; $data20e = Join-Path $c20 'Local\LanClip\data20e'; $backup20e = Join-Path $c20 'Backups\LanClip20e'
+    New-Item -ItemType Directory -Force -Path $inst20e | Out-Null
+    Copy-Item -LiteralPath (Join-Path $sourceFull 'LanClip.exe') -Destination (Join-Path $inst20e 'LanClip.exe') -Force
+    [IO.File]::WriteAllText((Join-Path $inst20e 'lanclip-installed.flag'), "installed-at=20261217-000000`nsource=legacy-install`n", (New-Object System.Text.UTF8Encoding($false)))
+    Set-Content -LiteralPath (Join-Path $inst20e 'legacy-old.txt') -Value 'legacy old' -Encoding UTF8
+    $r20e = Run-Installer @('-SourceDir', $v2build20, '-InstallDir', $inst20e, '-DataDir', $data20e, '-BackupRoot', $backup20e) -EnvOverrides @{ LOCALAPPDATA = $local20 }
+    $legacyBackups = @(Get-ChildItem -LiteralPath $programs20 -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'LanClip20Legacy.rollback-*' })
+    Assert 'T20e valid legacy marker accepted, upgraded to format=2/data-dir, old legacy backup kept' (($r20e.Code -eq 0) -and (Test-MarkerDataDir $inst20e $data20e) -and (Test-Path -LiteralPath (Join-Path $inst20e 'v2-marker.txt')) -and ($legacyBackups.Count -eq 1) -and (Test-Path -LiteralPath (Join-Path $legacyBackups[0].FullName 'legacy-old.txt')) -and (Test-Path -LiteralPath (Join-Path $legacyBackups[0].FullName 'lanclip-installed.flag'))) $r20e.Output
+
+    # 20f) Stale/inherited test-hook env vars WITHOUT LANCLIP_TEST_FIXTURE_ROOT must not affect a normal install.
+    $inst20f = Join-Path $programs20 'LanClip20StaleEnv'; $data20f = Join-Path $c20 'Local\LanClip\data20f'; $backup20f = Join-Path $c20 'Backups\LanClip20f'
+    $r20f0 = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst20f, '-DataDir', $data20f, '-BackupRoot', $backup20f) -EnvOverrides @{ LOCALAPPDATA = $local20 }
+    $staleEnv20 = @{
+        LOCALAPPDATA = $local20
+        LANCLIP_TEST_RACE_INSTALL = 'foreign'; LANCLIP_TEST_RACE_AFTER_BACKUP = '1'; LANCLIP_TEST_RACE_AFTER_EMPTY_INSTALL = '1'; LANCLIP_TEST_RACE_BEFORE_APP_MOVE = '1'
+        LANCLIP_TEST_RACE_DATA_TARGET = 'normal'; LANCLIP_TEST_RACE_DATA_AFTER_EMPTY = '1'; LANCLIP_TEST_RACE_DATA_WRITE = '1'
+        LANCLIP_TEST_FAIL_AFTER_APP_COMMIT = '1'; LANCLIP_TEST_FAIL_AFTER_DATA_MOVE = '1'; LANCLIP_TEST_FAIL_REVALIDATE_ENUM = '1'; LANCLIP_TEST_FAIL_INSTALL_ENUM = '1'; LANCLIP_TEST_FAIL_DATA_ENUM = '1'
+    }
+    $r20f = Run-Installer @('-SourceDir', $v2build20, '-InstallDir', $inst20f, '-DataDir', $data20f, '-BackupRoot', $backup20f) -EnvOverrides $staleEnv20
+    $staleExtras20 = @(Get-ChildItem -LiteralPath $inst20f -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'external-|concurrent-write|external-data' })
+    Assert 'T20f stale test env without fixture root does not alter or fail a normal upgrade (marker intact, V2 active, no external sentinels/backup tampering)' (($r20f0.Code -eq 0) -and ($r20f.Code -eq 0) -and (Test-Path -LiteralPath (Join-Path $inst20f 'v2-marker.txt')) -and (-not (Test-Path -LiteralPath (Join-Path $inst20f 'v1-marker.txt'))) -and (Test-MarkerDataDir $inst20f $data20f) -and ($staleExtras20.Count -eq 0) -and (@(Get-ChildItem -LiteralPath $programs20 -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'LanClip20StaleEnv.rollback-*' }).Count -eq 1)) ("setup=$($r20f0.Code) run=$($r20f.Code) out=$($r20f.Output) extras=$($staleExtras20.Count)")
+
+    # ==== T21 (Phase 07-R1): rollback destination recreated / restore fails, report real trees, never nest ====
+    Write-Host "`n=== T21 rollback destination recreated / restore failure: accurate paths, no overwrite/nesting ==="
+    $c21 = Join-Path $workFull 'case21'; $local21 = Join-Path $c21 'LocalAppData'; $programs21 = Join-Path $c21 'Programs'; New-Item -ItemType Directory -Force -Path $programs21 | Out-Null
+    $inst21 = Join-Path $programs21 'LanClip21'; $data21 = Join-Path $c21 'Local\LanClip\data21'; $backup21 = Join-Path $c21 'Backups'
+    $v2build21 = Join-Path $c21 'build-v2'; Copy-Item -LiteralPath $sourceFull -Destination $v2build21 -Recurse -Force; Set-Content -LiteralPath (Join-Path $v2build21 'v2-marker.txt') -Value 'v2' -Encoding UTF8
+    $r21a0 = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst21, '-DataDir', $data21, '-BackupRoot', $backup21) -EnvOverrides @{ LOCALAPPDATA = $local21 }
+    Set-Content -LiteralPath (Join-Path $inst21 'v1-marker.txt') -Value 'v1' -Encoding UTF8
+    $r21a1 = Run-Installer @('-SourceDir', $v2build21, '-InstallDir', $inst21, '-DataDir', $data21, '-BackupRoot', $backup21) -EnvOverrides @{ LOCALAPPDATA = $local21 }
+    Assert 'T21 V1->V2 setup for rollback failure tests' (($r21a0.Code -eq 0) -and ($r21a1.Code -eq 0) -and (Test-Path -LiteralPath (Join-Path $inst21 'v2-marker.txt'))) $r21a1.Output
+    $act21a = { New-Item -ItemType Directory -Force -Path $inst21 | Out-Null; Set-Content -LiteralPath (Join-Path $inst21 'external-sentinel.txt') -Value 'rollback target recreated as dir' -Encoding UTF8 }.GetNewClosure()
+    $r21a = Run-InstallerWithFixture -Arguments @('-Rollback', '-InstallDir', $inst21, '-BackupRoot', $backup21) -Actions ([ordered]@{ 'rollback-after-current-moved' = $act21a }) -FixtureDir (Join-Path $c21 'fixture-T21a') -TimeoutMs 45000
+    $norm21a = ($r21a.Output -replace "\r?\n", '')
+    $mMoved21a = [regex]::Match($norm21a, 'moved current install tree: (C:\\[^;]+?\.failed-\d{8}-\d{6}-[0-9a-f]{6})')
+    $mBackup21a = [regex]::Match($norm21a, 'backup tree: (C:\\[^;]+?\.rollback-\d{8}-\d{6}-[0-9a-f]{6})')
+    $pMoved21a = if ($mMoved21a.Success) { $mMoved21a.Groups[1].Value.Trim() } else { '' }
+    $pBackup21a = if ($mBackup21a.Success) { $mBackup21a.Groups[1].Value.Trim() } else { '' }
+    $destOnly21a = @(Get-ChildItem -LiteralPath $inst21 -Force -ErrorAction SilentlyContinue | ForEach-Object Name)
+    $nested21a = @(Get-ChildItem -LiteralPath $inst21 -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq 'LanClip.exe' -or $_.Name -like '*.rollback-*' -or $_.Name -like '*.failed-*' -or $_.Name -like '*.staging-*' })
+    Assert 'T21a rollback destination recreated as dir after current moved -> refused, backup+current trees preserved and reported at real locations, external dir not nested/overwritten' (($r21a.PausedPoints -contains 'rollback-after-current-moved') -and (-not $r21a.TimedOut) -and ($r21a.Code -ne 0) -and ($r21a.Output -match 'Rollback failed to restore backup') -and ($r21a.Output -match 'NOT overwritten, nested or deleted') -and ($pMoved21a.Length -gt 0) -and ($pBackup21a.Length -gt 0) -and (Test-Path -LiteralPath (Join-Path $pMoved21a 'LanClip.exe') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $pMoved21a 'v2-marker.txt') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $pBackup21a 'LanClip.exe') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $pBackup21a 'v1-marker.txt') -PathType Leaf) -and ($destOnly21a.Count -eq 1) -and ($destOnly21a[0] -eq 'external-sentinel.txt') -and ($nested21a.Count -eq 0) -and (-not (Test-Path -LiteralPath (Join-Path $inst21 'LanClip.exe')))) ("paused=$($r21a.PausedPoints -join ',') moved=$pMoved21a backup=$pBackup21a dest=$($destOnly21a -join ',') out=$($r21a.Output)")
+
+    # 21b) Rollback destination is recreated as a FILE by the fixture -> restore fails; file preserved, trees reported.
+    $c21b = Join-Path $workFull 'case21b'; $local21b = Join-Path $c21b 'LocalAppData'; $programs21b = Join-Path $c21b 'Programs'; New-Item -ItemType Directory -Force -Path $programs21b | Out-Null
+    $inst21b = Join-Path $programs21b 'LanClip21b'; $data21b = Join-Path $c21b 'Local\LanClip\data21b'; $backup21b = Join-Path $c21b 'Backups'
+    $v2build21b = Join-Path $c21b 'build-v2'; Copy-Item -LiteralPath $sourceFull -Destination $v2build21b -Recurse -Force; Set-Content -LiteralPath (Join-Path $v2build21b 'v2-marker.txt') -Value 'v2' -Encoding UTF8
+    $r21b0 = Run-Installer @('-SourceDir', $sourceFull, '-InstallDir', $inst21b, '-DataDir', $data21b, '-BackupRoot', $backup21b) -EnvOverrides @{ LOCALAPPDATA = $local21b }
+    Set-Content -LiteralPath (Join-Path $inst21b 'v1-marker.txt') -Value 'v1' -Encoding UTF8
+    $r21b1 = Run-Installer @('-SourceDir', $v2build21b, '-InstallDir', $inst21b, '-DataDir', $data21b, '-BackupRoot', $backup21b) -EnvOverrides @{ LOCALAPPDATA = $local21b }
+    $act21b = { [IO.File]::WriteAllText($inst21b, 'external rollback file', (New-Object System.Text.UTF8Encoding($false))) }.GetNewClosure()
+    $r21b = Run-InstallerWithFixture -Arguments @('-Rollback', '-InstallDir', $inst21b, '-BackupRoot', $backup21b) -Actions ([ordered]@{ 'rollback-after-current-moved' = $act21b }) -FixtureDir (Join-Path $c21b 'fixture-T21b') -TimeoutMs 45000
+    $norm21b = ($r21b.Output -replace "\r?\n", '')
+    $mMoved21b = [regex]::Match($norm21b, 'moved current install tree: (C:\\[^;]+?\.failed-\d{8}-\d{6}-[0-9a-f]{6})')
+    $mBackup21b = [regex]::Match($norm21b, 'backup tree: (C:\\[^;]+?\.rollback-\d{8}-\d{6}-[0-9a-f]{6})')
+    $pMoved21b = if ($mMoved21b.Success) { $mMoved21b.Groups[1].Value.Trim() } else { '' }
+    $pBackup21b = if ($mBackup21b.Success) { $mBackup21b.Groups[1].Value.Trim() } else { '' }
+    Assert 'T21b rollback destination recreated as file -> restore fails, file preserved, moved current+backup trees reported and present' (($r21b0.Code -eq 0) -and ($r21b1.Code -eq 0) -and ($r21b.PausedPoints -contains 'rollback-after-current-moved') -and (-not $r21b.TimedOut) -and ($r21b.Code -ne 0) -and ($r21b.Output -match 'Rollback failed to restore backup') -and ($r21b.Output -match 'present as file') -and ((Test-Path -LiteralPath $inst21b -PathType Leaf) -and ((Get-Content -LiteralPath $inst21b -Raw) -eq 'external rollback file')) -and ($pMoved21b.Length -gt 0) -and ($pBackup21b.Length -gt 0) -and (Test-Path -LiteralPath (Join-Path $pMoved21b 'v2-marker.txt') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $pBackup21b 'v1-marker.txt') -PathType Leaf)) ("moved=$pMoved21b backup=$pBackup21b out=$($r21b.Output)")
+
+    # ==== T22 (Phase 07-R1): actual child runtime evidence for Windows PowerShell 5.1 AND PowerShell 7 ====
+    Write-Host "`n=== T22 actual installer child runtime: PS 5.1 and pwsh 7 ==="
+    $c22 = Join-Path $workFull 'case22'; $local22 = Join-Path $c22 'LocalAppData'; New-Item -ItemType Directory -Force -Path $c22 | Out-Null
+    $pwshExe22 = (Get-Command pwsh -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+    Assert 'T22 pwsh 7 executable is available for an actual child-process run' ($null -ne $pwshExe22 -and $pwshExe22.Length -gt 0) ('pwsh=' + $pwshExe22)
+    $r22ps5 = Run-InstallerWithFixture -Arguments @('-SourceDir', $sourceFull, '-InstallDir', (Join-Path $c22 'Programs\LanClip-PS5'), '-DataDir', (Join-Path $c22 'Local\Data-PS5'), '-BackupRoot', (Join-Path $c22 'Backups\PS5')) -EnvOverrides @{ LOCALAPPDATA = $local22 } -FixtureDir (Join-Path $c22 'fixture-PS5') -PowerShellExe 'powershell.exe' -TimeoutMs 45000
+    $rt22ps5 = [regex]::Match($r22ps5.Output, 'Runtime: PowerShell [^\r\n]+').Value
+    Assert 'T22a actual child Windows PowerShell 5.1: exit 0, runtime reported by child, install succeeded' (($r22ps5.Code -eq 0) -and ($r22ps5.Output -match 'Runtime: PowerShell 5\.1') -and (Test-MarkerDataDir (Join-Path $c22 'Programs\LanClip-PS5') (Join-Path $c22 'Local\Data-PS5')) -and (-not $r22ps5.TimedOut)) ("exit=$($r22ps5.Code) [$rt22ps5] out=$($r22ps5.Output)")
+    if ($pwshExe22) {
+        $r22ps7 = Run-InstallerWithFixture -Arguments @('-SourceDir', $sourceFull, '-InstallDir', (Join-Path $c22 'Programs\LanClip-PS7'), '-DataDir', (Join-Path $c22 'Local\Data-PS7'), '-BackupRoot', (Join-Path $c22 'Backups\PS7')) -EnvOverrides @{ LOCALAPPDATA = $local22 } -FixtureDir (Join-Path $c22 'fixture-PS7') -PowerShellExe $pwshExe22 -TimeoutMs 45000
+        $rt22ps7 = [regex]::Match($r22ps7.Output, 'Runtime: PowerShell [^\r\n]+').Value
+        Assert 'T22b actual child PowerShell 7 (pwsh): exit 0, runtime reported by child, install succeeded' (($r22ps7.Code -eq 0) -and ($r22ps7.Output -match 'Runtime: PowerShell 7\.') -and (Test-MarkerDataDir (Join-Path $c22 'Programs\LanClip-PS7') (Join-Path $c22 'Local\Data-PS7')) -and (-not $r22ps7.TimedOut)) ("exit=$($r22ps7.Code) [$rt22ps7] out=$($r22ps7.Output)")
+    }
+    else {
+        Assert 'T22b actual child PowerShell 7 (pwsh): NOT TESTED (pwsh not found)' $false
     }
 
     Write-Host ''
@@ -871,7 +1133,7 @@ Assert 'T11e non-interactive concurrent write rejected, sentinel+target preserve
         Write-Host "FAILED: $($script:failed) failed, $($script:passed) passed"
         exit 1
     }
-    Write-Host "OK: $($script:passed) checks passed (T0-T19)"
+    Write-Host "OK: $($script:passed) checks passed (T0-T22)"
 }
 finally {
     if ($p8 -and -not $p8.HasExited) {
