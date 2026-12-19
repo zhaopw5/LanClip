@@ -14,8 +14,9 @@ android {
         applicationId 'com.lanclip.app'
         minSdk 26
         targetSdk 36
-        versionCode 5
-        versionName '0.1.4'
+        // Phase 07 preview build (isolated delivery); package name / debug signing unchanged.
+        versionCode 6
+        versionName '0.2.0-preview.1'
         vectorDrawables.useSupportLibrary = true
     }
 

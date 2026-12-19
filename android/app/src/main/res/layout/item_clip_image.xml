@@ -8,17 +8,20 @@
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
-    app:cardBackgroundColor="@color/white"
+    app:cardBackgroundColor="@color/card"
     app:cardCornerRadius="18dp"
     app:cardElevation="0dp"
-    app:strokeColor="@color/stroke"
+    app:strokeColor="@color/border"
     app:strokeWidth="1dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="14dp">
+        android:paddingStart="14dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -30,23 +33,24 @@
                 android:id="@+id/tvSource"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_pill"
-                android:backgroundTint="@color/brand_teal_soft"
+                android:background="@drawable/bg_chip"
+                android:backgroundTint="@color/teal_soft"
                 android:fontFamily="sans-serif-medium"
-                android:paddingStart="9dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="9dp"
-                android:paddingBottom="4dp"
-                android:textColor="@color/brand_teal_dark"
-                android:textSize="11sp" />
+                android:paddingStart="8dp"
+                android:paddingTop="3dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="3dp"
+                android:textColor="@color/teal_deep"
+                android:textSize="10.5sp" />
 
             <TextView
                 android:id="@+id/tvKind"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
+                android:layout_marginStart="6dp"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="@color/muted"
+                android:textSize="10.5sp" />
 
             <View
                 android:layout_width="0dp"
@@ -57,7 +61,7 @@
                 android:id="@+id/tvTime"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_muted"
+                android:textColor="@color/muted_light"
                 android:textSize="11sp" />
         </LinearLayout>
 
@@ -65,17 +69,17 @@
             android:id="@+id/imageBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="9dp"
             android:clickable="true"
             android:focusable="true"
-            app:cardBackgroundColor="@color/surface_variant"
-            app:cardCornerRadius="12dp"
+            app:cardBackgroundColor="@color/paper_deep"
+            app:cardCornerRadius="13dp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
 
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="208dp">
+                android:layout_height="204dp">
 
                 <ImageView
                     android:id="@+id/ivImage"
@@ -90,7 +94,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
-                    android:indeterminateTint="@color/brand_blue" />
+                    android:indeterminateTint="@color/vermilion" />
 
                 <LinearLayout
                     android:id="@+id/imageError"
@@ -107,7 +111,7 @@
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:lineSpacingExtra="2dp"
-                        android:textColor="@color/text_secondary"
+                        android:textColor="@color/muted"
                         android:textSize="12sp" />
                 </LinearLayout>
             </FrameLayout>
@@ -116,7 +120,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="2dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -125,8 +129,8 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+                android:textColor="@color/muted"
+                android:textSize="11.5sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCopy"
@@ -135,7 +139,7 @@
                 android:layout_height="wrap_content"
                 app:icon="@drawable/ic_copy"
                 app:iconGravity="textStart"
-                app:iconTint="@color/brand_blue" />
+                app:iconTint="@color/vermilion_ink" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

@@ -1,5 +1,7 @@
 # LanClip for Android
 
+> **Phase 07 预览（2026-12-19，开发分支 `feature/phase07-app-shell`）**：本目录已按 `docs/LanClip-05-R4-07-Agent.md` 完成 07-D/07-E：单 `MainActivity` shell + 固定底栏（剪贴板/文件/设备）+ `ForegroundSession` + Signal Paper 新界面（A1/A2/A8 等）；版本 `0.2.0-preview.1` / versionCode 6；JVM 12 类 66 例、Lint 0 error、APK `android\build\outputs\LanClip-android.apk`（SHA-256 `D7B98719A18B8144F0958A6643B83AF972C0C667E23A74146493863B17D5976B`）。**无真机/模拟器：全部真机 UI/相机/SAF/前后台/旋转/互通未验证；未部署。** 详细实现/差异/未测项见 [`PHASE07-NOTES.md`](PHASE07-NOTES.md)、`docs/roadmap/07-implementation-report.md`、`07-visual-comparison.md`、`07-regression-matrix.md`。本文以下旧章节保留为历史基线（0.1.4/旧界面）。
+
 LanClip 的 Android 客户端：和同一局域网内（同一 Wi‑Fi / 热点）的电脑端直连，长轮询同步剪贴板历史和图片；手机可以把当前剪贴板文字/图片、相册图片或系统分享内容发送到电脑，把电脑内容复制到手机剪贴板。不经过云端，没有账号、没有埋点、没有统计。
 
 - 包名 / applicationId：`com.lanclip.app`

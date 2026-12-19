@@ -1,22 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Signal Paper / 信号纸 design tokens (docs/roadmap/06-ui-prototypes.md §3.1). -->
 <resources>
+    <color name="paper">#F6F2EA</color>
+    <color name="paper_deep">#EFE9DE</color>
+    <color name="card">#FFFDF8</color>
+    <color name="ink">#16262B</color>
+    <color name="ink_deep">#10272C</color>
+    <color name="vermilion">#E4573B</color>
+    <color name="vermilion_btn">#C9482F</color>
+    <color name="vermilion_btn_pressed">#B33E27</color>
+    <color name="vermilion_ink">#B1432A</color>
+    <color name="vermilion_soft">#FBE5DD</color>
+    <color name="teal">#1B7F78</color>
+    <color name="teal_deep">#125C57</color>
+    <color name="teal_soft">#DDF0EC</color>
+    <color name="success">#2E8B62</color>
+    <color name="success_ink">#24724F</color>
+    <color name="success_soft">#E3F2EA</color>
+    <color name="warning">#B8731A</color>
+    <color name="warning_ink">#8A5610</color>
+    <color name="warning_soft">#FBEFD9</color>
+    <color name="danger">#C03D32</color>
+    <color name="danger_soft">#FBE6E1</color>
+    <color name="border">#E4DCD0</color>
+    <color name="border_strong">#D2C7B6</color>
+    <color name="muted">#5E6B6E</color>
+    <color name="muted_light">#8A9698</color>
+    <color name="dash">#C9BCA9</color>
     <color name="white">#FFFFFF</color>
-    <color name="bg">#F4F7FB</color>
-    <color name="brand_navy">#14213D</color>
-    <color name="brand_blue">#2563EB</color>
-    <color name="brand_blue_dark">#1D4ED8</color>
-    <color name="brand_blue_soft">#E8F0FF</color>
-    <color name="brand_teal">#0D9488</color>
-    <color name="brand_teal_dark">#0F766E</color>
-    <color name="brand_teal_soft">#E2F6F3</color>
-    <color name="text_primary">#14213D</color>
-    <color name="text_secondary">#5B6B83</color>
-    <color name="text_muted">#8492A6</color>
-    <color name="stroke">#E2E8F0</color>
-    <color name="surface_variant">#EEF2F8</color>
-    <color name="danger">#DC2626</color>
-    <color name="danger_soft">#FDECEC</color>
-    <color name="warning">#B45309</color>
-    <color name="warning_soft">#FEF3E2</color>
-    <color name="success">#0D9488</color>
+    <color name="transparent">#00000000</color>
+
+    <!-- Legacy token names kept as aliases so older references still compile with the new palette. -->
+    <color name="bg">@color/paper</color>
+    <color name="brand_navy">@color/ink</color>
+    <color name="brand_blue">@color/vermilion_ink</color>
+    <color name="brand_blue_dark">@color/vermilion_ink</color>
+    <color name="brand_blue_soft">@color/vermilion_soft</color>
+    <color name="brand_teal">@color/teal</color>
+    <color name="brand_teal_dark">@color/teal_deep</color>
+    <color name="brand_teal_soft">@color/teal_soft</color>
+    <color name="text_primary">@color/ink</color>
+    <color name="text_secondary">@color/muted</color>
+    <color name="text_muted">@color/muted_light</color>
+    <color name="stroke">@color/border</color>
+    <color name="surface_variant">@color/paper_deep</color>
 </resources>

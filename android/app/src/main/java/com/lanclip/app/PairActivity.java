@@ -30,6 +30,12 @@ import java.util.concurrent.Executors;
  */
 public class PairActivity extends BaseActivity {
 
+    /** Shell → pairing extras: open the scanner immediately / focus the manual address field. */
+    public static final String EXTRA_AUTO_SCAN = "com.lanclip.app.extra.AUTO_SCAN";
+    public static final String EXTRA_FOCUS_MANUAL = "com.lanclip.app.extra.FOCUS_MANUAL";
+    /** Pre-fill the previously paired address when re-pairing from the shell (never the code). */
+    public static final String EXTRA_PREFILL_ADDRESS = "com.lanclip.app.extra.PREFILL_ADDRESS";
+
     private View root;
     private TextView tvBrand;
     private TextView tvTagline;
@@ -49,6 +55,8 @@ public class PairActivity extends BaseActivity {
 
     private ExecutorService executor;
     private boolean connecting;
+    private boolean autoScanPending;
+    private boolean focusManualPending;
 
     private ActivityResultLauncher<ScanOptions> scanLauncher;
     private ActivityResultLauncher<String> cameraPermissionLauncher;
@@ -78,12 +86,50 @@ public class PairActivity extends BaseActivity {
                     }
                 });
         executor = Executors.newSingleThreadExecutor();
+
+        Intent launch = getIntent();
+        if (launch != null) {
+            autoScanPending = launch.getBooleanExtra(EXTRA_AUTO_SCAN, false);
+            focusManualPending = launch.getBooleanExtra(EXTRA_FOCUS_MANUAL, false);
+            String prefill = launch.getStringExtra(EXTRA_PREFILL_ADDRESS);
+            if (savedInstanceState == null && prefill != null && !prefill.trim().isEmpty()
+                    && (etAddress.getText() == null || etAddress.getText().length() == 0)) {
+                etAddress.setText(prefill.trim());
+            }
+        }
     }
 
     @Override
     protected void onStart() {
         super.onStart();
         ensureLanguageCurrent();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // One-shot intents from the shell's A2/A1 "scan" / "manual" entries. Cleared before the
+        // action so returning from the scanner or a permission dialog never re-triggers them.
+        if (autoScanPending) {
+            autoScanPending = false;
+            focusManualPending = false;
+            if (!connecting) {
+                btnScan.post(this::onScanClicked);
+            }
+        } else if (focusManualPending) {
+            focusManualPending = false;
+            etAddress.requestFocus();
+            etAddress.post(() -> {
+                try {
+                    InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                    if (imm != null) {
+                        imm.showSoftInput(etAddress, InputMethodManager.SHOW_IMPLICIT);
+                    }
+                } catch (RuntimeException ignored) {
+                    // keyboard is best-effort
+                }
+            });
+        }
     }
 
     @Override

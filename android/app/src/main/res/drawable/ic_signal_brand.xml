@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Signal Paper brand mark: candidate F "Screen Link" (monitor + phone + vermilion link).
+     This is an in-app brand mark only; the launcher icon resources are unchanged in Phase 07. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path
+        android:fillColor="#13282D"
+        android:pathData="M116,0 H396 A116,116 0 0 1 512,116 V396 A116,116 0 0 1 396,512 H116 A116,116 0 0 1 0,396 V116 A116,116 0 0 1 116,0 Z" />
+    <path
+        android:fillColor="#F7F2E9"
+        android:pathData="M126,148 H294 A38,38 0 0 1 332,186 V274 A38,38 0 0 1 294,312 H126 A38,38 0 0 1 88,274 V186 A38,38 0 0 1 126,148 Z" />
+    <path
+        android:fillColor="#13282D"
+        android:pathData="M137,188 H233 A13,13 0 0 1 246,201 A13,13 0 0 1 233,214 H137 A13,13 0 0 1 124,201 A13,13 0 0 1 137,188 Z" />
+    <path
+        android:fillColor="#13282D"
+        android:pathData="M137,228 H185 A13,13 0 0 1 198,241 A13,13 0 0 1 185,254 H137 A13,13 0 0 1 124,241 A13,13 0 0 1 137,228 Z" />
+    <path
+        android:fillColor="#F7F2E9"
+        android:pathData="M192,312 H228 V342 H192 Z" />
+    <path
+        android:fillColor="#F7F2E9"
+        android:pathData="M165,336 H255 A13,13 0 0 1 268,349 A13,13 0 0 1 255,362 H165 A13,13 0 0 1 152,349 A13,13 0 0 1 165,336 Z" />
+    <path
+        android:fillColor="#F7F2E9"
+        android:pathData="M392,108 H422 A34,34 0 0 1 456,142 V348 A34,34 0 0 1 422,382 H392 A34,34 0 0 1 358,348 V142 A34,34 0 0 1 392,108 Z" />
+    <path
+        android:fillColor="#13282D"
+        android:pathData="M395,128 H419 A5,5 0 0 1 424,133 A5,5 0 0 1 419,138 H395 A5,5 0 0 1 390,133 A5,5 0 0 1 395,128 Z" />
+    <path
+        android:fillColor="#13282D"
+        android:pathData="M388,180 H426 A12,12 0 0 1 438,192 A12,12 0 0 1 426,204 H388 A12,12 0 0 1 376,192 A12,12 0 0 1 388,180 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M280,250 L390,250"
+        android:strokeColor="#E4573B"
+        android:strokeLineCap="round"
+        android:strokeWidth="42" />
+</vector>

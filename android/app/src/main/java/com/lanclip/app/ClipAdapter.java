@@ -113,17 +113,17 @@ public class ClipAdapter extends RecyclerView.Adapter<ClipAdapter.BaseHolder> {
     private int[] sourceColors(Clip clip) {
         if (clip.isFromPc()) {
             return new int[]{
-                    ContextCompat.getColor(context, R.color.brand_blue_soft),
-                    ContextCompat.getColor(context, R.color.brand_blue)};
+                    ContextCompat.getColor(context, R.color.vermilion_soft),
+                    ContextCompat.getColor(context, R.color.vermilion_ink)};
         }
         if (clip.isFromPhone()) {
             return new int[]{
-                    ContextCompat.getColor(context, R.color.brand_teal_soft),
-                    ContextCompat.getColor(context, R.color.brand_teal_dark)};
+                    ContextCompat.getColor(context, R.color.teal_soft),
+                    ContextCompat.getColor(context, R.color.teal_deep)};
         }
         return new int[]{
-                ContextCompat.getColor(context, R.color.surface_variant),
-                ContextCompat.getColor(context, R.color.text_secondary)};
+                ContextCompat.getColor(context, R.color.paper_deep),
+                ContextCompat.getColor(context, R.color.muted)};
     }
 
     // ------------------------------------------------------------------ holders

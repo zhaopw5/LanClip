@@ -276,4 +276,30 @@ public final class MediaStore {
             file.delete();
         }
     }
+
+    /**
+     * Remove every cached clipboard image (memory + filesDir/media). Called on disconnect,
+     * v1 401 and switching computers: clipboard image cache is not retained as offline history.
+     */
+    public void clearAll() {
+        try {
+            memory.evictAll();
+            synchronized (waitLock) {
+                waitingFiles.clear();
+            }
+            File directory = dir(appContext);
+            File[] files = directory.listFiles();
+            if (files != null) {
+                for (File file : files) {
+                    if (file != null && file.isFile()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        file.delete();
+                    }
+                }
+            }
+            LogStore.appInfo("media cache cleared");
+        } catch (RuntimeException e) {
+            LogStore.appWarn("media cache clear failed: " + LogStore.describe(e));
+        }
+    }
 }

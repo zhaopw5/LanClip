@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A2 offline illustration: monitor + phone with a dashed vermilion link on a soft pink disc. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="120dp"
+    android:viewportWidth="200"
+    android:viewportHeight="120">
+    <path
+        android:fillColor="#FBE5DD"
+        android:pathData="M100,8 C128.7,8 152,31.3 152,60 C152,88.7 128.7,112 100,112 C71.3,112 48,88.7 48,60 C48,31.3 71.3,8 100,8 Z" />
+    <path
+        android:fillColor="#FFFDF8"
+        android:pathData="M52,36 H108 A7,7 0 0 1 115,43 V75 A7,7 0 0 1 108,82 H52 A7,7 0 0 1 45,75 V43 A7,7 0 0 1 52,36 Z"
+        android:strokeColor="#16262B"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M76,82 V91 M66,92 H90 M58,52 H86 M58,60 H74"
+        android:strokeColor="#16262B"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.2" />
+    <path
+        android:fillColor="#FFFDF8"
+        android:pathData="M153,30 H177 A6,6 0 0 1 183,36 V86 A6,6 0 0 1 177,92 H153 A6,6 0 0 1 147,86 V36 A6,6 0 0 1 153,30 Z"
+        android:strokeColor="#16262B"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M160,38 H170 M155,52 H173"
+        android:strokeColor="#16262B"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M118,61 H124 M130,61 H136 M142,61 H147"
+        android:strokeColor="#E4573B"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.6" />
+</vector>

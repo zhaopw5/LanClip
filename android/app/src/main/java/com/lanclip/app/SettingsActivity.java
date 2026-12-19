@@ -168,8 +168,10 @@ public class SettingsActivity extends BaseActivity {
                 .setMessage(i18n.t("android.settings.disconnect_confirm_body"))
                 .setNegativeButton(i18n.t("common.cancel"), null)
                 .setPositiveButton(i18n.t("android.settings.disconnect_yes"), (dialog, which) -> {
-                    LogStore.appInfo("disconnect requested from settings; clearing local pairing");
-                    prefs.clearPairing();
+                    LogStore.appInfo("disconnect requested from settings");
+                    // Route through the process session so pairing, in-memory history and the
+                    // clipboard image cache are cleared together (legacy Settings entry kept).
+                    ForegroundSession.get(SettingsActivity.this).disconnectAndForget();
                     goToPairingCleared();
                 })
                 .show();
