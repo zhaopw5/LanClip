@@ -65,8 +65,8 @@ public sealed class LogsDialog : Form
         {
             var page = new TabPage(_fileNames[i])
             {
-                BackColor = Color.FromArgb(15, 23, 42),
-                ForeColor = Color.FromArgb(226, 232, 240),
+                BackColor = Theme.Deep,
+                ForeColor = Color.FromArgb(220, 231, 229),
             };
             var box = new TextBox
             {
@@ -76,8 +76,8 @@ public sealed class LogsDialog : Form
                 ScrollBars = ScrollBars.Both,
                 BorderStyle = BorderStyle.None,
                 Font = Theme.FontMono,
-                BackColor = Color.FromArgb(15, 23, 42),
-                ForeColor = Color.FromArgb(226, 232, 240),
+                BackColor = Theme.Deep,
+                ForeColor = Color.FromArgb(220, 231, 229),
                 Dock = DockStyle.Fill,
                 ShortcutsEnabled = true,
             };
@@ -133,9 +133,9 @@ public sealed class LogsDialog : Form
             HorizontalPadding = 16,
             Height = buttonHeight,
             CornerRadius = S(9),
-            FillColor = Color.FromArgb(241, 245, 249),
-            HoverColor = Color.FromArgb(229, 237, 248),
-            PressedColor = Color.FromArgb(214, 226, 242),
+            FillColor = Theme.Neutral,
+            HoverColor = Theme.NeutralHover,
+            PressedColor = Theme.NeutralPressed,
             TextColor = Theme.TextSecondary,
             BackColor = Theme.Surface,
         };
@@ -181,7 +181,7 @@ public sealed class LogsDialog : Form
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
-        using var brush = new LinearGradientBrush(new Rectangle(0, 0, Math.Max(1, Width), Math.Max(1, Theme.S(this, 4))), Theme.Accent, Theme.Teal, 0f);
+        using var brush = new SolidBrush(Theme.Vermilion);
         e.Graphics.FillRectangle(brush, 0, 0, Width, Theme.S(this, 4));
     }
 }

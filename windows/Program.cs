@@ -3,6 +3,7 @@ using System.Text;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
+using LanClip.App;
 using LanClip.Core;
 using LanClip.Services;
 using LanClip.UI;
@@ -109,9 +110,12 @@ internal static class Program
             e.SetObserved();
         };
 
+        AppHost? host = null;
         try
         {
-            Application.Run(new MainForm(options, settingsStore, paths, showEvent));
+            // Composition root: shared services + clipboard module + legacy v1 host + Signal Paper shell.
+            host = new AppHost(options, paths, settingsStore, showEvent);
+            Application.Run(host.Shell);
         }
         catch (Exception ex)
         {
@@ -127,6 +131,14 @@ internal static class Program
         }
         finally
         {
+            try
+            {
+                host?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                try { Logs.App.Warn($"AppHost dispose: {ex.GetType().Name}: {ex.Message}"); } catch { /* ignore */ }
+            }
             Logs.App.Info("process exit");
             try { showEvent.Dispose(); } catch { /* ignore */ }
             try { mutex.ReleaseMutex(); } catch { /* ignore */ }

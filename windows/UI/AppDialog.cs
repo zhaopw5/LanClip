@@ -107,11 +107,11 @@ internal sealed class MessageDialogForm : Form
                 Height = buttonHeight,
                 CornerRadius = Theme.S(this, 9),
                 BackColor = Theme.Surface,
-                FillColor = Color.FromArgb(241, 245, 249),
-                HoverColor = Color.FromArgb(229, 237, 248),
-                PressedColor = Color.FromArgb(214, 226, 242),
+                FillColor = Theme.Neutral,
+                HoverColor = Theme.NeutralHover,
+                PressedColor = Theme.NeutralPressed,
                 TextColor = Theme.TextSecondary,
-                DisabledFillColor = Color.FromArgb(241, 245, 249),
+                DisabledFillColor = Theme.Neutral,
                 DisabledTextColor = Theme.Muted,
                 DialogResult = DialogResult.Cancel,
             };
@@ -132,7 +132,7 @@ internal sealed class MessageDialogForm : Form
     {
         base.OnPaint(e);
         // A small brand accent along the top edge.
-        using var brush = new LinearGradientBrush(new Rectangle(0, 0, Math.Max(1, Width), Math.Max(1, Theme.S(this, 4))), Theme.Accent, Theme.Teal, 0f);
+        using var brush = new SolidBrush(Theme.Vermilion);
         e.Graphics.FillRectangle(brush, 0, 0, Width, Theme.S(this, 4));
     }
 }

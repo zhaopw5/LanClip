@@ -147,9 +147,9 @@ public sealed class SettingsDialog : Form
             HorizontalPadding = 14,
             Height = S(34),
             CornerRadius = S(9),
-            FillColor = Color.FromArgb(241, 245, 249),
-            HoverColor = Color.FromArgb(229, 237, 248),
-            PressedColor = Color.FromArgb(214, 226, 242),
+            FillColor = Theme.Neutral,
+            HoverColor = Theme.NeutralHover,
+            PressedColor = Theme.NeutralPressed,
             TextColor = Theme.TextSecondary,
             BackColor = Theme.Surface,
         };
@@ -217,9 +217,9 @@ public sealed class SettingsDialog : Form
             MinTextWidth = S(78),
             Height = buttonHeight,
             CornerRadius = S(9),
-            FillColor = Color.FromArgb(241, 245, 249),
-            HoverColor = Color.FromArgb(229, 237, 248),
-            PressedColor = Color.FromArgb(214, 226, 242),
+            FillColor = Theme.Neutral,
+            HoverColor = Theme.NeutralHover,
+            PressedColor = Theme.NeutralPressed,
             TextColor = Theme.TextSecondary,
             BackColor = Theme.Surface,
             DialogResult = DialogResult.Cancel,
@@ -237,11 +237,11 @@ public sealed class SettingsDialog : Form
             Height = buttonHeight,
             CornerRadius = S(9),
             FillColor = Theme.DangerSoft,
-            HoverColor = Color.FromArgb(254, 226, 226),
-            PressedColor = Color.FromArgb(252, 203, 203),
+            HoverColor = Theme.DangerSoftHover,
+            PressedColor = Theme.DangerSoftHover,
             TextColor = Theme.Danger,
             BackColor = Theme.Surface,
-            DisabledFillColor = Color.FromArgb(248, 250, 252),
+            DisabledFillColor = Theme.Neutral,
             DisabledTextColor = Theme.Muted,
         };
         _exitButton.FitWidth();
@@ -361,7 +361,7 @@ public sealed class SettingsDialog : Form
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
-        using var brush = new LinearGradientBrush(new Rectangle(0, 0, Math.Max(1, Width), Math.Max(1, Theme.S(this, 4))), Theme.Accent, Theme.Teal, 0f);
+        using var brush = new SolidBrush(Theme.Vermilion);
         e.Graphics.FillRectangle(brush, 0, 0, Width, Theme.S(this, 4));
     }
 }

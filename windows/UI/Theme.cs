@@ -1,56 +1,178 @@
 using System.Drawing.Drawing2D;
-using System.Drawing.Text;
 using System.Text;
-using LanClip.Core;
 
 namespace LanClip.UI;
 
+/// <summary>
+/// Signal Paper palette and typography for the Phase 07 Windows shell. Values mirror
+/// docs/design/phase-06/ui (paper / ink / deep / vermilion / teal / warm cards).
+/// Logical sizes are authored at 96 DPI and scaled through <see cref="S"/> for the current monitor.
+/// </summary>
 public static class Theme
 {
-    public static readonly Color Background = Color.FromArgb(239, 243, 249);
-    public static readonly Color Header = Color.FromArgb(20, 33, 61);
-    public static readonly Color HeaderButton = Color.FromArgb(35, 55, 94);
-    public static readonly Color HeaderButtonHover = Color.FromArgb(45, 70, 118);
-    public static readonly Color HeaderButtonPressed = Color.FromArgb(28, 45, 78);
-    public static readonly Color HeaderBorder = Color.FromArgb(56, 79, 122);
-    public static readonly Color Surface = Color.FromArgb(255, 255, 255);
-    public static readonly Color SurfaceSoft = Color.FromArgb(247, 249, 253);
-    public static readonly Color SurfaceHover = Color.FromArgb(240, 246, 255);
-    public static readonly Color Border = Color.FromArgb(223, 230, 241);
-    public static readonly Color BorderStrong = Color.FromArgb(196, 207, 225);
-    public static readonly Color Text = Color.FromArgb(15, 23, 42);
-    public static readonly Color TextSecondary = Color.FromArgb(78, 93, 117);
-    public static readonly Color Muted = Color.FromArgb(108, 122, 143);
-    public static readonly Color Accent = Color.FromArgb(37, 99, 235);
-    public static readonly Color AccentHover = Color.FromArgb(29, 78, 216);
-    public static readonly Color AccentPressed = Color.FromArgb(23, 64, 175);
-    public static readonly Color AccentSoft = Color.FromArgb(234, 242, 255);
-    public static readonly Color AccentSoftHover = Color.FromArgb(220, 233, 255);
-    public static readonly Color Teal = Color.FromArgb(13, 148, 136);
-    public static readonly Color TealSoft = Color.FromArgb(230, 251, 247);
-    public static readonly Color TealText = Color.FromArgb(15, 118, 110);
-    public static readonly Color Danger = Color.FromArgb(185, 28, 28);
-    public static readonly Color DangerSoft = Color.FromArgb(254, 242, 242);
-    public static readonly Color Success = Color.FromArgb(13, 148, 136);
-    public static readonly Color GrayDot = Color.FromArgb(148, 163, 184);
+    // ---- Signal Paper palette -------------------------------------------------------------
+    public static readonly Color Paper = Color.FromArgb(246, 242, 234);
+    public static readonly Color Paper2 = Color.FromArgb(251, 248, 242);
+    public static readonly Color Paper3 = Color.FromArgb(242, 237, 227);
+    public static readonly Color PaperDeep = Color.FromArgb(238, 231, 218);
+    public static readonly Color Card = Color.FromArgb(255, 253, 248);
+    public static readonly Color CardHover = Color.FromArgb(252, 249, 242);
+    public static readonly Color Ink = Color.FromArgb(22, 38, 43);
+    public static readonly Color Ink2 = Color.FromArgb(43, 61, 66);
+    public static readonly Color Ink3 = Color.FromArgb(70, 88, 92);
+    public static readonly Color Deep = Color.FromArgb(16, 39, 44);
+    public static readonly Color Deep2 = Color.FromArgb(11, 30, 34);
+    public static readonly Color DeepRaised = Color.FromArgb(29, 52, 57);
+    public static readonly Color DeepBorder = Color.FromArgb(49, 73, 77);
+    public static readonly Color SideText = Color.FromArgb(197, 209, 208);
+    public static readonly Color SideMuted = Color.FromArgb(143, 166, 166);
+    public static readonly Color SideDim = Color.FromArgb(124, 148, 149);
 
+    public static readonly Color Vermilion = Color.FromArgb(228, 87, 59);
+    public static readonly Color VermilionHover = Color.FromArgb(201, 72, 47);
+    public static readonly Color VermilionPressed = Color.FromArgb(179, 62, 39);
+    public static readonly Color VermilionInk = Color.FromArgb(177, 67, 42);
+    public static readonly Color VermilionSoft = Color.FromArgb(251, 229, 221);
+    public static readonly Color VermilionSoftHover = Color.FromArgb(247, 215, 203);
+    public static readonly Color VermilionLine = Color.FromArgb(235, 199, 186);
+
+    public static readonly Color Teal = Color.FromArgb(27, 127, 120);
+    public static readonly Color TealDeep = Color.FromArgb(18, 92, 87);
+    public static readonly Color TealSoft = Color.FromArgb(221, 240, 236);
+    public static readonly Color TealLine = Color.FromArgb(185, 221, 214);
+
+    public static readonly Color Success = Color.FromArgb(46, 139, 98);
+    public static readonly Color SuccessInk = Color.FromArgb(36, 114, 79);
+    public static readonly Color SuccessSoft = Color.FromArgb(227, 242, 234);
+    public static readonly Color SuccessLine = Color.FromArgb(191, 224, 207);
+
+    public static readonly Color Warning = Color.FromArgb(184, 115, 26);
+    public static readonly Color WarningInk = Color.FromArgb(111, 74, 18);
+    public static readonly Color WarningSoft = Color.FromArgb(251, 239, 217);
+    public static readonly Color WarningLine = Color.FromArgb(238, 216, 174);
+
+    public static readonly Color Danger = Color.FromArgb(192, 61, 50);
+    public static readonly Color DangerHover = Color.FromArgb(170, 51, 41);
+    public static readonly Color DangerSoft = Color.FromArgb(251, 230, 225);
+    public static readonly Color DangerSoftHover = Color.FromArgb(247, 214, 207);
+    public static readonly Color DangerLine = Color.FromArgb(239, 198, 189);
+
+    public static readonly Color Border = Color.FromArgb(228, 220, 208);
+    public static readonly Color Border2 = Color.FromArgb(214, 204, 188);
+    public static readonly Color Muted = Color.FromArgb(94, 107, 110);
+    public static readonly Color Muted2 = Color.FromArgb(139, 149, 151);
+
+    // ---- legacy aliases kept for the dialogs and shared controls --------------------------
+    public static readonly Color Background = Paper;
+    public static readonly Color Header = Deep;
+    public static readonly Color HeaderButton = DeepRaised;
+    public static readonly Color HeaderButtonHover = Color.FromArgb(38, 64, 69);
+    public static readonly Color HeaderButtonPressed = Color.FromArgb(22, 46, 51);
+    public static readonly Color HeaderBorder = DeepBorder;
+    public static readonly Color Surface = Card;
+    public static readonly Color SurfaceSoft = Paper2;
+    public static readonly Color SurfaceHover = CardHover;
+    public static readonly Color BorderStrong = Border2;
+    public static readonly Color Text = Ink;
+    public static readonly Color TextSecondary = Ink2;
+    public static readonly Color Accent = Vermilion;
+    public static readonly Color AccentHover = VermilionHover;
+    public static readonly Color AccentPressed = VermilionPressed;
+    public static readonly Color AccentSoft = VermilionSoft;
+    public static readonly Color AccentSoftHover = VermilionSoftHover;
+    public static readonly Color TealText = TealDeep;
+    public static readonly Color GrayDot = Muted2;
+    public static readonly Color Neutral = Color.FromArgb(244, 238, 228);
+    public static readonly Color NeutralHover = Color.FromArgb(238, 231, 219);
+    public static readonly Color NeutralPressed = Color.FromArgb(229, 220, 204);
+
+    // ---- typography -----------------------------------------------------------------------
     public const string UiFamily = "Microsoft YaHei UI";
+    public const string DisplayFamily = "Segoe UI Semibold";
     public const string MonoFamily = "Cascadia Mono";
 
-    public static readonly Font FontTitle = new(UiFamily, 19.5f, FontStyle.Bold, GraphicsUnit.Point);
-    public static readonly Font FontH1 = new(UiFamily, 15.5f, FontStyle.Bold, GraphicsUnit.Point);
-    public static readonly Font FontH2 = new(UiFamily, 11.5f, FontStyle.Bold, GraphicsUnit.Point);
-    public static readonly Font FontBody = new(UiFamily, 10f, FontStyle.Regular, GraphicsUnit.Point);
-    public static readonly Font FontBodyBold = new(UiFamily, 10f, FontStyle.Bold, GraphicsUnit.Point);
-    public static readonly Font FontSmall = new(UiFamily, 9f, FontStyle.Regular, GraphicsUnit.Point);
-    public static readonly Font FontSmallBold = new(UiFamily, 9f, FontStyle.Bold, GraphicsUnit.Point);
-    public static readonly Font FontTiny = new(UiFamily, 8.25f, FontStyle.Regular, GraphicsUnit.Point);
-    public static readonly Font FontButton = new(UiFamily, 9.25f, FontStyle.Bold, GraphicsUnit.Point);
-    public static readonly Font FontCode = new(MonoFamily, 24f, FontStyle.Bold, GraphicsUnit.Point);
-    public static readonly Font FontMono = new(MonoFamily, 8.75f, FontStyle.Regular, GraphicsUnit.Point);
-    public static readonly Font FontBadge = new(UiFamily, 8.25f, FontStyle.Bold, GraphicsUnit.Point);
+    public static Font FontWordmark { get; private set; } = null!;
+    public static Font FontH1 { get; private set; } = null!;
+    public static Font FontH2 { get; private set; } = null!;
+    public static Font FontH3 { get; private set; } = null!;
+    public static Font FontBody { get; private set; } = null!;
+    public static Font FontBodyBold { get; private set; } = null!;
+    public static Font FontSmall { get; private set; } = null!;
+    public static Font FontSmallBold { get; private set; } = null!;
+    public static Font FontTiny { get; private set; } = null!;
+    public static Font FontTinyBold { get; private set; } = null!;
+    public static Font FontMeta { get; private set; } = null!;
+    public static Font FontMetaBold { get; private set; } = null!;
+    public static Font FontKicker { get; private set; } = null!;
+    public static Font FontButton { get; private set; } = null!;
+    public static Font FontCode { get; private set; } = null!;
+    public static Font FontMono { get; private set; } = null!;
+    public static Font FontMonoSmall { get; private set; } = null!;
+    public static Font FontBadge { get; private set; } = null!;
+    public static Font FontDevice { get; private set; } = null!;
 
-    public static float Scale(Control control) => control.DeviceDpi / 96f;
+    private static readonly double? ScaleOverride;
+    private static readonly double EffectiveScale;
+
+    static Theme()
+    {
+        // Test/diagnostic seam: LANCLIP_UI_SCALE=1.0 / 1.25 / 1.5 lays the whole UI out at that
+        // logical scale (fonts included) without changing the Windows display setting. Normal runs
+        // leave the variable unset and use the real monitor DPI. See the Phase 07 evidence notes.
+        double? overrideValue = null;
+        var raw = Environment.GetEnvironmentVariable("LANCLIP_UI_SCALE");
+        if (!string.IsNullOrWhiteSpace(raw) &&
+            double.TryParse(raw.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsed) &&
+            parsed is >= 0.75 and <= 3.0)
+        {
+            overrideValue = parsed;
+        }
+        ScaleOverride = overrideValue;
+        EffectiveScale = overrideValue ?? SystemDpiScale();
+        BuildFonts(EffectiveScale);
+    }
+
+    private static double SystemDpiScale()
+    {
+        try
+        {
+            using var g = Graphics.FromHwnd(IntPtr.Zero);
+            return g.DpiY / 96.0;
+        }
+        catch
+        {
+            return 1.0;
+        }
+    }
+
+    private static void BuildFonts(double scale)
+    {
+        Font F(string family, double logicalPx, FontStyle style) => new(family, (float)(logicalPx * scale), style, GraphicsUnit.Pixel);
+        // Logical pixel sizes (at 100%): wordmark 24, H1 28, H2 16.7, H3/body 14, small 12, tiny 10.7,
+        // meta 11, kicker 10, button 12.3, code 32, mono 12, mono-small 10.7, badge 10.7, device 12.7.
+        FontWordmark = F(DisplayFamily, 24, FontStyle.Regular);
+        FontH1 = F(UiFamily, 28, FontStyle.Bold);
+        FontH2 = F(UiFamily, 16.67, FontStyle.Bold);
+        FontH3 = F(UiFamily, 14, FontStyle.Bold);
+        FontBody = F(UiFamily, 14, FontStyle.Regular);
+        FontBodyBold = F(UiFamily, 14, FontStyle.Bold);
+        FontSmall = F(UiFamily, 12, FontStyle.Regular);
+        FontSmallBold = F(UiFamily, 12, FontStyle.Bold);
+        FontTiny = F(UiFamily, 10.67, FontStyle.Regular);
+        FontTinyBold = F(UiFamily, 10.67, FontStyle.Bold);
+        FontMeta = F(UiFamily, 11, FontStyle.Regular);
+        FontMetaBold = F(UiFamily, 11, FontStyle.Bold);
+        FontKicker = F(DisplayFamily, 10, FontStyle.Regular);
+        FontButton = F(UiFamily, 12.33, FontStyle.Bold);
+        FontCode = F(MonoFamily, 32, FontStyle.Bold);
+        FontMono = F(MonoFamily, 12, FontStyle.Regular);
+        FontMonoSmall = F(MonoFamily, 10.67, FontStyle.Regular);
+        FontBadge = F(UiFamily, 10.67, FontStyle.Bold);
+        FontDevice = F(UiFamily, 12.67, FontStyle.Bold);
+    }
+
+    /// <summary>Current logical UI scale: the LANCLIP_UI_SCALE test override, else the monitor DPI / 96.</summary>
+    public static float Scale(Control control) => (float)(ScaleOverride ?? control.DeviceDpi / 96.0);
     public static int S(Control control, int logicalPixels) => (int)Math.Round(logicalPixels * Scale(control));
 
     public static GraphicsPath RoundRect(RectangleF rect, float radius)
@@ -74,68 +196,92 @@ public static class Theme
         return path;
     }
 
-    public static void DrawLogo(Graphics graphics, RectangleF rect)
+    /// <summary>Fills a rounded rectangle.</summary>
+    public static void FillRound(Graphics g, RectangleF rect, float radius, Color color)
     {
-        var state = graphics.Save();
-        graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
-        var radius = rect.Width * 0.24f;
-        using (var path = RoundRect(rect, radius))
-        using (var brush = new LinearGradientBrush(rect, Color.FromArgb(46, 111, 245), Color.FromArgb(13, 148, 136), 48f))
-        {
-            graphics.FillPath(brush, path);
-        }
-
-        // Back card
-        var back = new RectangleF(rect.X + rect.Width * 0.40f, rect.Y + rect.Height * 0.24f, rect.Width * 0.40f, rect.Height * 0.46f);
-        using (var path = RoundRect(back, rect.Width * 0.08f))
-        using (var brush = new SolidBrush(Color.FromArgb(105, 255, 255, 255)))
-        {
-            graphics.FillPath(brush, path);
-        }
-
-        // Front clipboard
-        var front = new RectangleF(rect.X + rect.Width * 0.22f, rect.Y + rect.Height * 0.28f, rect.Width * 0.46f, rect.Height * 0.54f);
-        using (var path = RoundRect(front, rect.Width * 0.09f))
-        using (var brush = new SolidBrush(Color.White))
-        {
-            graphics.FillPath(brush, path);
-        }
-
-        var clip = new RectangleF(front.X + front.Width * 0.28f, front.Y - rect.Height * 0.075f, front.Width * 0.44f, rect.Height * 0.15f);
-        using (var path = RoundRect(clip, rect.Width * 0.055f))
-        using (var brush = new SolidBrush(Color.FromArgb(13, 148, 136)))
-        {
-            graphics.FillPath(brush, path);
-        }
-
-        var lineColor = Color.FromArgb(20, 33, 61);
-        var line1 = new RectangleF(front.X + front.Width * 0.2f, front.Y + front.Height * 0.32f, front.Width * 0.6f, Math.Max(2f, rect.Height * 0.045f));
-        var line2 = new RectangleF(front.X + front.Width * 0.2f, front.Y + front.Height * 0.52f, front.Width * 0.45f, Math.Max(2f, rect.Height * 0.04f));
-        using (var brush = new SolidBrush(lineColor))
-        {
-            using var p1 = RoundRect(line1, line1.Height / 2f);
-            graphics.FillPath(brush, p1);
-        }
-        using (var brush = new SolidBrush(Color.FromArgb(148, 163, 184)))
-        {
-            using var p2 = RoundRect(line2, line2.Height / 2f);
-            graphics.FillPath(brush, p2);
-        }
-
-        var dot = new RectangleF(front.Right - rect.Width * 0.16f, front.Bottom - rect.Height * 0.16f, rect.Width * 0.12f, rect.Width * 0.12f);
-        using (var brush = new SolidBrush(Color.FromArgb(13, 148, 136)))
-        {
-            graphics.FillEllipse(brush, dot);
-        }
-        using (var brush = new SolidBrush(Color.White))
-        {
-            var inner = RectangleF.Inflate(dot, -dot.Width * 0.3f, -dot.Height * 0.3f);
-            graphics.FillEllipse(brush, inner);
-        }
-
-        graphics.Restore(state);
+        using var path = RoundRect(rect, radius);
+        using var brush = new SolidBrush(color);
+        g.FillPath(brush, path);
     }
+
+    /// <summary>Strokes a rounded rectangle.</summary>
+    public static void StrokeRound(Graphics g, RectangleF rect, float radius, Color color, float width = 1f)
+    {
+        using var path = RoundRect(rect, radius);
+        using var pen = new Pen(color, width);
+        g.DrawPath(pen, path);
+    }
+
+    /// <summary>Fills + strokes a rounded rectangle in one call.</summary>
+    public static void DrawRound(Graphics g, RectangleF rect, float radius, Color fill, Color border, float borderWidth = 1f)
+    {
+        using var path = RoundRect(rect, radius);
+        using var brush = new SolidBrush(fill);
+        g.FillPath(brush, path);
+        if (!border.IsEmpty)
+        {
+            using var pen = new Pen(border, borderWidth);
+            g.DrawPath(pen, path);
+        }
+    }
+
+    /// <summary>
+    /// Draws the approved F "双屏一线 / Screen Link" brand mark as an in-app vector mark.
+    /// This is only the in-app brand mark; the formal app icon resources are untouched (stage 11).
+    /// </summary>
+    public static void DrawBrandMark(Graphics g, RectangleF rect, bool light)
+    {
+        var state = g.Save();
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+        var bg = light ? Color.FromArgb(247, 242, 233) : Color.FromArgb(19, 40, 45);
+        var fg = light ? Color.FromArgb(19, 40, 45) : Color.FromArgb(247, 242, 233);
+        var vermilion = Color.FromArgb(228, 87, 59);
+        var k = rect.Width / 512f;
+        using var bgBrush = new SolidBrush(bg);
+        using var fgBrush = new SolidBrush(fg);
+        using var accentPen = new Pen(vermilion, 42f * k) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+        var dx = rect.X;
+        var dy = rect.Y;
+
+        using (var body = RoundRect(new RectangleF(dx, dy, rect.Width, rect.Height), 116f * k))
+        {
+            g.FillPath(bgBrush, body);
+        }
+
+        using var shapes = new GraphicsPath();
+        Action<float, float, float, float, float> addRound = (x, y, w, h, r) =>
+        {
+            using var p = RoundRect(new RectangleF(dx + x * k, dy + y * k, w * k, h * k), r * k);
+            shapes.AddPath(p, false);
+        };
+        // monitor, stand, phone
+        addRound(88, 148, 244, 164, 38);
+        shapes.AddRectangle(new RectangleF(dx + 192 * k, dy + 312 * k, 36 * k, 30 * k));
+        addRound(152, 336, 116, 26, 13);
+        addRound(358, 108, 98, 274, 34);
+        g.FillPath(fgBrush, shapes);
+
+        // cut-outs in the background colour
+        using var cuts = new GraphicsPath();
+        Action<float, float, float, float, float> cutRound = (x, y, w, h, r) =>
+        {
+            using var p = RoundRect(new RectangleF(dx + x * k, dy + y * k, w * k, h * k), r * k);
+            cuts.AddPath(p, false);
+        };
+        cutRound(124, 188, 122, 26, 13);
+        cutRound(124, 228, 74, 26, 13);
+        cutRound(390, 128, 34, 10, 5);
+        cutRound(376, 180, 62, 24, 12);
+        g.FillPath(bgBrush, cuts);
+
+        // the "link" line between the two screens
+        g.DrawLine(accentPen, dx + 280 * k, dy + 250 * k, dx + 390 * k, dy + 250 * k);
+        g.Restore(state);
+    }
+
+    /// <summary>Legacy entry point: draws the F mark in the dark-tile (app) tone.</summary>
+    public static void DrawLogo(Graphics graphics, RectangleF rect) => DrawBrandMark(graphics, rect, light: false);
 }
 
 public static class TextLayout
@@ -311,6 +457,11 @@ public sealed class CardPanel : Panel
     }
 }
 
+/// <summary>
+/// Signal Paper push button: rounded fill, optional leading line icon, keyboard focus cue.
+/// A real <see cref="Button"/> subclass so UI Automation exposes it as a button (the close dialog
+/// tests rely on button names such as 最小化到托盘 / 退出程序).
+/// </summary>
 public sealed class RoundedButton : Button
 {
     public int CornerRadius { get; set; } = 10;
@@ -319,11 +470,14 @@ public sealed class RoundedButton : Button
     public Color PressedColor { get; set; } = Theme.AccentPressed;
     public Color TextColor { get; set; } = Color.White;
     public Color BorderColor { get; set; } = Color.Empty;
-    public Color DisabledFillColor { get; set; } = Color.FromArgb(226, 232, 240);
-    public Color DisabledTextColor { get; set; } = Color.FromArgb(148, 163, 184);
+    public Color DisabledFillColor { get; set; } = Theme.Neutral;
+    public Color DisabledTextColor { get; set; } = Theme.Muted2;
     public bool FitToText { get; set; }
     public int HorizontalPadding { get; set; } = 20;
     public int MinTextWidth { get; set; }
+    public IconKind? Icon { get; set; }
+    public int IconSize { get; set; } = 15;
+    public int IconGap { get; set; } = 6;
 
     private bool _hover;
     private bool _pressed;
@@ -339,7 +493,7 @@ public sealed class RoundedButton : Button
         Cursor = Cursors.Hand;
         TabStop = true;
         UseMnemonic = false;
-        BackColor = Theme.Surface;
+        BackColor = Theme.Card;
         TextAlign = ContentAlignment.MiddleCenter;
     }
 
@@ -347,10 +501,14 @@ public sealed class RoundedButton : Button
     {
         if (!FitToText) return;
         var textWidth = TextRenderer.MeasureText(string.IsNullOrEmpty(Text) ? " " : Text, Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width;
-        var dpi = Parent?.DeviceDpi ?? DeviceDpi;
-        var padding = (int)Math.Round(HorizontalPadding * 2 * dpi / 96.0);
-        var minWidth = (int)Math.Round(MinTextWidth * dpi / 96.0);
-        Width = Math.Max(minWidth, textWidth + padding);
+        // Use the same scale as the manual layout (LANCLIP_UI_SCALE override or monitor DPI), not the
+        // raw parent DPI: before a handle exists DeviceDpi is 96 and under the test scale override the
+        // parent DPI stays at the physical monitor value.
+        var scale = Theme.Scale(this);
+        var padding = (int)Math.Round(HorizontalPadding * 2 * scale);
+        var minWidth = (int)Math.Round(MinTextWidth * scale);
+        var iconWidth = Icon.HasValue ? (int)Math.Round((IconSize + IconGap) * scale) : 0;
+        Width = Math.Max(minWidth, textWidth + padding + iconWidth);
     }
 
     protected override void OnParentChanged(EventArgs e)
@@ -427,6 +585,7 @@ public sealed class RoundedButton : Button
         var g = pevent.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.Clear(BackColor);
+        if (Width <= 0 || Height <= 0) return;
         var rect = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
         using var path = Theme.RoundRect(rect, CornerRadius);
         var fill = !Enabled ? DisabledFillColor : _pressed ? PressedColor : _hover ? HoverColor : FillColor;
@@ -440,192 +599,30 @@ public sealed class RoundedButton : Button
             g.DrawPath(pen, path);
         }
         var color = !Enabled ? DisabledTextColor : TextColor;
-        var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis |
-                    TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
-        var textRect = new Rectangle(Theme.S(this, 6), 0, Width - Theme.S(this, 12), Height);
-        TextRenderer.DrawText(g, Text, Font, textRect, color, flags);
+        if (Icon.HasValue)
+        {
+            var iconPx = Theme.S(this, IconSize);
+            var gap = Theme.S(this, IconGap);
+            var textWidth = TextLayout.Measure(Text, Font);
+            var total = iconPx + gap + textWidth;
+            var startX = Math.Max(Theme.S(this, 6), (Width - total) / 2);
+            var iconRect = new RectangleF(startX, (Height - iconPx) / 2f, iconPx, iconPx);
+            IconPainter.Draw(g, Icon.Value, iconRect, color, fill, 1.8f);
+            var textRect = new Rectangle(startX + iconPx + gap, 0, Math.Max(1, Width - (startX + iconPx + gap) - Theme.S(this, 6)), Height);
+            TextRenderer.DrawText(g, Text, Font, textRect, color,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+        }
+        else
+        {
+            var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis |
+                        TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
+            var textRect = new Rectangle(Theme.S(this, 6), 0, Math.Max(1, Width - Theme.S(this, 12)), Height);
+            TextRenderer.DrawText(g, Text, Font, textRect, color, flags);
+        }
         if (Focused && ShowFocusCues)
         {
-            var focus = Rectangle.Inflate(ClientRectangle, -Theme.S(this, 4), -Theme.S(this, 4));
+            var focus = Rectangle.Inflate(ClientRectangle, -Theme.S(this, 3), -Theme.S(this, 3));
             ControlPaint.DrawFocusRectangle(g, focus, color, fill);
-        }
-    }
-}
-
-public sealed class PillLabel : Control
-{
-    public Color FillColor { get; set; } = Theme.AccentSoft;
-    public Color TextColor { get; set; } = Theme.Accent;
-    public Color DotColor { get; set; } = Color.Empty;
-    public int CornerRadius { get; set; } = 12;
-    public int HorizontalPadding { get; set; } = 10;
-
-    public PillLabel()
-    {
-        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-        Font = Theme.FontBadge;
-        Height = 26;
-        TabStop = false;
-    }
-
-    public void SetPill(string text, Color fill, Color textColor, Color? dot = null)
-    {
-        Text = text;
-        FillColor = fill;
-        TextColor = textColor;
-        DotColor = dot ?? Color.Empty;
-        var textWidth = TextRenderer.MeasureText(string.IsNullOrEmpty(text) ? " " : text, Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width;
-        Width = textWidth + Theme.S(this, HorizontalPadding * 2) + (DotColor.IsEmpty ? 0 : Theme.S(this, 12));
-        Invalidate();
-    }
-
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        var g = e.Graphics;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(BackColor);
-        if (Width <= 0 || Height <= 0) return;
-        using var path = Theme.RoundRect(new RectangleF(0, 0, Width, Height), Math.Min(CornerRadius, Height / 2f));
-        using (var brush = new SolidBrush(FillColor))
-        {
-            g.FillPath(brush, path);
-        }
-        var textLeft = Theme.S(this, HorizontalPadding);
-        if (!DotColor.IsEmpty)
-        {
-            var r = Theme.S(this, 3);
-            var cy = Height / 2f;
-            using var dotBrush = new SolidBrush(DotColor);
-            g.FillEllipse(dotBrush, textLeft, cy - r, r * 2, r * 2);
-            textLeft += Theme.S(this, 12);
-        }
-        var rect = new Rectangle(textLeft, 0, Width - textLeft - Theme.S(this, HorizontalPadding), Height);
-        TextRenderer.DrawText(g, Text, Font, rect, TextColor, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
-    }
-}
-
-public sealed class LogoMark : Control
-{
-    public LogoMark()
-    {
-        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
-        BackColor = Color.Transparent;
-        TabStop = false;
-    }
-
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        Theme.DrawLogo(e.Graphics, new RectangleF(0, 0, Width, Height));
-    }
-}
-
-public sealed class StatusDot : Control
-{
-    private Color _color = Theme.GrayDot;
-    public Color DotColor
-    {
-        get => _color;
-        set { if (_color != value) { _color = value; Invalidate(); } }
-    }
-
-    public StatusDot()
-    {
-        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-        BackColor = Theme.Surface;
-        TabStop = false;
-    }
-
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        var g = e.Graphics;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(BackColor);
-        using var brush = new SolidBrush(DotColor);
-        var pad = Math.Max(1, Math.Min(Width, Height) / 5);
-        g.FillEllipse(brush, pad, pad, Width - pad * 2, Height - pad * 2);
-    }
-}
-
-public sealed class EmptyState : Control
-{
-    public string Title { get; set; } = "";
-    public string Body { get; set; } = "";
-
-    public EmptyState()
-    {
-        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-        BackColor = Theme.SurfaceSoft;
-        TabStop = false;
-    }
-
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        var g = e.Graphics;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(BackColor);
-        var s = Theme.Scale(this);
-        var cx = Width / 2;
-        var iconTop = Math.Max(Theme.S(this, 30), Height / 2 - Theme.S(this, 130));
-
-        // Illustration: stacked cards + sync arrows.
-        var cardW = Theme.S(this, 76);
-        var cardH = Theme.S(this, 86);
-        var rectBack = new RectangleF(cx - cardW / 2f + Theme.S(this, 16), iconTop + Theme.S(this, 4), cardW, cardH);
-        using (var p = Theme.RoundRect(rectBack, Theme.S(this, 16)))
-        using (var b = new SolidBrush(Color.FromArgb(226, 236, 252)))
-        {
-            g.FillPath(b, p);
-        }
-        var rectFront = new RectangleF(cx - cardW / 2f - Theme.S(this, 10), iconTop, cardW, cardH);
-        using (var p = Theme.RoundRect(rectFront, Theme.S(this, 16)))
-        using (var b = new SolidBrush(Color.White))
-        using (var pen = new Pen(Color.FromArgb(199, 213, 234), Math.Max(1f, s)))
-        {
-            g.FillPath(b, p);
-            g.DrawPath(pen, p);
-        }
-        using (var b = new SolidBrush(Color.FromArgb(13, 148, 136)))
-        {
-            g.FillEllipse(b, cx - Theme.S(this, 34), iconTop - Theme.S(this, 8), Theme.S(this, 22), Theme.S(this, 22));
-        }
-        using (var pen = new Pen(Color.FromArgb(190, 205, 228), Math.Max(2f, 2.2f * s)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-        {
-            var lx = rectFront.X + Theme.S(this, 18);
-            var lw = Theme.S(this, 40);
-            g.DrawLine(pen, lx, rectFront.Y + Theme.S(this, 34), lx + lw, rectFront.Y + Theme.S(this, 34));
-            g.DrawLine(pen, lx, rectFront.Y + Theme.S(this, 48), lx + lw - Theme.S(this, 12), rectFront.Y + Theme.S(this, 48));
-            g.DrawLine(pen, lx, rectFront.Y + Theme.S(this, 62), lx + lw - Theme.S(this, 22), rectFront.Y + Theme.S(this, 62));
-        }
-        using (var pen = new Pen(Theme.Teal, Math.Max(2f, 2.2f * s)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-        {
-            var ax = cx + Theme.S(this, 34);
-            var ay = iconTop + Theme.S(this, 96);
-            g.DrawArc(pen, ax - Theme.S(this, 12), ay - Theme.S(this, 10), Theme.S(this, 24), Theme.S(this, 24), 300, 150);
-            g.FillPolygon(new SolidBrush(Theme.Teal), new[]
-            {
-                new PointF(ax + Theme.S(this, 1), ay - Theme.S(this, 10)),
-                new PointF(ax + Theme.S(this, 12), ay - Theme.S(this, 4)),
-                new PointF(ax + Theme.S(this, 2), ay + Theme.S(this, 3)),
-            });
-        }
-
-        var titleTop = iconTop + cardH + Theme.S(this, 28);
-        var titleHeight = Theme.S(this, 28);
-        var titleRect = new Rectangle(Theme.S(this, 24), titleTop, Width - Theme.S(this, 48), titleHeight);
-        TextRenderer.DrawText(g, Title, Theme.FontH2, titleRect, Theme.Text, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
-
-        var bodyTop = titleTop + titleHeight + Theme.S(this, 4);
-        var bodyWidth = Math.Min(Width - Theme.S(this, 80), Theme.S(this, 430));
-        var bodyHeight = Math.Max(0, Height - bodyTop - Theme.S(this, 20));
-        var lines = TextLayout.WrapLines(Body, Theme.FontSmall, bodyWidth, 6);
-        var lineHeight = TextRenderer.MeasureText("国Ag", Theme.FontSmall).Height + Theme.S(this, 2);
-        var totalHeight = lines.Count * lineHeight;
-        var y = bodyTop + Math.Max(0, (bodyHeight - totalHeight) / 2);
-        foreach (var line in lines)
-        {
-            var lineRect = new Rectangle((Width - bodyWidth) / 2, y, bodyWidth, lineHeight);
-            TextRenderer.DrawText(g, line, Theme.FontSmall, lineRect, Theme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.NoPrefix);
-            y += lineHeight;
         }
     }
 }

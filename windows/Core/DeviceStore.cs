@@ -103,6 +103,27 @@ public sealed class DeviceStore
         }
     }
 
+    /// <summary>
+    /// Revokes a paired device: removes its v1 token hash from devices.json and forgets its runtime
+    /// presence. The next request from that phone gets 401 and it must pair again. Clipboard history
+    /// and settings are untouched.
+    /// </summary>
+    public bool Remove(string id)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return false;
+        lock (_gate)
+        {
+            var removed = _devices.RemoveAll(d => d.Id == id) > 0;
+            _runtimeSeen.Remove(id);
+            if (removed)
+            {
+                SaveLocked();
+                Logs.Server.Info($"device removed: id={id}; token hash deleted; history untouched");
+            }
+            return removed;
+        }
+    }
+
     public List<DeviceView> GetViews(TimeSpan onlineWindow)
     {
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();

@@ -82,11 +82,11 @@ public sealed class ChoiceDialog : Form
                 Height = buttonHeight,
                 CornerRadius = Theme.S(this, 9),
                 BackColor = Theme.Surface,
-                FillColor = primary ? Theme.Accent : Color.FromArgb(241, 245, 249),
-                HoverColor = primary ? Theme.AccentHover : Color.FromArgb(229, 237, 248),
-                PressedColor = primary ? Theme.AccentPressed : Color.FromArgb(214, 226, 242),
+                FillColor = primary ? Theme.Accent : Theme.Neutral,
+                HoverColor = primary ? Theme.AccentHover : Theme.NeutralHover,
+                PressedColor = primary ? Theme.AccentPressed : Theme.NeutralPressed,
                 TextColor = primary ? Color.White : Theme.Text,
-                DisabledFillColor = Color.FromArgb(241, 245, 249),
+                DisabledFillColor = Theme.Neutral,
                 DisabledTextColor = Theme.Muted,
                 Bounds = new Rectangle(pad, y, innerWidth, buttonHeight),
             };
@@ -122,7 +122,7 @@ public sealed class ChoiceDialog : Form
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
-        using var brush = new LinearGradientBrush(new Rectangle(0, 0, Math.Max(1, Width), Math.Max(1, Theme.S(this, 4))), Theme.Accent, Theme.Teal, 0f);
+        using var brush = new SolidBrush(Theme.Vermilion);
         e.Graphics.FillRectangle(brush, 0, 0, Width, Theme.S(this, 4));
     }
 }
