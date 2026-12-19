@@ -193,23 +193,144 @@ public sealed class AppPaths
     {
         get
         {
+            PortableDataDirProbeError = null;
             if (IsInstalledLayout)
             {
                 return InstalledDataDir;
             }
             var portable = Path.Combine(AppContext.BaseDirectory, "data");
-            try
+            if (ProbeWritableDirectory(portable, out var probeError))
             {
-                Directory.CreateDirectory(portable);
-                var probe = Path.Combine(portable, ".write-test");
-                File.WriteAllText(probe, "ok");
-                File.Delete(probe);
                 return portable;
             }
-            catch
+            PortableDataDirProbeError = $"portable data directory is not writable ({portable}): {probeError}; falling back";
+            var testFallbackRoot = Environment.GetEnvironmentVariable("LANCLIP_TEST_FALLBACK_LOCALAPPDATA");
+            if (!string.IsNullOrWhiteSpace(testFallbackRoot))
             {
-                return InstalledDataDir;
+                // Test-only isolation hook for the fallback branch (never set in normal use).
+                return Path.Combine(testFallbackRoot, "LanClip", "data");
             }
+            return InstalledDataDir;
         }
+    }
+
+    /// <summary>Last portable data-dir probe failure (null when the portable directory works). Phase 05-R4.</summary>
+    public static string? PortableDataDirProbeError { get; private set; }
+
+    /// <summary>
+    /// Test-injectable operations for <see cref="ProbeWritableDirectory"/>; production callers pass null.
+    /// </summary>
+    public sealed class WritableProbeHooks
+    {
+        /// <summary>Returns only a file name (not a path) inside the probe directory.</summary>
+        public Func<string, string>? FileNameFactory { get; set; }
+        /// <summary>Creates a new file; the default uses FileMode.CreateNew (never overwrites).</summary>
+        public Func<string, FileStream>? CreateFile { get; set; }
+        public Action<FileStream>? Write { get; set; }
+        public Action<string>? Delete { get; set; }
+    }
+
+    /// <summary>
+    /// Phase 05-R4: safe writability probe. Uses a random probe name and FileMode.CreateNew so an
+    /// existing .write-test (or any existing file) can never be overwritten or deleted. Only a file
+    /// this call successfully created is removed; a failed create never deletes a same-named existing
+    /// file. Errors are classified: directory cannot be created / probe file cannot be created /
+    /// probe write failed / handle release failed / probe cleanup failed. Pure helper testable with
+    /// <see cref="WritableProbeHooks"/>; production uses real file operations.
+    /// </summary>
+    public static bool ProbeWritableDirectory(string directory, out string error, WritableProbeHooks? hooks = null)
+    {
+        error = string.Empty;
+        try
+        {
+            Directory.CreateDirectory(directory);
+        }
+        catch (Exception ex)
+        {
+            error = $"directory cannot be created: {ex.GetType().Name}: {ex.Message}";
+            return false;
+        }
+
+        const int maxAttempts = 8;
+        for (var attempt = 0; attempt < maxAttempts; attempt++)
+        {
+            var fileName = hooks?.FileNameFactory?.Invoke(directory)
+                ?? (".lanclip-write-probe-" + Guid.NewGuid().ToString("N") + "-" + Environment.ProcessId + "-" + attempt);
+            if (string.IsNullOrWhiteSpace(fileName)
+                || fileName.IndexOfAny(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }) >= 0
+                || Path.IsPathRooted(fileName))
+            {
+                error = "invalid probe filename";
+                return false;
+            }
+            var probePath = Path.Combine(directory, fileName);
+            FileStream? stream = null;
+            try
+            {
+                stream = hooks?.CreateFile is not null
+                    ? hooks.CreateFile(probePath)
+                    : new FileStream(probePath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            }
+            catch (IOException) when (File.Exists(probePath))
+            {
+                // Name collision with an existing file: never touch/delete it; try another random name.
+                continue;
+            }
+            catch (Exception ex)
+            {
+                error = $"cannot create probe file: {ex.GetType().Name}: {ex.Message}";
+                return false;
+            }
+
+            // From here on, probePath is a file this call created. Clean up only this path.
+            var writeError = string.Empty;
+            try
+            {
+                if (hooks?.Write is not null) hooks.Write(stream);
+                else
+                {
+                    stream.WriteByte(1);
+                    stream.Flush();
+                }
+            }
+            catch (Exception ex)
+            {
+                writeError = $"probe write failed: {ex.GetType().Name}: {ex.Message}";
+            }
+            try
+            {
+                stream.Dispose();
+                stream = null;
+            }
+            catch (Exception ex)
+            {
+                writeError = (writeError.Length > 0 ? writeError + "; " : "") + $"probe handle release failed: {ex.GetType().Name}: {ex.Message}";
+            }
+            finally
+            {
+                if (stream is not null) { try { stream.Dispose(); } catch { /* best effort; reported above */ } }
+            }
+
+            var cleanupError = string.Empty;
+            try
+            {
+                if (hooks?.Delete is not null) hooks.Delete(probePath);
+                else File.Delete(probePath);
+            }
+            catch (Exception ex)
+            {
+                cleanupError = $"probe cleanup failed: {ex.GetType().Name}: {ex.Message}";
+            }
+
+            if (writeError.Length > 0 || cleanupError.Length > 0)
+            {
+                error = string.Join("; ", new[] { writeError, cleanupError }.Where(x => x.Length > 0));
+                return false;
+            }
+            return true;
+        }
+
+        error = $"could not create a unique probe file after {maxAttempts} attempts (name collisions)";
+        return false;
     }
 }

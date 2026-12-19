@@ -112,6 +112,135 @@ finally
     try { Directory.Delete(markerRoot, recursive: true); } catch { }
 }
 
+// Phase 05-R4: safe portable writability probe. Uses random names + FileMode.CreateNew; existing
+// .write-test sentinel must never be touched; failures classified; only own file cleaned up.
+var probeRoot = Path.Combine(AppContext.BaseDirectory, "probe-tests-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(probeRoot);
+try
+{
+    var normalDir = Path.Combine(probeRoot, "normal");
+    var ok = AppPaths.ProbeWritableDirectory(normalDir, out var probeError);
+    Check("Probe: normal writable directory succeeds", ok && probeError.Length == 0, probeError);
+    Check("Probe: normal probe leaves no files", Directory.Exists(normalDir) && !Directory.EnumerateFileSystemEntries(normalDir).Any());
+
+    var sentinel = Path.Combine(normalDir, ".write-test");
+    File.WriteAllText(sentinel, "sentinel-content-do-not-touch");
+    var sentinelHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(sentinel)));
+    ok = AppPaths.ProbeWritableDirectory(normalDir, out probeError);
+    var sentinelUnchanged = File.Exists(sentinel)
+        && Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(sentinel))) == sentinelHash
+        && File.ReadAllText(sentinel) == "sentinel-content-do-not-touch";
+    Check("Probe: existing .write-test sentinel preserved (content + SHA-256)", ok && sentinelUnchanged);
+    Check("Probe: sentinel directory contains no residual probe file", Directory.EnumerateFileSystemEntries(normalDir).Select(Path.GetFileName).SequenceEqual(new[] { ".write-test" }));
+
+    // Name collision with existing sentinel: skip it, choose another name, never delete it.
+    var collisionCalls = 0;
+    var collisionSuffix = ".lanclip-write-probe-collision-" + Guid.NewGuid().ToString("N");
+    var collisionHooks = new AppPaths.WritableProbeHooks
+    {
+        FileNameFactory = _ => { collisionCalls++; return collisionCalls == 1 ? ".write-test" : collisionSuffix; },
+    };
+    ok = AppPaths.ProbeWritableDirectory(normalDir, out probeError, collisionHooks);
+    Check("Probe: name collision retries safely and succeeds", ok && collisionCalls >= 2, probeError);
+    Check("Probe: collision did not touch sentinel or leave probe", sentinelUnchanged
+        && File.Exists(sentinel) && File.ReadAllText(sentinel) == "sentinel-content-do-not-touch"
+        && !File.Exists(Path.Combine(normalDir, collisionSuffix)));
+
+    // All names collide with an existing file: fail without deleting it.
+    var allCollideHooks = new AppPaths.WritableProbeHooks { FileNameFactory = _ => ".write-test" };
+    ok = AppPaths.ProbeWritableDirectory(normalDir, out probeError, allCollideHooks);
+    Check("Probe: all-attempt name collisions fail without deleting existing file",
+        !ok && probeError.Contains("unique probe file") && probeError.Contains("collisions")
+        && File.Exists(sentinel) && File.ReadAllText(sentinel) == "sentinel-content-do-not-touch");
+
+    // Directory cannot be created because a regular file occupies that path.
+    var blockedPath = Path.Combine(probeRoot, "blocked-as-file");
+    File.WriteAllText(blockedPath, "blocking-file");
+    ok = AppPaths.ProbeWritableDirectory(blockedPath, out probeError);
+    Check("Probe: directory cannot be created is classified and blocking file untouched",
+        !ok && probeError.Contains("directory cannot be created") && File.ReadAllText(blockedPath) == "blocking-file");
+
+    // Create failure must not delete an existing same-named file (and must not call delete hook).
+    var createFailDir = Path.Combine(probeRoot, "create-fail");
+    Directory.CreateDirectory(createFailDir);
+    var existingSameName = Path.Combine(createFailDir, "same-name.bin");
+    File.WriteAllText(existingSameName, "existing-must-survive");
+    var deleteHookCalled = false;
+    var createFailHooks = new AppPaths.WritableProbeHooks
+    {
+        FileNameFactory = _ => "same-name.bin",
+        CreateFile = _ => throw new UnauthorizedAccessException("injected create failure"),
+        Delete = _ => { deleteHookCalled = true; },
+    };
+    ok = AppPaths.ProbeWritableDirectory(createFailDir, out probeError, createFailHooks);
+    Check("Probe: create failure classified; same-named existing file untouched and delete hook not called",
+        !ok && probeError.Contains("cannot create probe file") && !deleteHookCalled
+        && File.ReadAllText(existingSameName) == "existing-must-survive");
+
+    // Write exception: classification + own probe cleaned up + handle released.
+    var writeFailDir = Path.Combine(probeRoot, "write-fail");
+    var writeFailHooks = new AppPaths.WritableProbeHooks
+    {
+        FileNameFactory = _ => "probe-write-fail.bin",
+        Write = _ => throw new InvalidOperationException("injected write failure"),
+    };
+    ok = AppPaths.ProbeWritableDirectory(writeFailDir, out probeError, writeFailHooks);
+    Check("Probe: write failure classified and own probe removed",
+        !ok && probeError.Contains("probe write failed") && !File.Exists(Path.Combine(writeFailDir, "probe-write-fail.bin")),
+        probeError);
+
+    // Cleanup failure: classified; handle released (file can be deleted by the caller afterwards).
+    var cleanFailDir = Path.Combine(probeRoot, "clean-fail");
+    var cleanFailPath = Path.Combine(cleanFailDir, "probe-clean-fail.bin");
+    var cleanupFailHooks = new AppPaths.WritableProbeHooks
+    {
+        FileNameFactory = _ => "probe-clean-fail.bin",
+        Delete = _ => throw new IOException("injected cleanup failure"),
+    };
+    ok = AppPaths.ProbeWritableDirectory(cleanFailDir, out probeError, cleanupFailHooks);
+    var cleanupFileStillThere = File.Exists(cleanFailPath);
+    var cleanupFileDeletable = false;
+    try { if (cleanupFileStillThere) { File.Delete(cleanFailPath); } cleanupFileDeletable = !File.Exists(cleanFailPath); } catch { }
+    Check("Probe: cleanup failure classified; probe file is deletable (handle released)",
+        !ok && probeError.Contains("probe cleanup failed") && cleanupFileStillThere && cleanupFileDeletable, probeError);
+
+    // Success with a fixed name: file removed and handle released (re-create with CreateNew succeeds).
+    var releaseDir = Path.Combine(probeRoot, "release");
+    var releaseName = "probe-handle.bin";
+    ok = AppPaths.ProbeWritableDirectory(releaseDir, out probeError, new AppPaths.WritableProbeHooks { FileNameFactory = _ => releaseName });
+    var handleReleased = false;
+    if (ok)
+    {
+        try
+        {
+            using (var fs = new FileStream(Path.Combine(releaseDir, releaseName), FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                fs.WriteByte(2);
+            }
+            handleReleased = true;
+            File.Delete(Path.Combine(releaseDir, releaseName));
+        }
+        catch { }
+    }
+    Check("Probe: success removes own file and releases the handle", ok && handleReleased, probeError);
+
+    // Consecutive probes: no residue.
+    var seqDir = Path.Combine(probeRoot, "sequential");
+    var seqOk = 0;
+    for (var i = 0; i < 20; i++) { if (AppPaths.ProbeWritableDirectory(seqDir, out _)) seqOk++; }
+    Check("Probe: 20 consecutive probes succeed with no residue", seqOk == 20 && !Directory.EnumerateFiles(seqDir).Any());
+
+    // Concurrent probes: unique names, all succeed, no residue.
+    var concDir = Path.Combine(probeRoot, "concurrent");
+    var concOk = 0;
+    Parallel.For(0, 16, i => { if (AppPaths.ProbeWritableDirectory(concDir, out var concurrentError)) Interlocked.Increment(ref concOk); });
+    Check("Probe: 16 concurrent probes succeed with no residue", concOk == 16 && !Directory.EnumerateFiles(concDir).Any(), $"concOk={concOk}");
+}
+finally
+{
+    try { Directory.Delete(probeRoot, recursive: true); } catch { }
+}
+
 Console.WriteLine();
 if (failures.Count > 0)
 {

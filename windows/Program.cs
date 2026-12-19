@@ -42,6 +42,12 @@ internal static class Program
             // used, but the reason is recorded in app.log for troubleshooting.
             Logs.App.Warn($"installed marker resolution failed; using dataDir={paths.DataDir}: {AppPaths.InstalledDataDirError}");
         }
+        if (!string.IsNullOrEmpty(AppPaths.PortableDataDirProbeError))
+        {
+            // Portable probe failure (folder blocked / write / cleanup) falls back to LocalAppData;
+            // keep the classified reason in app.log (05-R4).
+            Logs.App.Warn($"portable data directory probe failed; using dataDir={paths.DataDir}: {AppPaths.PortableDataDirProbeError}$");
+        }
         var settingsStore = new SettingsStore(paths);
         if (options.Port is int portOverride && portOverride is >= 1024 and <= 65535)
         {

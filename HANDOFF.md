@@ -22,6 +22,8 @@
 
 > **Phase 06-R3（2026-12-19 下午，第三轮定向设计修订；未实施、未开始 07）**：修复总览板 CSS `display:block` 覆盖（改 `display:flex`）、重建三份内嵌 CSS 的 HTML、重导 Windows 2880×4539/Android 1840×2389 总览板、16 屏核对（Android 底栏/操作栏贴底、Windows 侧栏到底）；`verify.py` 正常 **390 PASS**，并新增实际板图检查与 `--negative-control`（对 `d1db9cb` 缺陷板同一套检查：Windows 16/34 FAIL、Android 40/66 FAIL；fixture 入库并标注非交付）。源文件语义修正：源版本检查=文件属性+身份（best-effort，不保证所有内容变化，原地覆盖可能漏检）；SHA-256 仅传输完整性、不兜底源版本；整批 0 字节仅正式传输前预检；正式传输中每文件读取前再次 revalidate，后续文件变化保留已 saved、停该文件与剩余未发送（不称整批 0 字节）；多文件后续变化进测试清单；架构/transfer-contract/UI 同步。A–F 保留、F 推荐不替换正式图标；架构/双宿主/托盘未改；未升版本/未生成 EXE/APK；旧 EXE/APK 仍旧界面。评审入口：[`docs/roadmap/06-design-review.md`](docs/roadmap/06-design-review.md)。
 
+> **Phase 05-R4 / 07（2026-12-19 下午，开发分支 `feature/phase07-app-shell`；未部署、未开始 08）**：按 `docs/LanClip-05-R4-07-Agent.md` 执行。05-R4 先提交：R4-01 回滚命令（字面量备份匹配、最终绝对脚本/目录、T17 受控执行）、R4-02 便携安全探测（随机 CreateNew、单测 52、运行时 8/8）、R4-03 最终 marker 路径（T18）、R4-04 并发目录保护（T19a–i）、R4-05 文档勘误（单独提交）；安装套件 142 passed（T0–T19）+ 预期 T0 负向失败。随后 07-A..07-G：Windows/Android 模块化 + Signal Paper 新界面（Android 已完成构建/66 测试；Windows 见 07 实现报告）、回归/互通、Windows ZIP 与 Android 预览 APK、真实截图与报告（详见 [`docs/roadmap/07-implementation-report.md`](docs/roadmap/07-implementation-report.md)）。**不部署正式版、不合并 main、不进入 08、不动真实数据/自启/防火墙/ACL。**
+
 > 用户已要求停止继续排查，先交接给下一位工程师分析。**Windows 托盘图标问题尚未解决**；0.1.2 目前是「解释 + 降级 + 提权重启入口」方案，根因仍未闭环。下面把已确认的事实、做过的实验、当前代码状态和下一步建议全部列清楚。
 
 ## 0. 一分钟摘要
