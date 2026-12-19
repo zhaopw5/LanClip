@@ -11,7 +11,18 @@ LanClip 是一个 Windows 桌面端 + Android 客户端的个人局域网协同�
 
 > 交接文档（2026-12-17）：[`HANDOFF.md`](HANDOFF.md) — 记录尚未解决的 Windows 托盘问题、已做的完整性实验、当前状态与下一步建议。
 
-## Phase 07 预览版（0.2.0-preview.1；开发分支 `feature/phase07-app-shell`，待复审，未部署）
+## Phase 07-R1 返工（0.2.0-preview.2；开发分支 `feature/phase07-app-shell`；待复审，未部署）
+
+> 2026-12-19 · 针对 `docs/LanClip-07-R1-review-plan.md` 的返工；**不合并 main、不部署正式版、不安装预览、不进入 08**。完整报告：[07-r1-rework-report.md](docs/roadmap/07-r1-rework-report.md)、[07-regression-matrix.md](docs/roadmap/07-regression-matrix.md)（§9 R1-1、§10 R1-5、最终 preview.2 节）、[HANDOFF.md](HANDOFF.md)。
+
+- **最新预览产物（本地隔离；preview.1 已被 preview.2 取代）**：
+  - Windows ZIP：`C:\Users\zpw\AppData\Local\LanClipTrayAB\phase07-r1\delivery\windows\LanClip-0.2.0-preview.2-win-x64.zip`（61,868,167 B；SHA-256 `63FC1CC1B8BCBFBC287C4D768AB36FBE31829B30703EB99FFD13DB55881BA255`）；解压目录 `...\LanClip-0.2.0-preview.2-win-x64\LanClip.exe`（FileVersion `0.2.0.2`，ProductVersion `0.2.0-preview.2+0f33a5a…`；EXE SHA-256 `7E4B0867…`；DLL `98A2F02C…`）；解压即运行，未安装。
+  - Android APK：`C:\Users\zpw\AppData\Local\LanClipTrayAB\phase07-r1\delivery\android\LanClip-android-0.2.0-preview.2.apk`（= `android\build\outputs\LanClip-android.apk`；7,280,189 B；versionCode **7** / `0.2.0-preview.2`；debug 签名同旧；SHA-256 `F2D3D123…`）；仅隔离测试设备；无真机/模拟器 → 真机 UI/互通未测。
+- **R1 修复**：① **剪贴板测试隔离**：默认 `tests/phase07` 入口全部 SKIP/不启动旧或新程序/0 次 OS 剪贴板调用/无快照；真实 E2E 仅独立会话/VM（当前无 → 未测）；替身+负向对照 runner **30/30**；`protocol_polls` 改名；详见 `tests/phase07/README.md`。② **Android 配对隔离**：pending 绑定接收方+每次配对 session；A→B 后 B 收到 A 旧文字/图片均 **0**；旧 pending 不自动发送；迟到 A 回调无效；首次分享/显式向 B 新发正常；JVM **16 类 113 例**、Lint 0 error；无设备仍标未测。③ **Windows 响应**：安全 seam（不触 OS 剪贴板）下合并刷新/增量列表/保留滚动选中；100 条×3 轮 max gap 797/562/531→**500/500/500ms**、25ms 突发 4500→500ms，100/100 有序无丢无重无回显，0 OS 剪贴板调用；原 6890ms（含真实 OS 写回显）未声称精确复现。④ **安装器**：marker 内容/身份重读核对（A→B、损坏、不可读均拒绝并保留；旧合法 marker 可升级）；写盘注入全部移入夹具、无 fixture root 时钩子全部失效；回滚非覆盖移动并报告真实 moved/backup/destination；T0–T22 **157 passed (T0–T22 + T22c/d)**；PS 5.1 与 pwsh 7 实际子进程成功/失败路径有记录。⑤ **导航/互通**：稳定 AutomationId/UIA；**100 次真实往返 = 200/200 切换**；断连 10/10、托盘 30/30、启停 10/10；新 Windows×旧 Android 协议级 9/9（模拟角色）；protocol-polls 100/100、texts 100/100、reconnect 10/10；旧真实运行/旧→新升级/真机互通仍 SKIP/未测；handles 增长为既有行为未归因、不称泄漏。
+- **已知事故与限制**：历史 QA 剪贴板事故（657 字符丢失）保留说明；本轮未读/写/恢复真实剪贴板、无新事故；真实剪贴板 E2E/旧真实基线/升级仍 SKIP；Android 无真机/模拟器（JVM/假服务/构建/Lint 以外未测）；旧 APK 降级前须清 pending；预览 exe 与截图对应关系见报告 §6/07-visual-comparison。
+- **验证摘要**：build 0 warnings；Windows 单测 52/52；安装 157 passed (T0–T22 + T22c/d)（T0–T22）；便携 9/9；build 安全 23/23；托盘 HWND 33/33、注册 41/41；安全 UI 压测 3 轮+bust；Android JVM 16 类 113 例；最终 preview.2 冒烟见矩阵最终节。
+
+## Phase 07 预览版（历史 preview.1）（0.2.0-preview.1；开发分支 `feature/phase07-app-shell`，待复审，未部署）
 
 按 [`docs/LanClip-05-R4-07-Agent.md`](docs/LanClip-05-R4-07-Agent.md) 完成 05-R4 + 07-A..07-G，**仅开发分支预览，未合并 main、未安装/替换正式版、未部署、未进入 08**。正式生产仍 0.1.3 旧界面；旧 0.1.4 隔离 EXE/APK 仍是旧界面，**不是新版交付**。
 

@@ -1,7 +1,7 @@
 # Phase 07 回归矩阵与双端兼容性验证（07-A 基线 / 07-F 验证设计）
 
 > 维护：qa-reviewer（独立 QA；本文件只做基线/验证记录，不改实现）。
-> 状态：**07-A 基线已交付（2026-12-19 15:40）；07-F old/old 协议级已跑（15:47，§5.3）；新 Windows 0.2.0-preview.1 的 07-F 独立验证已跑（16:13–16:25，§8）：旧→新升级/旧 token 免重扫、协议级 new×old、压力 100/100/10、端口/文件关闭 全部通过；导航 100 次、托盘恢复/10 次启停未完成（原因见 §8.3）；新 APK 已静态/JVM 复核（无设备）。其余组合/设备项仍为未测。**
+> 状态：**07-A 基线已交付（15:40）；07-F old/old 协议级与 0.2.0-preview.1 首轮独立验证见 §5.3/§8（历史证据；其中导航/托盘/启停未完成的项已由 §10 在 after 构建补测）。R1-1 剪贴板测试隔离已完成（16:50，§9）：默认 14 个入口全部 SKIP、runner 30/30、0 OS 剪贴板调用、0 快照，旧程序真实运行/独立会话 E2E 仍 SKIP。R1-5 在 `artifact-after`（0.2.0-preview.1+e12309e…，dll `F8E23D86…`，非最终 preview.2）安全 seam 模式下实测通过（17:13–17:25，§10）：空/1/115 定位 3/3、**100 往返=200 切换全过**、同步 20 条 seq 连续/无回显、断连 10/10、托盘恢复 30/30、启停 10/10、协议级新×旧 9/9、stress 100/100/100/10；旧→新升级复验与真机仍 SKIP/未测。**最终 preview.2 已构建并冒烟通过（§11）**：Windows ZIP `63FC1CC1…` / exe `7E4B0867…` / dll `98A2F02C…`（FileVersion 0.2.0.2 / preview.2+0f33a5a）、APK `F2D3D123…`（7,280,189 B，versionCode 7，assets zh/en 与根 locale 逐字节一致，JVM 16 类/113 例）；最终包 `r1-5-final-1730` **18 PASS/0 FAIL**（S1 0/1/115、S2 100 往返=200 切换、S4 10、S5 30、S6 10、S7；0 OS 剪贴板/0 快照）；W1/W8 最终包截图见 `evidence\phase07-r1\windows\`。旧程序真实运行/升级、真机等仍 SKIP/未测（§11.4）。
 > 基线：分支 `feature/phase07-app-shell`，提交 `d1887e4`（`docs: sync phase 06-R3 architecture status line`）。本轮工作区有 android-dev/root 的未提交并行修改（`android/`、`locale/`、`windows/`、`scripts/` 等），本 QA 不修改、不提交这些文件。
 > “新实现位置(待填)” 列在 07-B～07-E 落地后由实现者填写；设计目标名称见 `docs/roadmap/06-architecture.md` §2–§4（如 `App/ShellForm`、`Modules/Clipboard/ClipboardPage`、`shell/ForegroundSession`、`clipboard/ClipboardFragment`）。本轮均为“待填（未实现）”。
 
@@ -251,3 +251,139 @@
 3. win-dev 评估并修复/解释 `UI timer stalled for 6890ms`（100 条连续文本突发）。
 4. ~~重建 Android APK 对齐 en.json~~ → **已解决**：root 于 16:27 冻结 locale 后重建 APK（505E237A…），assets zh/en 与根 locale 逐字节一致（见 §8.4）；%LOCALAPPDATA%\LanClipTrayAB\phase07\android\ 隔离副本与 SHA256SUMS/build-info 已同步为新 APK。
 5. 旧 Windows ↔ 新 Android 协议级矩阵（old Windows + 模拟 new Android role）与（若有设备/模拟器）真机新新互通。
+
+## 9. R1-1 剪贴板测试隔离（2026-12-19 16:50；qa-reviewer；P1 先行项，已完成）
+
+> 依据 `docs/LanClip-07-R1-review-plan.md` §1 / `docs/roadmap/07-r1-rework-plan.md` R1-1。**默认模式不访问日常桌面系统剪贴板；不快照；不恢复；不启动旧程序；不落盘真实快照。**
+> 验证：`pwsh -NoProfile -File tests\phase07\verify-r1-1-safe-defaults.ps1` → runId `r1-1-safe-defaults-20261219-170017`，**30 PASS / 0 FAIL**；guard `osClipboardCalls=0; snapshots=0`，runner 自身 `osReads=0 osWrites=0 osRestores=0 snapshots=0`。证据 `.tmp\phase07\logs\r1-1-safe-defaults-20261219-170017\`。完整审计表/说明见 `tests\phase07\README.md`「R1-1 剪贴板测试隔离」。
+> 本轮只改 `tests/phase07/**`（新增 guard/selftest/runner/fixture/3 个新 probe 等）与本矩阵/README；**未改应用源码、截图、07-visual-comparison、HANDOFF/CHANGELOG/README**；未 commit/push；**未运行任何旧基线/压力/互通真实脚本**（只运行默认 SKIP 入口与不触剪贴板的 selftest）。
+
+### 9.1 入口审计（静态；修复前行号对应 e12309e 工作副本）
+
+| 入口 | 启动真实程序 | 系统剪贴板路径（修复前） | 修复后默认模式 |
+|---|---|---|---|
+| `baseline-windows.ps1` | 旧 0.1.4 | L333–343 文本快照→`clipboard-snapshot.b64`；L76–93 直接 Clipboard helper（文本/图片 STA）；L345–356 三重回退恢复；L725–738 finally 恢复；R3 POST `/api/clips` 触发旧服务写剪贴板 | **SKIP（启动/复制/建 runRoot 前）**；快照/恢复/raw helper 全部移除→guard 包装；无 sentinel 写入默认路径 |
+| `verify-07f-new-windows.ps1` | 旧 0.1.4 + 新 0.2.0 | L198–203 文本快照；L71–95 helper+Restore（L87–95）；L466–472 finally 恢复；P1a 旧程序/旧 POST；P2/P3 调 interop/stress；interop `--check-clipboard` 读剪贴板 | **SKIP**；删除快照/恢复/raw helper；`--pages`→`--protocol-polls`；旧程序步骤仅独立会话 |
+| `run-07f-baseline.ps1` | 旧 0.1.4 | 启动旧程序 + interop/stress POST→旧服务写剪贴板 | **SKIP**；`--protocol-polls` |
+| `stress-protocol.py` | 否（对运行实例） | `clipboard_get_text`/`set_clipboard_text` 快照/恢复；POST `/api/clips`→服务端写剪贴板；`pages` 命名误导 | **SKIP（不读 token/不发请求）**；删快照/恢复；`pages`→**`protocol_polls`**（`--protocol-polls`；`--pages` 废弃别名+提示） |
+| `interop-matrix.py` | 否 | `clipboard_get_text`/`set_clipboard_text` 快照/恢复；`--check-clipboard` 读剪贴板；POST `/api/clips` | **SKIP**；删快照/恢复；`--check-clipboard` 仅独立会话；`--android-role` 明确协议模拟 |
+| `probe-uia/dialog/link/link2/settings.ps1` | 旧 0.1.4 | 脚本无直接调用；旧程序 listener 事件可读系统剪贴板 | **SKIP（启动前）** |
+| `probe-new-ui/devices/nav.ps1` | 新 0.2.0 | 脚本无直接调用；新程序 listener | **SKIP（启动前；待安全接缝）** |
+| `uia-invoke.ps1` | 否（UIA helper） | 无 | 不设 gate；静态扫描含它 0 命中 |
+| `clipboard-safety.ps1`（新） | — | 唯一 raw OS 剪贴板 PS 模块；默认 throw `CLIPBOARD_GUARD_DENIED` + 计数、**不调 OS**；仅 isolated-session+VM 可达 backend | 默认 deny |
+| `clipboard_gateway.py`（新） | — | 唯一 Python OS backend（lazy，仅 isolated）；默认 deny；`InMemoryClipboard` 替身 + `decide_restore` 永不盲写 | 默认 deny；18 selftest |
+| `test_clipboard_safety.py`（新） | — | 无 OS；18 用例 | PASS |
+| `verify-r1-1-safe-defaults.ps1`（新） | 否 | 无 OS；tripwire+默认入口+负向对照+白名单 | 30/30 PASS |
+| `fixtures/negative-control/rogue-clipboard.ps1`（新） | — | 故意 raw `Get-Clipboard`/`Set-Clipboard`/`[Windows.Forms.Clipboard]`；**永不执行** | 被 tripwire 命中 5 模式（预期） |
+
+### 9.2 修复与负向对照
+
+1. **默认安全 gate**：14 个入口默认在启动/复制/建目录/读 token/联网/剪贴板调用之前输出 `SKIP <entry> : <reason>` + `CLIPBOARD_GUARD: safeMode=True; osClipboardCalls=0; ... snapshots=0; deniedAttempts=0`，exit 0。旧程序只允许独立会话/VM；新程序需安全接缝（本轮静态检查源码尚无 `LANCLIP_TEST_SUPPRESS_OS_CLIPBOARD`；win-dev 正在实现 → 未就绪，**新程序真实运行也 SKIP**）；`LANCLIP_TEST_SUPPRESS_OS_CLIPBOARD=1` 单独**不授权**测试进程读剪贴板（S3.2）。
+2. **取消全部真实快照/恢复**：删除文本快照、`clipboard-snapshot.b64`、`Restore-ClipboardText`、三重回退写回、`--no-clipboard-restore`；脚本无 snapshot writer（S5.4/S5.5），`.tmp/phase07/logs` 与 `tests/phase07` 无 `.b64`/snapshot 文件（S5.1）。
+3. **证据白名单**：SKIP 记录仅 entry/status/reason/guard/timestamp；`--out` skip JSON 白名单字段；runner 断言证据目录无 history/devices/tokens/base64/snapshot/image 文件、日志无 Bearer token/快照引用/原始 text 字段（S5.2/S5.3）。
+4. **命名**：`stress-protocol.py` `pages`→`protocol_polls` / `--protocol-polls`（`--pages` 仅废弃别名 + 提示“HTTP 轮询非页面导航”）；`verify-07f` 同步 `-ProtocolPolls`。
+5. **负向对照 / 替身场景（18+）**：默认 gateway read/write/restore 全 `CLIPBOARD_GUARD_DENIED`、fake backend 调用 0、denied=3、osCalls=0；**未加 guard 的意外调用会抛异常并 FAIL**；seam-only 与 isolation-无-VM 均仍拒绝。内存替身覆盖：无文本 / 仅图片 / 文件列表 / 多格式(text+rich) / 读取异常必须失败 / 测试中用户复制新内容→恢复被拒且保留用户新内容（generation 校验）/ 恢复失败→失败不写 / 子进程退出→不写 / 不支持格式→不盲写 / 无快照→不写 / 仅文本未变化→可恢复；evidence_view 不含 raw/base64；非白名单 key 被拒。
+6. **静态 tripwire 负向**：扫描 14 个入口 `Get-Clipboard`/`Set-Clipboard`/`Windows.Forms.Clipboard`/`clipboard_get_text`/`clipboard-snapshot` 等 0 命中；负向 fixture 命中 5 个模式（证明意外 raw 调用可被抓到）。
+
+### 9.3 默认入口实测（安全模式；无真实剪贴板访问）
+
+- 14 个默认入口（`baseline-windows.ps1`、`verify-07f-new-windows.ps1`、`run-07f-baseline.ps1`、8 个 probe、`stress-protocol.py`、`interop-matrix.py`）逐个执行 → **全部 exit 0 + `SKIP` + guard 全 0**；每次前后无新 `LanClip.exe`、无新 `qa-*` 目录（S4/S6.1）；Python selftest 18/18；PS 负向 caught=3/fake=0；无 snapshot 文件；runner 自身 0 OS 调用（S6.2）。
+- **SKIP 清单（当前不可用，保持 SKIP，不得故意覆盖日常剪贴板验证）**：
+  - 旧 0.1.4 全部真实运行（旧基线 72 项、旧→新升级 P1a、old/old 互通）——旧程序无法注入替身；仅独立测试会话/VM（当前无）。
+  - 新 Windows 协议压力/互通/新 UI 真实运行（verify-07f P1b–P7、stress、interop、run-07f-baseline、probe-new-*）——`LANCLIP_TEST_SUPPRESS_OS_CLIPBOARD` 安全接缝尚未落地；就绪后仅对新程序启用并须断言接缝生效且无 OS 剪贴板读写、不读回系统剪贴板、无快照恢复。
+  - 独立测试会话/VM 真实 E2E——当前仅日常桌面，无法 attest；`clipboard-safety.ps1` isolated backend 路径**未执行未验证**。
+  - 真实剪贴板格式保留（图片/文件列表/富文本）——R1-1 起不再承诺快照/恢复；只在内存替身证明“拒绝盲写”。
+- 事故记录保留：`.tmp/phase07/baseline/clipboard-incident.md`（2026-12-19 15:31，657 字符原剪贴板文本丢失）。报告/矩阵/证据无真实剪贴板正文/快照/令牌。
+
+### 9.4 交接（R1-5 前置）
+
+- 待 win-dev 落地安全接缝并给 **R1-5 稳定 UIA 选择器**（真实 Button 派生 + 稳定 AutomationId/Name + hwnd；按名+类型+hwnd/窗口归属，且每次点击后断言目标页独有控件/标题变化、0 次切换必须 FAIL）；先验证空历史/1 条/115 条定位，再跑 100 次真实页面往返（明确“往返=两次切换”并记录实际次数）、托盘隐藏恢复 30、启停 10、断网恢复 10（安全模式下，带 `LANCLIP_TEST_SUPPRESS_OS_CLIPBOARD=1` + 遥测/日志；不与 win-dev/root 托盘测试同时占用图标）。
+- 旧 Windows ↔ 新 Android、新↔新：无设备只能协议级/JVM/静态；真机项保持未测。
+- 修复提交建议（由 root 汇总，qa 不 commit）：`test(phase07): R1-1 clipboard-safe defaults, gateway negative controls and SKIP gates`。
+
+## 10. R1-5 导航 / 互通 / 稳定性 — after 构建（`artifact-after`）安全 seam 模式实测（2026-12-19 17:13–17:25；qa-reviewer）
+
+> 构建：`%LOCALAPPDATA%\LanClipTrayAB\phase07\win-r1\artifact-after\` — exe `5E55D7521C2820DE3CD3E8CB5AD1B95CB1CD867F666FAF9DB3BBF497831D8F1C`、dll `F8E23D8666BC60E342E0A5D98E7C6F92B9C9B2DB31DCF6396A8E0D3CB5489876`、ProductVersion `0.2.0-preview.1+e12309e…`（**root 之后 bump preview.2/重建，哈希会变；本表不是最终包身份**）。
+> 安全：`verify-r1-5-new-windows.ps1 -SeamMode` 只启新程序并注入 `LANCLIP_TEST_SUPPRESS_OS_CLIPBOARD=1` + `LANCLIP_TEST_UI_TELEMETRY=1`；**POST 前先核对 seam 日志，缺则中止不发请求**；测试进程 0 次 OS 剪贴板调用、无快照/恢复；**不启动旧 0.1.4**；与 win-dev 协调了托盘时段（其 after 三轮 + tray suites 完成后 CLEAR，我 17:13–17:25 独占；win-dev tray suites：`test-tray-hwnd` 33/33、`test-tray-registration` 41/41，带 seam env）。完整说明/限制见 `tests\phase07\README.md`「R1-5」。
+> 证据：`.tmp\phase07\logs\run-r1-5-after-1714\`、`run-r1-5-after-tray-1723\`、`run-r1-5-after-proto-1725\`（transcript/result/applogs/devices.masked/interop-seam/stress-seam）；runRoot 已清理、无 token/快照/历史副本。
+
+| runId | 覆盖 | 结果 |
+|---|---|---|
+| `r1-5-after-1714` | S0；S1 0/1/115；**S2 100 往返=200 切换**；S3；S4 断连 10；S5 首试；S6 10；S7 | **17 PASS / 1 FAIL**：仅 S5 脚本日志计数断言失败（非 App 失败，见下）；其余全过 |
+| `r1-5-after-tray-1723` | S0；**S5 托盘 30/30**；**S6 10/10**；S7 | **9 PASS / 0 FAIL**；runRoot 清理 |
+| `r1-5-after-proto-1725` | S0；**S2.5 interop（seam）**；**S2.6 stress（seam）**；S4 10/10；S7 | **10 PASS / 0 FAIL**；runRoot 清理 |
+
+### 10.1 导航 100 往返（S1/S2）— 通过
+
+- **定义**：1 次往返 = 2 次真实切换（剪贴板→目标页→剪贴板）；前 50 次目标=文件传输，后 50 次=设备；共 **100 往返 = 200 次切换**；始页=剪贴板、末页=剪贴板。
+- **选择器修复**：after 的侧栏 5 项为真实 `Button`：`Name`=本地化文本、`AutomationId`=`nav-clipboard`/`nav-files`/`nav-devices`/`nav-settings`/`nav-logs`、hwnd 非 0。脚本改为 **AutomationId 优先 + 本地化 Name + 侧栏几何 + hwnd**（兼容 Pane），从 RootElement 全树枚举（含 dialog）；**不依赖 ControlType.Button**。页面独有可访问标记：剪贴板=`发送当前剪贴板`（auto btn-send-current）；文件=`返回剪贴板`/`查看设备配对`；设备=`配对二维码`(pairing-qr)/`电脑地址`(combo-address)；不使用自绘标题或可滚动列表。**每次点击前页面≠目标页；点击后必须变为目标页，否则 FAIL；before==目标页不算切换**。
+- **S1 定位自测**：0 / 1 / 115 条合成历史各 3 次切换（剪贴板→文件传输→设备→剪贴板）**全部 3/3 PASS**，每次 `navigate page=` 计数 +3；115 条 3/3 通过（after 上 115 点击不再 miss；artifact-before 曾有 1 次点击设备未切页，已由脚本 settle/降频+after 验证解决）。115 条 17:14:01→17:14:08（含启动/退出）。
+- **S2 实测**：**200/200 次切换通过，0 失败；实际计数=200；telemetry `navigate page=` delta=200**；`failures=[]`。用时 17:14:11→17:18:49 ≈ **278 s**（≈1.39 s/往返，含每步 UIA 断言与 20 次 POST）；进度日志 `20/20 → … → 200/200`。
+- **S3 持续同步**：每 5 轮 POST 1 条（共 20 条）；seq **2..21 连续**、20 条全 source=phone、无重、无 PC 回显；`server.log` `phone clip stored; OS clipboard apply suppressed by test seam`=**20/20**；无真实写剪贴板/监听器注册行。独立计数：app.log `LAN service listening on port`=1、`clipboard message window created`=1、`tray message window created`=1；clipboard.log `clipboard format listener skipped`=1；OS 监听该 PID=1 端口==port、PID 22536 不变。telemetry `tick gap_ms` 564 样本、**最大 516 ms**、`history_reload` 119（观察；1500 ms 阈值属 R1-3）；`bytes=112835`。
+
+### 10.2 断连 / 托盘 / 启停（S4/S5/S6）— 通过（含一次脚本误报修正）
+
+- **S4 断连恢复 10/10**（1714 与 1725）：每轮发起 `after=cur&wait=15` 长轮询→0.35 s 关 socket→普通 GET 200 且空；同 PID、1 listener、`LAN service listening` 仍 1。
+- **S5 托盘隐藏恢复 30/30**（1723）：关闭框→`最小化到托盘`→主窗隐藏（`window hidden to tray` +1）→同 exe/data/port 二次启动→`activation request received from a second launch` +1 且主窗可见→二次进程退出；**tray HWND 0x14E07F0 不变、IsWindow、GetRect hr=0、同 PID 4864、listener 1**；`hiddenDelta=30, showDelta=30`。观察：handles 664→784（+120/30 轮）、threads 36→32、WS 115 MB。win-dev 用同一脚本在 `artifact-before`（seam+telemetry、无 R1-3 UI/nav 改动）跑 S5 30/30：handles 661→794（+133，~4.4/轮）、threads 36→36 → 同量级，**为既有“关闭框+ShowInTaskbar/HWND 重建”路径，非 R1-3 引入**；未继续归因、不称泄漏（证据 `.tmp\phase07\logs\run-r1-5-before-tray-handle\`、`win-r1-3/SUMMARY.md`）。
+- **S5 首试 FAIL 说明（1714）**：脚本只计旧文案 `showing main window on request from a second launch`；after 一次恢复同时打 `activation request…` 与 `showing main window…` 两行（showDelta=2），断言 `showBefore+1` 永不成立→`shown=False` 并 break。日志显示 cycle1 已恢复（activation 行 + 新 mainHwnd）。改为只计 `activation request…` 后 1723 30/30。**非 App 缺陷**。
+- **S6 退出/重开 10/10**（1714 与 1723）：`退出程序`→进程退出（`LanClip exit`+`process exit`）→端口释放→重开→ping 200、tray init、1 listener、`latestSeq` 保留、seam 仍生效。
+- **S7**：最终退出/端口释放；数据目录仅 settings/devices/history/seq/media/logs（含 ui-telemetry.log），无 transfers/security/.part/.key/.pem/.crt；文件/传输路由 404、无 8766（S0.4）；测试进程 guard `osClipboardCalls=0; snapshots=0`。
+
+### 10.3 协议矩阵（S2.5/S2.6，seam）— 通过（协议级，非真机）
+
+- **新 Windows × 旧 Android 协议角色**：`interop-matrix.py --windows new --android-role old --seam-mode` → **9/9 已执行检查 PASS、0 FAIL**；第 10 项“读系统剪贴板回读”在 seam 下**故意省略**（不得读 OS 剪贴板）。**Android 角色为协议模拟，不是旧 APK 真机**。
+- **stress seam**：protocol-polls **100/100**（1.9 s；纯 HTTP 读轮询，**不是页面导航**）；texts **100/100**（seq 5..104 连续、读回 100、有序、无重、无 PC 回显，1.38 s；seq 2..4 来自 interop）；reconnect **10/10**（6.13 s）；errors=0；POST 后 seam 证据仍满足。
+- **四组合现状（R1-1 安全模式后）**：旧×旧 = 历史 §5.3/§8 证据，R1-1 起**默认 SKIP**（旧程序只能独立会话/VM，本轮未重跑）；新×旧 = 本次 **协议级 9/9**（旧 Android 角色模拟；真实旧 APK 未运行）；旧×新 = **未测**（旧 Windows 只能独立会话 + 无新 Android 真机；`--windows old --android-role new` 未跑）；新×新 = **未测**（无设备/emulator；Android R1-2 的 JVM/假服务不冒充真机）。
+- **旧→新升级复验**：**未做（SKIP）** —— 需启动旧 0.1.4 写剪贴板；历史 §8 P1 升级证据保留为历史（旧构建 0.2.0-preview.1+e12309e 的旧数据升级），本轮 after 的升级路径未重跑、不冒充。
+
+### 10.4 未测 / 待 final rebuild
+
+- ~~最终 preview.2 ZIP/APK 同代码提交核对~~ → **已完成（§11）**：最终 preview.2（`0f33a5a`）包身份、ZIP 内 exe/dll 哈希、APK assets/locale/JVM、最终包全量 R1-5 冒烟（18/0）、W1/W8 截图均见 §11；`artifact-after`（F8E23D86…/5E55D752…，preview.1）保留为 R1 修复构建证据。
+- **Android 真机/模拟器**：未测（无设备/AVD，未装 emulator、未覆盖日用手机）；新×新、旧×新真机均未测；Android R1-2 的 JVM/假服务证据另见 `android/PHASE07-R1-2-EVIDENCE.md`（未由本报告独立复跑）。
+- **真实鼠标托盘右键/菜单 30 轮、`--minimized`**：本轮 S5 是关闭框→托盘→二次启动 30 轮（UIA/PostMessage）；托盘菜单/真实鼠标由 win-dev `test-tray-hwnd` 33/33、`test-tray-registration` 41/41（artifact-after、seam env）覆盖；未与我的 S5 同时运行。
+- after 版上的设置/语言/清空历史/复制地址/点击历史卡片等交互未在 R1-5 重跑（历史/探针证据；不冒充）。R1-3 的 timer 阈值结论见 `docs/roadmap/evidence/phase07/win-r1-3/SUMMARY.md`（本报告只记 S2 观察 max tick gap 516 ms）。
+- **S5 观察（已 A/B）**：after handles 664→784（+120/30 轮）；win-dev 在 artifact-before 跑同样 30 轮：661→794（+133，30/30 PASS）→ 既有关闭框/HWND 重建路径的既有行为，不是 R1-3 引入；未继续归因，不称泄漏（证据 `.tmp\phase07\logs\run-r1-5-before-tray-handle\`、`win-r1-3/SUMMARY.md`）。
+
+## 11. 最终 preview.2 预览包冒烟 + 实际截图（2026-12-19 17:29–17:38；qa-reviewer）
+
+> 构建提交 **`0f33a5a83d47cb9a16287b6f4161a89e508a8d41`**（release bump：preview.2 / Windows FileVersion 0.2.0.2 / Android versionCode 7）；文档提交晚于构建，**交付 HEAD 由 root 汇总**。预览包位于 `%LOCALAPPDATA%\LanClipTrayAB\phase07-r1\delivery\`（非仓库工作区，未安装/未部署）。
+> 冒烟沿用 **安全 seam 模式**（`-SeamMode`：`LANCLIP_TEST_SUPPRESS_OS_CLIPBOARD=1`+`LANCLIP_TEST_UI_TELEMETRY=1`；POST 前核对 seam 日志；测试进程 0 OS 剪贴板调用、无快照/恢复；不启动旧 0.1.4）；与 win-dev 约定其不在时段内启动 LanClip/托盘；自建 runRoot，结束清理，无残留进程。
+
+### 11.1 包身份（独立核对）
+
+| 产物 | 大小 / 哈希 / 版本 |
+|---|---|
+| Windows 解压目录（冒烟 `-Artifact`） | `...\phase07-r1\delivery\windows\LanClip-0.2.0-preview.2-win-x64\` |
+| `LanClip.exe` | 230,400 B；SHA-256 `7E4B0867343E354CB2911BA913D00605587A052CA7B96AD9922341A09353856B` |
+| `LanClip.dll` | 507,392 B；SHA-256 `98A2F02C7674CB8693F2EF1103877CC3EBCFCEB87D369236888C6E6CFAE94B7B`；FileVersion **0.2.0.2**；ProductVersion **0.2.0-preview.2+0f33a5a83d47cb9a16287b6f4161a89e508a8d41** |
+| Windows ZIP | 61,868,167 B；SHA-256 `63FC1CC1B8BCBFBC287C4D768AB36FBE31829B30703EB99FFD13DB55881BA255`；**ZIP 内 `LanClip.exe`/`LanClip.dll` 字节哈希 = 解压目录 = 上表**（zipfile 独立读回） |
+| Android APK | `...\delivery\android\LanClip-android-0.2.0-preview.2.apk` = `android\build\outputs\LanClip-android.apk`；7,280,189 B；SHA-256 `F2D3D1235196D6B716288CC08E2D5D07A455901AF32A6A198EDF7D679DCB117C`；versionCode 7 / 0.2.0-preview.2（root/Android 记录；`aapt`/签名未由我独立复核） |
+| APK 共享 locale | `assets/zh.json` 与根 `locale/zh.json` **逐字节一致**（29,746 B，sha 前缀 `2be2f471…`）；`assets/en.json` 与根 `locale/en.json` **逐字节一致**（29,800 B，`069ac8bf…`）→ 上一轮 preview.1 的 8 个 `windows.shell.devices.*` 英文差异已消失（R1-2 locale 变更后重建） |
+| Android JVM 结果（读现有 XML） | `testDebugUnitTest`：**16 类 / 113 例 / 0 failures / 0 errors / 0 skipped**（R1-2 新增假服务/绑定用例；未由我重跑 Gradle；无设备/AVD → 真机项仍**未测**，不冒充） |
+
+### 11.2 最终包 R1-5 冒烟 — runId `r1-5-final-1730`（18 PASS / 0 FAIL，424.3 s）
+
+证据：`.tmp\phase07\logs\run-r1-5-final-1730\`（transcript.log、result.json、applogs/ 各 dataDir 的 app/server/clipboard/ui-telemetry 日志副本、devices.masked.json；**无 history/token/快照/图片**）；runRoot `qa-r1-5-final-1730` 已清理；控制台 `last-r1-5-final-console.log`。S0.1 断言为 root 在 `0f33a5a` 更新的 **preview.2 / 0.2.0.2**，通过；seam 证据（POST 前）`test seams active: suppressOsClipboard=True; uiTelemetry=True`、`clipboard format listener skipped…`、`osClipboardSuppressed=True`、无 listener registered/真实写剪贴板行。
+
+- **S1 定位自测**：0 / 1 / 115 条合成历史各 3 次真实切换（剪贴板→文件传输→设备→剪贴板）**全部 3/3 PASS**，每数据集 `navigate page=` delta=3（115 条 17:30:14→17:30:21 约 7.1 s 含启动/退出）。
+- **S2 100 次真实页面往返 = 200 次切换**：**200/200 通过、0 失败**；始页=剪贴板、末页=剪贴板；实际计数=200；telemetry `navigate page=` delta=**200**；`failures=[]`；17:30:25→17:35:13 ≈ **288 s**（含 20 次 POST 与每步页面独有标记断言）。
+- **S3 同步/日志**：20 条合成手机文本（每 5 轮 1 条）→ seq **2..21 连续**、读回 20、全部 source=phone、无重、无 PC 回显；`server.log` seam suppressed **20/20**；无真实 listener/写剪贴板行；service-listening=1、clipboard-msg-window=1、tray-msg-window=1、listener-skip=1；OS 仅 1 监听端口（pid 10336 不变）；telemetry `tick gap_ms` 582 样本、**max 516 ms**、`history_reload` 120（观察；1500ms 阈值/R1-3 对比见 win-r1-3/SUMMARY，其 before/after 是 preview.1 artifact-before/after；本最终包只观察）。
+- **S4 断连恢复**：10/10；同 PID、1 listener、service start 计数不变。
+- **S5 托盘恢复 30/30**：tray HWND **0x5506B2（5572274）**全程不变+IsWindow+GetRect S_OK；hidden/show delta=30/30；同 PID；listener 1；handles 715→817（+102，与前次 after 664→784 / before 661→794 同量级，既有“关闭框+HWND 重建”路径，非 R1-3 引入）、threads 31→31。
+- **S6 退出/重开 10/10**：端口释放、`latestSeq=21` 保留、1 listener、seam 仍生效；**S7** 最终退出/端口释放/数据目录无 transfers/security/.part；路由 404/无 8766（S0.4）；guard `osClipboardCalls=0; snapshots=0`。
+- **最终包上未复跑**：S2.5 interop（新 Windows × 旧 Android 协议角色 9/9）与 S2.6 stress（protocol-polls 100/100、texts 100/100、reconnect 10/10）**已在 `artifact-after`（同修复代码、同 seam；dll F8E23D86…）通过**，最终 preview.2 只 bump 版本/重建、未在最终包重复跑这两项；旧 0.1.4/旧→新升级仍 **SKIP**；Android 真机/模拟器仍**未测**；真实鼠标托盘菜单/`--minimized` 未在最终包重跑（win-dev tray suites 在 artifact-after）。
+
+### 11.3 最终包实际截图（W1 / W8；安全 seam + 合成数据）
+
+| 文件 | 尺寸/大小/SHA-256 | 内容 |
+|---|---|---|
+| `docs\roadmap\evidence\phase07-r1\windows\w1-clipboard-preview2.png` | 1718×995；101,124 B；`1DBDF04FD8170462CE68F682D6D03DDAF598B2B68ED6D0E8DA49A2D465718E3C` | 最终 preview.2 **W1 剪贴板页**：4 条合成历史（3 条文字含中文/emoji + 1 张合成 640×360 抽象 PNG 图片卡片）；侧栏/底栏显示 `QA-PREVIEW2-PC`、`预览版 0.2.0-preview.2`；设备栏 `手机A/手机B`（离线，合成）；无真实 IP/令牌/用户名/桌面 |
+| `docs\roadmap\evidence\phase07-r1\windows\w8-files-preview2.png` | 1718×995；71,752 B；`4D47262E7FA467A98FD0F00C80FF708A366877E4D94B4CB9D4267B60439C517D` | 最终 preview.2 **W8 文件传输占位页**：`NOT YET AVAILABLE · 暂未启用` / `文件传输将在后续版本启用` / `返回剪贴板` / `查看设备配对`；同样显示 `预览版 0.2.0-preview.2` |
+
+- 采集：`LANCLIP_TEST_SUPPRESS_OS_CLIPBOARD=1`+`LANCLIP_TEST_UI_TELEMETRY=1`；启动**最终 delivery 目录的隔离副本**（自建 `qa-r1-5-shots-173731\app`；脚本先复制）；合成数据在 runRoot（4 条历史/2 设备/1 图片；`QA-PREVIEW2-PC`/`手机A`/`手机B`；tokenHash 为占位 hex，非真实）；`clipboard.log` 有 `clipboard format listener skipped`；**无 OS 剪贴板调用**。
+- 抓取方式：`win-dev\tools\capture.ps1`（Win32 **PrintWindow flag=2**，仅捕获 LanClip 主窗 `hwnd=0x6B0844`，**非屏幕截图**；`printWindow=True`；`1718×995`）；W1→UIA PostClick `nav-files`→页面标记 `返回剪贴板` 出现后截 W8；日志 `.tmp\phase07\logs\capture-final-preview2.log`（脚本 `.tmp\phase07\capture-final-preview2.ps1` 为一次性采集脚本，未改源码）。**逐张目视核对**（read_image）：内容为最终版 UI、无桌面/任务栏/其他窗口/真实信息；W1 中 emoji 显示为系统字形（🌏/✅ 小图标），与 R1-0 截图观感一致。**未改原 21 张 R1-0 PNG、未恢复 W2 原图、未改 `07-visual-comparison.md`**；两图仅覆盖最终包 W1/W8，其余 19+2 张 R1-0 截图对应关系仍以 `07-visual-comparison.md` 为准（root 维护）。
+- runRoot `qa-r1-5-shots-173731` 已清理；无自建 LanClip 进程残留。
+
+### 11.4 最终状态（R1-5 结论）
+
+**最终 preview.2 包上：S0/S1(0,1,115)/S2(100 往返=200 切换)/S3/S4(10)/S5(30)/S6(10)/S7 全 PASS（18/0）；W1/W8 真实运行截图已补（合成数据、仅窗口内容）。** 仍 **SKIP/未测**：旧 0.1.4 真实运行与旧→新升级（仅独立会话/VM）、Android 真机/模拟器与旧×新、真实鼠标托盘菜单/`--minimized` 在最终包（win-dev tray suites 于 artifact-after）、interop/stress 在最终包（artifact-after 通过，同代码同 seam）、以及 R1-4 安装器项（root/其他子任务范围）。交付 HEAD 与 final 文档索引由 root 汇总。

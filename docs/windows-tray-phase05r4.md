@@ -85,3 +85,12 @@
 - 结果（以实际日志为准）：`IntegrityRidTests` **52/52**；安装套件 **142 passed**（T0–T19，另有 T0 预期的 `FAIL T0 negative control` 1 行，不计入失败数）；便携探测运行时脚本 **9/9**（见执行日志）；回归 `test-build-safety.ps1`、`test-tray-hwnd.ps1`、`test-tray-registration.ps1`、`test-marker-parser.ps1` 结果见 07 实现报告（05-R4 构建上复跑）。旧版 97 项/390 项仅历史参考，不硬编码。
 - 隔离验证构建（**仅测试/基线，不是部署/交付**）：见 07 报告中的 `%LOCALAPPDATA%\LanClipTrayAB\phase05r4\artifact` 与基线副本；未写 `dist/`、未安装、未替换生产 0.1.3、未动真实数据/自启/防火墙/ACL。
 - 未验证/限制：真实 Explorer 重启、真实鼠标托盘（沿用之前未验证项）；T19 的并发注入由环境变量测试钩子构造（不通过改 ACL/权限/外部未知进程）；测试脚本 `test-install-migration.ps1` 使用 UTF-8 BOM 以在 PS5.1 中正确读写含中文路径的 marker/日志（此前无 BOM 的 PS5.1 ANSI 解码会误判，已修）。
+
+
+## 7. Phase 07-R1 增补（2026-12-19；安装器目录归属与回滚，提交 `8a1aa95` + T22c/d 跟进）
+
+- **归属核对升级**：`Get-InstallDirOwnership` 仅把可读且合法的 LanClip marker（format 1/2 或 Legacy）判为 `Marked`；预检记录 marker SHA-256/长度/Status/Format/DataDir，移动前重读并核对。预检后 marker 被改成另一合法 B、损坏（Malformed）或独占锁不可读 → 拒绝并保留目标全部内容（无 backup/staging/failed）；合法不变 marker 与旧 Legacy 正常升级。实测 T20a–e。
+- **测试写盘注入迁移**：installer 不再写/删/创建任何目标内容作为测试钩子；并发由夹具在显式 pause 点（`before-revalidate`/`after-backup`/`after-empty-install`/`before-app-move`/`before-data-commit`/`after-data-empty-check`/`after-empty-data`/`rollback-after-current-moved`）执行。所有 race/fail 钩子（`LANCLIP_TEST_*`）仅在 `LANCLIP_TEST_FIXTURE_ROOT` 存在时生效；单独继承全部测试变量不改变/不失败普通升级（T20f）。
+- **回滚**：`Invoke-Rollback` 使用 `[IO.Directory]::Move`（非覆盖）；回滚期间目标重建为目录或文件时恢复失败，保留并报告 moved-current 树、backup 树、当前 destination 类型与位置，不嵌套、不覆盖、不删除未知内容；仅当目标不存在时才尝试移回当前树，并报告成功/失败。T21a/T21b 解析并验证真实路径与树内容。
+- **实际子进程版本**：installer 输出 `Runtime: PowerShell <版本> (<Edition>)`；T22a/b 实际 child Windows PowerShell 5.1.26100 与 pwsh 7 安装成功 exit 0；T22c/d 畸形 marker 失败路径两运行时均非零退出并报告错误、目标保留。**外层安装套件使用 Windows PowerShell 5.1 运行 155 passed（T0–T22 + 预期 T0 负向 1 行）**；外层 pwsh7 全量套件未完成（夹具 helper/PSModulePath 限制；已加桥接但未重跑完整），不声称外层 pwsh7 全量通过。
+- **回归**：T17–T19 全部保留（T19 改为夹具驱动），T20a–f、T21a–b、T22a–d 新增；未触碰正式安装/真实数据/自启/ACL/防火墙；只改 `scripts/install-windows.ps1` 与 `tests/windows/test-install-migration.ps1`（见 R1-4 提交与 `07-r1-rework-report.md` §4）。

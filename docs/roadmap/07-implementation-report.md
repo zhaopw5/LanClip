@@ -4,6 +4,8 @@
 >
 > 本文件、回归/视觉证据与预览包为本轮最终交付；完整提交 SHA/比较链接见交付回复与 HANDOFF（07 分组提交包含：07-A 基线、Android、Windows、07-F/H 文档与证据；05-R4 已先行提交 `af46d65`/`6f67bb0`/`b90fea0`）。
 
+> **Phase 07-R1 返工（2026-12-19，preview.2，构建代码 SHA `0f33a5a`）**：本报告是 preview.1 的 07 交付记录（其中 Windows 响应 `UI timer stalled for 6890ms`、剪贴板测试事故、旧真实基线等作为历史证据保留）。复审返工见 [`07-r1-rework-report.md`](07-r1-rework-report.md)：默认测试不再触系统剪贴板（真实 E2E/旧真实运行 SKIP）；Android 旧分享跨电脑误发修复（JVM 113 例）；Windows 安全 seam 合并刷新/增量列表（100 条×3 轮 max gap 500ms、无 `UI timer stalled`；原 6890ms 未精确复现，OS 写回显排除）；安装器 marker 内容核对/夹具注入/回滚报告（T0–T22 155 passed）；真实导航 100 往返=200/200 切换、断连 10/10、托盘 30/30、启停 10/10；新×旧协议级 9/9（模拟角色）；真机互通/真实剪贴板 E2E/旧真实运行仍未测/SKIP。**最终交付预览为 preview.2**（Windows ZIP SHA `63FC1CC1…` / EXE `7E4B0867…`；Android APK `F2D3D123…`，versionCode 7/7,280,189 B）；preview.1 包/哈希均为历史，不当作本轮最终包。
+
 ## 1. 交付一览
 
 | 项 | 结果 |

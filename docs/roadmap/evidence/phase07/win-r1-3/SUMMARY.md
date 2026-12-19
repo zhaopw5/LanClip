@@ -216,6 +216,17 @@ so the same overload keeps the timer at its 500 ms cadence and the app accepts t
   `activation request received…` and `showing main window on request…`; switching the assertion to the
   `activation request…` line made S5 30/30. Not a product change and not related to R1-3 (those two log
   lines already exist in `ShellForm`; win-dev did not touch the activation/tray path).
+- **Final preview.2 package smoke (qa-reviewer, `run-r1-5-final-1730`, 18 PASS / 0 FAIL at 17:36:59):** the
+  delivery artifact for commit `0f33a5a` (ProductVersion `0.2.0-preview.2+0f33a5a…`, FileVersion 0.2.0.2;
+  `qa-r1-5-final-1730\app`): exe `7E4B0867343E354CB2911BA913D00605587A052CA7B96AD9922341A09353856B`, dll
+  `98A2F02C7674CB8693F2EF1103877CC3EBCFCEB87D369236888C6E6CFAE94B7B` — differs from `artifact-after`'s
+  `F8E23D86…` only by the preview.2 version bump; R1-3 source is commit `4dee790`. S1 0/1/115 (3/3 each),
+  S2 100 round-trips = 200 switches (0 failed, telemetry delta=200), S3 20 texts seq 2..21 contiguous/unique/
+  no echo/seam suppressed 20/20/single service+listener+window, S4 10/10, S5 30/30 (tray HWND 0x5506B2
+  unchanged + live + GetRect S_OK; handles 715→817, threads 31→31 — same pre-existing order as the A/B
+  control before 661→794 / after 664→784), S6 10/10, S7 PASS, 0 OS clipboard calls. QA also captured W1/W8
+  from the final package: `docs\roadmap\evidence\phase07-r1\windows\{w1-clipboard-preview2,w8-files-preview2}.png`
+  (PrintWindow window content only, synthetic data). Evidence: `.tmp\phase07\logs\run-r1-5-final-1730\`.
 
 ## Untested / limits / residual risk
 
@@ -245,6 +256,16 @@ so the same overload keeps the timer at its 500 ms cadence and the app accepts t
    not investigated further; no timer gap >500 ms in those runs.
 8. Tray tests ran with the OS-clipboard suppression env var (so the app did not register the clipboard
    listener); they only exercise tray/HWND/registration/main-window behaviour and passed 33/33 + 41/41.
+9. **Handle growth after tray cycles is pre-existing, not R1-3.** qa-reviewer observed the main process
+   handles 664→784 (+120, ~4/cycle) after 30 close→minimize-to-tray→second-launch-restore cycles on
+   `artifact-after` (threads 36→32; observation only, not called a leak). A/B control run of the same QA
+   tray-only S5 script on `artifact-before` (seam+telemetry, **no** R1-3 UI/nav changes):
+   `runId=r1-5-before-tray-handle`, 30/30 cycles ok, **handles 661→794 (+133, ~4.4/cycle)**, threads 36→36,
+   passed=8 failed=0. So the growth is the same on the unfixed build — it comes from the per-cycle
+   close-dialog + main-HWND recreation (ShowInTaskbar toggle) path, not from the coalescing/incremental-list
+   or NavItem=Button changes. Not attributed further (not called a leak); QA's evidence dir
+   `.tmp\phase07\logs\run-r1-5-before-tray-handle\` holds the control result. (This was the only LanClip run
+   win-dev did after QA's R1-5; run root was cleaned by the script, no process left.)
 
 ## Evidence index (this folder)
 

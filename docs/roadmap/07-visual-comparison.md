@@ -1,3 +1,5 @@
+> **Phase 07-R1 截图说明（2026-12-19）**：下方 21 张为 preview.1 R1-0 新界面真实截图（`docs/roadmap/evidence/phase07/windows/`），视觉设计未在 R1 改变（R1-3 仅刷新合并/列表复用/UIA，W1/W2/W8 布局/配色不变）。**最终 preview.2（构建代码 `0f33a5a`）实际截图 2 张**已入 [`docs/roadmap/evidence/phase07-r1/windows/`](evidence/phase07-r1/README.md)：`w1-clipboard-preview2.png`（1718×995；101,124 B；SHA-256 `1DBDF04FD8170462CE68F682D6D03DDAF598B2B68ED6D0E8DA49A2D465718E3C`；合成 4 条历史/中文/emoji/合成图/预览版 0.2.0-preview.2）与 `w8-files-preview2.png`（1718×995；71,752 B；SHA-256 `4D47262E7FA467A98FD0F00C80FF708A366877E4D94B4CB9D4267B60439C517D`；文件占位）；最终包 EXE `7E4B0867…`/DLL `98A2F02C…`/ZIP `63FC1CC1…`；安全 seam + PrintWindow 真实窗口、合成数据、无真实 IP/令牌/用户名/桌面；已目视核对。**仅重拍 W1/W8；W2/设置/日志/缩放/英文沿用 R1-0 的 21 张（preview.1 同设计；W2 已脱敏）；Android 无真机无截图。** 最终包身份/SHA 见 `07-r1-rework-report.md` §6、矩阵 §11；R1 截图仍只来自真实新程序，不用原型/旧图。下方对照表的布局/差异结论沿用；R1 未重新设计 UI。
+
 # Phase 07 视觉对照（真实新界面截图 vs W1/W2/W8/A1/A2/A8 设计参照）
 
 > 状态（2026-12-19 16:20）：**Windows 真实新界面截图已采集/查看/脱敏并入库；Android 因无真机、无模拟器/AVD（`adb devices` 为空，SDK 无 emulator 包），没有真实 Android 截图，全部 Android 视觉/交互项标为“未验证（无设备/模拟器）”，不以原型/旧图/模拟渲染替代。** 07 预览版本待复审/用户验收，未部署、未进入 08。

@@ -1,12 +1,12 @@
 # LanClip for Android
 
-> **Phase 07 预览（2026-12-19，开发分支 `feature/phase07-app-shell`）**：本目录已按 `docs/LanClip-05-R4-07-Agent.md` 完成 07-D/07-E：单 `MainActivity` shell + 固定底栏（剪贴板/文件/设备）+ `ForegroundSession` + Signal Paper 新界面（A1/A2/A8 等）；版本 `0.2.0-preview.1` / versionCode 6；JVM 12 类 66 例、Lint 0 error、APK `android\build\outputs\LanClip-android.apk`（SHA-256 `505E237A839E4CFCC9053EFE17F49F31993184F9B2B96230BA9443C5D71546D7`）。**无真机/模拟器：全部真机 UI/相机/SAF/前后台/旋转/互通未验证；未部署。** 详细实现/差异/未测项见 [`PHASE07-NOTES.md`](PHASE07-NOTES.md)、`docs/roadmap/07-implementation-report.md`、`07-visual-comparison.md`、`07-regression-matrix.md`。本文以下旧章节保留为历史基线（0.1.4/旧界面）。
+> **Phase 07-R1 预览（2026-12-19，开发分支 `feature/phase07-app-shell`）**：07-D/E 模块化 + Signal Paper 新界面已完成；R1-2 修复旧分享跨电脑误发（pending 绑定 receiver+session；旧来源不明 pending 不自动发送；A→B 旧文字/图片 0；JVM **16 类 113 例**全过；Lint 0 error）。**最终版本 `0.2.0-preview.2` / versionCode 7**；最终 APK 7,280,189 B，SHA-256 `F2D3D1235196D6B716288CC08E2D5D07A455901AF32A6A198EDF7D679DCB117C`（`%LOCALAPPDATA%\LanClipTrayAB\phase07-r1\delivery\android\LanClip-android-0.2.0-preview.2.apk` = `android\build\outputs\LanClip-android.apk`）。**无真机/模拟器：全部真机 UI/弹窗/相机/SAF/前后台/旋转/互通未验证；未部署；降级旧 APK 前须清 pending。** 详见 [`PHASE07-R1-2-EVIDENCE.md`](PHASE07-R1-2-EVIDENCE.md)、[`PHASE07-NOTES.md`](PHASE07-NOTES.md)、`docs/roadmap/07-r1-rework-report.md`、`07-regression-matrix.md`。本文以下旧章节保留为历史基线。
 
 LanClip 的 Android 客户端：和同一局域网内（同一 Wi‑Fi / 热点）的电脑端直连，长轮询同步剪贴板历史和图片；手机可以把当前剪贴板文字/图片、相册图片或系统分享内容发送到电脑，把电脑内容复制到手机剪贴板。不经过云端，没有账号、没有埋点、没有统计。
 
 - 包名 / applicationId：`com.lanclip.app`
 - 应用名：LanClip
-- 版本：`0.1.4`（versionCode 5；Phase 05 重新对齐 286-key locale；扫码竖屏去红线/语言列表修复保留），协议 v1
+- 版本：预览 `0.2.0-preview.2`（versionCode 7；R1 预览；见顶部说明）；旧正式基线 0.1.4 / versionCode 5（历史）
 - `minSdk 26`，`targetSdk 36`，`compileSdk 37.1`
 - 技术栈：Java 17 + AndroidX AppCompat / Material 3 / RecyclerView / ExifInterface + 原生 `HttpURLConnection` + `org.json`；扫码用 `com.journeyapps:zxing-android-embedded:4.3.0`
 - 协议唯一约定：[`../docs/PROTOCOL.md`](../docs/PROTOCOL.md)

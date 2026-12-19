@@ -1,5 +1,13 @@
 # LanClip 更新记录
 
+## 0.2.0-preview.2（Phase 07-R1 返工；开发分支，未发布/未部署）
+
+- **测试隔离**：`tests/phase07` 默认入口全部 SKIP、0 次系统剪贴板读写/无快照；删除全部真实快照/恢复；新增 deny-by-default guard、内存 gateway（18 用例）、负向 fixture/tripwire、safe-defaults runner（30/30）；`protocol_polls` 命名修正；真实 E2E/旧真实运行仅独立会话或 VM（当前无 → SKIP）。旧 657 字符剪贴板事故说明保留；本轮无真实剪贴板访问/新事故。
+- **Android 配对隔离**：pending 分享绑定 receiver + 每配对 session；切换/401/解除/迟到回调不把 A 旧文字/图片发给 B（B 收到 0）；旧来源不明 pending 不自动发送，须重新分享或显式确认当前目标；旧任务不重读 B 凭据、不污染 B 缓存/历史；无额外令牌副本；JVM 16 类 113 例；无设备真机 UI/弹窗/互通仍标未测；降级旧 APK 前须清 pending。
+- **Windows 响应**：合并 500ms UI 刷新 + 增量列表复用（保留滚动/选中）+ 稳定 UIA AutomationId/Button 子类；安全 seam 不触 OS 剪贴板；100 条×3 轮 max gap 797/562/531→500/500/500ms，25ms 突发 4500→500ms（0 告警），100/100 有序无丢无重无回显；原 6890ms 含真实 OS 写入/回显，未声称精确复现；阈值/输入速率/持久化语义未改；托盘 handles 增长为既有行为（before/after 同量级，未归因、不称泄漏）。
+- **安装器**：marker 必须可读且合法，预检记录内容/已验证信息、移动前重读核对（A→B/损坏/不可读拒绝并保留；Legacy 兼容）；所有写盘注入移至夹具、无 fixture root 时全部钩子失效；回滚非覆盖移动、失败报告 moved/backup/destination 真实位置、不删未知；T0–T22 157 passed（含 T22c/d）；T22 实际 PS5.1/pwsh7 子进程成功/失败路径记录；外层 pwsh7 全量未完成（已桥接未重跑）。
+- **导航/互通/证据**：100 次真实页面往返=200/200 切换（0/1/115 历史定位 3/3）；断连 10/10、托盘 30/30、启停 10/10；新×旧协议级 9/9（模拟角色）；protocol-polls 100/100、texts 100/100、reconnect 10/10；旧真实运行/旧→新升级/真机互通未测/SKIP；最终 preview.2 ZIP/APK 同代码提交 `0f33a5a` 构建（见报告 §6）；21 张 R1-0 截图保留 + 最终 preview.2 实际截图（见 07-visual-comparison）；最终 preview.2 冒烟 18 PASS/0 FAIL（S1/S2=200 切换/断连 10/托盘 30/启停 10；interop/stress 在 artifact-after 通过、最终包未复跑；矩阵 §11）；最终包 W1/W8 实际截图 `docs/roadmap/evidence/phase07-r1/windows/`；**不部署、不合并 main、不进入 08**。
+
 ## 0.2.0-preview.1（Phase 07 预览版；开发分支 `feature/phase07-app-shell`，未发布/未部署）
 
 - **05-R4 先提交**：见下 `0.1.4-R4`（安装/回滚、便携探测、并发保护、T17–T19、文档勘误）。
