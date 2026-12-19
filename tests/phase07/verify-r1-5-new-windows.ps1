@@ -1,4 +1,4 @@
-# Phase 07-R1 / R1-5 — NEW-build Windows verification in the SAFE SEAM MODE (R1-1 compliant).
+﻿# Phase 07-R1 / R1-5 — NEW-build Windows verification in the SAFE SEAM MODE (R1-1 compliant).
 #
 # DEFAULT = SKIP.  This script only runs with -SeamMode; it launches the NEW build with
 #   LANCLIP_TEST_SUPPRESS_OS_CLIPBOARD=1  (app never reads/writes/registers the OS clipboard)
@@ -310,7 +310,7 @@ try {
     $vi = (Get-Item -LiteralPath (Join-Path $appDir 'LanClip.dll')).VersionInfo
     Log "exe SHA-256=$hExe"; Log "dll SHA-256=$hDll"; Log "FileVersion=$($vi.FileVersion) ProductVersion=$($vi.ProductVersion)"
     $result.identity = [ordered]@{ exeSha256=$hExe; dllSha256=$hDll; fileVersion=$vi.FileVersion; productVersion=$vi.ProductVersion }
-    Assert 'S0.1 new artifact identity: ProductVersion 0.2.0-preview.1 / FileVersion 0.2.0.1' ($vi.ProductVersion -like '0.2.0-preview.1*' -and $vi.FileVersion -eq '0.2.0.1') "$($vi.FileVersion) / $($vi.ProductVersion)"
+    Assert 'S0.1 new artifact identity: ProductVersion 0.2.0-preview.2 / FileVersion 0.2.0.2' ($vi.ProductVersion -like '0.2.0-preview.2*' -and $vi.FileVersion -eq '0.2.0.2') "$($vi.FileVersion) / $($vi.ProductVersion)"
     $hasSeamStrings = (Select-String -LiteralPath (Join-Path $appDir 'LanClip.dll') -Pattern 'LANCLIP_TEST_SUPPRESS_OS_CLIPBOARD' -Quiet -Encoding Unicode -ErrorAction SilentlyContinue) -or ((Get-Content -LiteralPath (Join-Path $appDir 'LanClip.dll') -Raw -Encoding Unicode -ErrorAction SilentlyContinue) -match 'LANCLIP_TEST_SUPPRESS_OS_CLIPBOARD')
     Note "seam variable string in dll: $hasSeamStrings (runtime seam evidence below is authoritative)"
 

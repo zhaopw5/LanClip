@@ -15,8 +15,8 @@ android {
         minSdk 26
         targetSdk 36
         // Phase 07 preview build (isolated delivery); package name / debug signing unchanged.
-        versionCode 6
-        versionName '0.2.0-preview.1'
+        versionCode 7
+        versionName '0.2.0-preview.2'
         vectorDrawables.useSupportLibrary = true
     }
 
