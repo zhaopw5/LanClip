@@ -76,11 +76,11 @@ LanClip 是一个 Windows 桌面端 + Android 客户端的个人局域网协同�
 按 `docs/LanClip-05-R4-07-Agent.md` §2 修复（详见 [`docs/windows-tray-phase05r4.md`](docs/windows-tray-phase05r4.md)；开发分支 `feature/phase07-app-shell`，05-R4 先于 07 提交）：
 
 - **R4-01 回滚命令**：备份筛选改字面量前缀（避免 `[A]` 通配符误选相近目录）；成功摘要只在备份通过 exe/marker/实际回滚查找校验时输出 `Rollback command: & '<脚本绝对路径>' -Rollback -InstallDir '<最终目录绝对路径>'`（中文/空格/单引号/方括号安全）；首次安装、空目录接管、无效备份不提示可回滚命令。**T17**：A/B 相近特殊字符目录各自 V1→V2；解析断言后从另一 cwd 受控执行 A 的命令，A 回 V1、B 仍 V2、A/B 数据清单不变、默认诱饵未动、旧式缺 `-InstallDir` 输出被解析器拒绝。
-- **R4-02 便携探测**：`AppPaths.ProbeWritableDirectory` 随机名 + `FileMode.CreateNew`（不覆盖既有 `.write-test`、不删既有同名文件、释放句柄、分类失败）；单测新增 14 项（52/52）；`test-portable-probe.ps1` 隔离实际启动验证便携 data 分支与文件阻断回退分支（8/8）。
+- **R4-02 便携探测**：`AppPaths.ProbeWritableDirectory` 随机名 + `FileMode.CreateNew`（不覆盖既有 `.write-test`、不删既有同名文件、释放句柄、分类失败）；单测新增 14 项（52/52）；`test-portable-probe.ps1` 隔离实际启动验证便携 data 分支与文件阻断回退分支（9/9）。
 - **R4-03 最终 marker**：移动后从最终 `InstallDir` 重建并复读校验 `lanclip-installed.flag`/DataDir（失败进既有恢复）；成功摘要输出最终 Program/Data/Marker（数据未创建时注明首次启动创建），无暂存路径。**T18** 解析摘要 + 实际不带 `--data-dir` 启动验证。
 - **R4-04 并发目录**：初始 Missing/EmptyUnmarked/Marked 分类 + 提交前重校验；空目录仅非递归删除、不伪备份；所有放置用 `[IO.Directory]::Move`（目标存在即失败、不嵌套、不覆盖）；数据目标同理；旧安装已备份后原处被占保留备份并报告路径。**T19a–i**（普通/隐藏文件、空子目录、空目录、空目录新增内容、marker 被替换、重校验读失败、备份后重建、app move 前重建、数据空目录处理后重建、数据目标出现外部内容等）全部非交互/无超时/哨兵原位/无嵌套/无假成功/备份暂存可定位。
 - **R4-05 勘误**（单独提交）：`06-architecture.md`/`06-ui-prototypes.md` 统一 Android 元数据 API 字段名（`OpenableColumns.DISPLAY_NAME`/`SIZE`、`DocumentsContract.Document.COLUMN_LAST_MODIFIED`，按提供方能力读取、兼容缺失/空值）；角标示例（W1/W4/A1）/A4 固定接收拒绝操作/阶段 07 角标为零且不显示；UI verify 与负向对照复跑全绿。
-- 验证（05-R4 构建/隔离）：安装套件 **142 passed（T0–T19）** + T0 预期负向失败 1 行；单测 **52/52**；便携运行时 **8/8**；其余回归见 07 报告。**未安装/未替换正式程序、未改真实数据/自启/防火墙/ACL；生产仍 0.1.3。**
+- 验证（05-R4 构建/隔离）：安装套件 **142 passed（T0–T19）** + T0 预期负向失败 1 行；单测 **52/52**；便携运行时 **9/9**；其余回归见 07 报告。**未安装/未替换正式程序、未改真实数据/自启/防火墙/ACL；生产仍 0.1.3。**
 
 ## 0. 0.1.4 更新（Phase 05 复审修复，**源码/隔离验证已构建，尚未部署**）
 

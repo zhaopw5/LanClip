@@ -3,7 +3,7 @@
 ## 0.1.4-R4（Phase 05-R4：安装/回滚可靠性、便携探测、并发保护；源码未部署）
 
 - **R4-01 回滚命令**：`Get-RollbackBackup` 用字面量前缀（修复 `[A]` 通配误选相近目录）；成功摘要仅在备份含 `LanClip.exe`、有效安装 marker 且实际回滚查找命中该备份时输出 `Rollback command: & '<脚本绝对路径>' -Rollback -InstallDir '<最终绝对路径>'`（中文/空格/单引号/方括号安全）；首次安装/空目录接管/无效备份明确不可回滚、不提示。T17（A/B 特殊相近路径、V1→V2、解析断言后另一 cwd 受控执行、A 回 V1/B 仍 V2、数据不变、诱饵默认安装不动、旧式命令被拒）。
-- **R4-02 便携探测**：`AppPaths.ProbeWritableDirectory` 随机名 + `FileMode.CreateNew`；不覆盖既有 `.write-test`/不删同名既有文件/释放句柄/区分目录不可建、创建失败、写失败、句柄释放失败、清理失败；`PortableDataDirProbeError` 写 WARN。单测 52/52；隔离运行时 `test-portable-probe.ps1` 8/8（便携 data 正常分支 + 文件阻断回退分支，真实数据不动）。
+- **R4-02 便携探测**：`AppPaths.ProbeWritableDirectory` 随机名 + `FileMode.CreateNew`；不覆盖既有 `.write-test`/不删同名既有文件/释放句柄/区分目录不可建、创建失败、写失败、句柄释放失败、清理失败；`PortableDataDirProbeError` 写 WARN。单测 52/52；隔离运行时 `test-portable-probe.ps1` 9/9（便携 data 正常分支 + 文件阻断回退分支，真实数据不动）。
 - **R4-03 标记路径**：移动后从最终安装目录重建/复读校验 marker+DataDir（失败回滚）；摘要输出最终 Program/Data/Marker，数据未创建时注明首次启动创建，无失效暂存路径；T18 实际不带 `--data-dir` 启动验证。
 - **R4-04 并发保护**：Missing/EmptyUnmarked/Marked 分类 + 提交前重校验；空目录仅非递归删除且不伪备份；`[IO.Directory]::Move` 不覆盖/不嵌套；数据目标同理；旧安装已备份后原处被占保留备份并报告路径；T19a–i（普通/隐藏/空子目录/空目录、空目录新增、marker 替换、重校验读失败、备份后重建、app move 前重建、数据空目录后重建、外部数据目标）全部拒绝且哨兵原位、无嵌套、无假成功、暂存可定位。
 - **R4-05 文档勘误**（单独提交）：`06-architecture.md`/`06-ui-prototypes.md` 统一 Android 元数据 API（`OpenableColumns.DISPLAY_NAME`/`SIZE`、`DocumentsContract.Document.COLUMN_LAST_MODIFIED`，按提供方能力读取、缺失/空值兼容）；角标示例 W1/W4/A1、A4 固定接收/拒绝、阶段 07 角标为零且隐藏；UI verify + 负向对照复跑全绿。

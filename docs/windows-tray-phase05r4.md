@@ -82,6 +82,6 @@
 ## 6. R4-06｜验证汇总
 
 - 解释器：Windows PowerShell **5.1.26100**（安装/迁移/构建/托盘测试脚本，`Run-Installer`/非交互助手均用 `powershell.exe`）；PowerShell **7.6.11**（部分托盘 UIA/HWND 脚本与构建入口）；.NET SDK 10.0.404；JDK 21.0.13.1（Android，另见 07 报告）。未用 pwsh 运行安装器子进程（明确记录；如需 PS7 兼容须另跑 `pwsh -File install-windows.ps1`）。
-- 结果（以实际日志为准）：`IntegrityRidTests` **52/52**；安装套件 **142 passed**（T0–T19，另有 T0 预期的 `FAIL T0 negative control` 1 行，不计入失败数）；便携探测运行时脚本 **8/8**（见执行日志）；回归 `test-build-safety.ps1`、`test-tray-hwnd.ps1`、`test-tray-registration.ps1`、`test-marker-parser.ps1` 结果见 07 实现报告（05-R4 构建上复跑）。旧版 97 项/390 项仅历史参考，不硬编码。
+- 结果（以实际日志为准）：`IntegrityRidTests` **52/52**；安装套件 **142 passed**（T0–T19，另有 T0 预期的 `FAIL T0 negative control` 1 行，不计入失败数）；便携探测运行时脚本 **9/9**（见执行日志）；回归 `test-build-safety.ps1`、`test-tray-hwnd.ps1`、`test-tray-registration.ps1`、`test-marker-parser.ps1` 结果见 07 实现报告（05-R4 构建上复跑）。旧版 97 项/390 项仅历史参考，不硬编码。
 - 隔离验证构建（**仅测试/基线，不是部署/交付**）：见 07 报告中的 `%LOCALAPPDATA%\LanClipTrayAB\phase05r4\artifact` 与基线副本；未写 `dist/`、未安装、未替换生产 0.1.3、未动真实数据/自启/防火墙/ACL。
 - 未验证/限制：真实 Explorer 重启、真实鼠标托盘（沿用之前未验证项）；T19 的并发注入由环境变量测试钩子构造（不通过改 ACL/权限/外部未知进程）；测试脚本 `test-install-migration.ps1` 使用 UTF-8 BOM 以在 PS5.1 中正确读写含中文路径的 marker/日志（此前无 BOM 的 PS5.1 ANSI 解码会误判，已修）。

@@ -46,7 +46,7 @@ internal static class Program
         {
             // Portable probe failure (folder blocked / write / cleanup) falls back to LocalAppData;
             // keep the classified reason in app.log (05-R4).
-            Logs.App.Warn($"portable data directory probe failed; using dataDir={paths.DataDir}: {AppPaths.PortableDataDirProbeError}$");
+            Logs.App.Warn($"portable data directory probe failed; using dataDir={paths.DataDir}: {AppPaths.PortableDataDirProbeError}");
         }
         var settingsStore = new SettingsStore(paths);
         if (options.Port is int portOverride && portOverride is >= 1024 and <= 65535)
