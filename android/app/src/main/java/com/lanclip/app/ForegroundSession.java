@@ -51,6 +51,14 @@ public final class ForegroundSession {
         default void onUnauthorized() {
         }
 
+        /**
+         * Pairing was cleared/changed (disconnect, 401, re-pair). In-flight send/download tasks
+         * and old UI callbacks must be invalidated/cancelled; pending records stay bound to the
+         * old target and will be shown as a prompt (never auto-sent) by the next page.
+         */
+        default void onPairingInvalidated() {
+        }
+
         /** Server protocol is not v1; sync is suspended until the user reconnects. */
         default void onProtocolMismatch() {
         }
@@ -275,8 +283,30 @@ public final class ForegroundSession {
         clearLocalData(true);
         setState(State.OFFLINE);
         for (Listener listener : listeners) {
+            listener.onPairingInvalidated();
+        }
+        for (Listener listener : listeners) {
             listener.onUnauthorized();
         }
+    }
+
+    /**
+     * 401 reported by a send task. Only the pairing that the task pinned may be cleared: a late
+     * 401 from computer A arriving after the user switched to B must not disconnect B.
+     *
+     * @return true when the binding was still current and the session was cleared.
+     */
+    public boolean reportUnauthorized(PairingBinding from) {
+        if (from == null) {
+            return false;
+        }
+        PairingBinding current = prefs.currentBinding();
+        if (current == null || !current.equals(from)) {
+            LogStore.appInfo("session: stale task 401 ignored (receiver=" + from.receiverId + ")");
+            return false;
+        }
+        reportUnauthorized();
+        return true;
     }
 
     /**
@@ -293,6 +323,9 @@ public final class ForegroundSession {
         prefs.clearPairing();
         clearLocalData(true);
         setState(State.OFFLINE);
+        for (Listener listener : listeners) {
+            listener.onPairingInvalidated();
+        }
     }
 
     private void clearLocalData(boolean clearMedia) {

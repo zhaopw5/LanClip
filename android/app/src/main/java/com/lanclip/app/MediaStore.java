@@ -8,12 +8,6 @@ import android.os.Looper;
 import android.util.LruCache;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -21,6 +15,12 @@ import java.util.concurrent.Executors;
  * Disk + memory cache for authenticated image clips. The original PNG/JPEG bytes are kept under
  * filesDir/media/<clipId> so the clipboard ContentProvider can serve them; thumbnails are LRU
  * cached in memory. All callbacks are delivered on the main thread.
+ *
+ * <p>Phase 07-R1-2: downloads are delegated to {@link MediaFileCache}, which pins the fetcher's
+ * credentials at request time and guards commits/callbacks with a cache generation. After
+ * {@link #clearAll()} a returning old download can neither rebuild the previous computer's cache
+ * nor remove/replace a newer same-id download's callbacks. The thumbnail memory cache is also
+ * generation-checked so a late decode cannot reinsert the old computer's bitmap.</p>
  */
 public final class MediaStore {
 
@@ -42,8 +42,8 @@ public final class MediaStore {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService pool = Executors.newFixedThreadPool(3);
     private final LruCache<String, Bitmap> memory;
-    private final Object waitLock = new Object();
-    private final Map<String, List<FileCallback>> waitingFiles = new HashMap<>();
+    private final Object memoryLock = new Object();
+    private final MediaFileCache cache;
 
     private MediaStore(Context context) {
         appContext = context.getApplicationContext();
@@ -54,6 +54,22 @@ public final class MediaStore {
                 return Math.max(1, value.getByteCount() / 1024);
             }
         };
+        cache = new MediaFileCache(dir(appContext), pool, runnable -> main.post(runnable), clipId -> {
+            // Pin credentials when the request is created (caller/UI thread), not inside the
+            // worker: a later pairing switch can never redirect this download.
+            final ApiClient client = ApiClient.forStoredPairing(appContext);
+            return new MediaFileCache.Fetcher() {
+                @Override
+                public byte[] fetch() throws ApiException {
+                    return client.getMedia(clipId).bytes;
+                }
+
+                @Override
+                public void cancel() {
+                    client.disconnectActive();
+                }
+            };
+        });
     }
 
     public static MediaStore get(Context context) {
@@ -85,7 +101,8 @@ public final class MediaStore {
 
     /**
      * Ensure the original media bytes for clipId are cached on disk (downloads with auth if
-     * needed), then call back with the file. Concurrent callers share one download.
+     * needed), then call back with the file. Concurrent callers for the same pairing share one
+     * download; callbacks from a previous pairing generation are dropped after clearAll().
      */
     public void ensureFile(final String clipId, final FileCallback callback) {
         if (validateId(clipId) == null) {
@@ -97,138 +114,84 @@ public final class MediaStore {
             });
             return;
         }
-        final File target = fileFor(appContext, clipId);
-        if (target.isFile() && target.length() > 0) {
-            main.post(new Runnable() {
-                @Override
-                public void run() {
-                    callback.onFile(target);
-                }
-            });
-            return;
-        }
-        final boolean owner;
-        synchronized (waitLock) {
-            List<FileCallback> list = waitingFiles.get(clipId);
-            if (list == null) {
-                list = new ArrayList<>();
-                waitingFiles.put(clipId, list);
-                owner = true;
-            } else {
-                owner = false;
-            }
-            list.add(callback);
-        }
-        if (!owner) {
-            return;
-        }
-        pool.execute(new Runnable() {
+        cache.ensureFile(clipId, new MediaFileCache.Callback() {
             @Override
-            public void run() {
-                ApiException error = null;
-                File result = null;
-                try {
-                    File dir = dir(appContext);
-                    if (!dir.exists() && !dir.mkdirs()) {
-                        throw new IOException("cannot create media directory");
-                    }
-                    ApiClient client = ApiClient.forStoredPairing(appContext);
-                    ApiClient.Media media = client.getMedia(clipId);
-                    File temp = new File(dir, clipId + ".part");
-                    try (FileOutputStream out = new FileOutputStream(temp, false)) {
-                        out.write(media.bytes);
-                    }
-                    if (target.exists() && !target.delete()) {
-                        // fall through: rename may still replace on some file systems
-                    }
-                    if (!temp.renameTo(target)) {
-                        try (FileOutputStream out = new FileOutputStream(target, false)) {
-                            out.write(media.bytes);
-                        }
-                        //noinspection ResultOfMethodCallIgnored
-                        temp.delete();
-                    }
-                    if (!target.isFile() || target.length() <= 0) {
-                        throw new IOException("cached media file is empty");
-                    }
-                    result = target;
-                    LogStore.appInfo("media cached: id=" + clipId + " mime=" + media.mime
-                            + " bytes=" + media.bytes.length);
-                } catch (ApiException e) {
-                    error = e;
-                } catch (Exception e) {
-                    error = new ApiException(ApiException.Kind.NETWORK, "media cache failed: "
-                            + LogStore.describe(e));
-                    LogStore.appError("media cache failed: id=" + clipId, e);
-                }
-                final ApiException finalError = error;
-                final File finalFile = result;
-                List<FileCallback> callbacks;
-                synchronized (waitLock) {
-                    callbacks = waitingFiles.remove(clipId);
-                }
-                main.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (callbacks == null) {
-                            return;
-                        }
-                        for (FileCallback cb : callbacks) {
-                            if (finalFile != null) {
-                                cb.onFile(finalFile);
-                            } else {
-                                cb.onError(finalError != null
-                                        ? finalError
-                                        : new ApiException(ApiException.Kind.NETWORK, "media download failed"));
-                            }
-                        }
-                    }
-                });
+            public void onFile(File file) {
+                callback.onFile(file);
+            }
+
+            @Override
+            public void onError(ApiException error) {
+                callback.onError(error);
             }
         });
     }
 
     /**
      * Load a downsampled bitmap for list display. Uses the memory cache, then disk cache, then
-     * network (authenticated). Callbacks are on the main thread.
+     * network (authenticated). Callbacks are on the main thread. Generation checks prevent a
+     * thumbnail produced for the previous computer from being reinserted or delivered after
+     * clearAll().
      */
     public void loadBitmap(final String clipId, final int reqWidth, final int reqHeight,
                            final BitmapCallback callback) {
-        Bitmap cached = memory.get(clipId);
+        final long generation = cache.generation();
+        Bitmap cached;
+        synchronized (memoryLock) {
+            cached = memory.get(clipId);
+        }
         if (cached != null && !cached.isRecycled()) {
+            final Bitmap hit = cached;
             main.post(new Runnable() {
                 @Override
                 public void run() {
-                    callback.onBitmap(cached);
+                    if (cache.isCurrent(generation)) {
+                        callback.onBitmap(hit);
+                    }
                 }
             });
             return;
         }
-        ensureFile(clipId, new FileCallback() {
+        cache.ensureFile(clipId, new MediaFileCache.Callback() {
             @Override
             public void onFile(final File file) {
+                if (!cache.isCurrent(generation)) {
+                    return;
+                }
                 pool.execute(new Runnable() {
                     @Override
                     public void run() {
                         final Bitmap bitmap = decodeThumbnail(file, reqWidth, reqHeight);
                         if (bitmap == null) {
                             LogStore.appWarn("thumbnail decode failed: id=" + clipId);
-                            //noinspection ResultOfMethodCallIgnored
-                            file.delete();
-                            main.post(new Runnable() {
-                                @Override
-                                public void run() {
-                                    callback.onError(new ApiException(ApiException.Kind.BAD_RESPONSE,
-                                            "image decode failed"));
-                                }
-                            });
+                            if (cache.isCurrent(generation)) {
+                                //noinspection ResultOfMethodCallIgnored
+                                file.delete();
+                                main.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (cache.isCurrent(generation)) {
+                                            callback.onError(new ApiException(ApiException.Kind.BAD_RESPONSE,
+                                                    "image decode failed"));
+                                        }
+                                    }
+                                });
+                            }
                             return;
                         }
-                        memory.put(clipId, bitmap);
+                        synchronized (memoryLock) {
+                            if (!cache.isCurrent(generation)) {
+                                bitmap.recycle();
+                                return;
+                            }
+                            memory.put(clipId, bitmap);
+                        }
                         main.post(new Runnable() {
                             @Override
                             public void run() {
-                                callback.onBitmap(bitmap);
+                                if (cache.isCurrent(generation)) {
+                                    callback.onBitmap(bitmap);
+                                }
                             }
                         });
                     }
@@ -236,8 +199,10 @@ public final class MediaStore {
             }
 
             @Override
-            public void onError(ApiException error) {
-                callback.onError(error);
+            public void onError(final ApiException error) {
+                if (cache.isCurrent(generation)) {
+                    callback.onError(error);
+                }
             }
         });
     }
@@ -266,10 +231,12 @@ public final class MediaStore {
 
     /** Drop a bad cached file so the next attempt re-downloads it. */
     public void invalidate(String clipId) {
-        if (clipId == null) {
+        if (validateId(clipId) == null) {
             return;
         }
-        memory.remove(clipId);
+        synchronized (memoryLock) {
+            memory.remove(clipId);
+        }
         File file = fileFor(appContext, clipId);
         if (file.isFile()) {
             //noinspection ResultOfMethodCallIgnored
@@ -278,28 +245,16 @@ public final class MediaStore {
     }
 
     /**
-     * Remove every cached clipboard image (memory + filesDir/media). Called on disconnect,
-     * v1 401 and switching computers: clipboard image cache is not retained as offline history.
+     * Remove every cached clipboard image (memory + filesDir/media) and invalidate in-flight
+     * downloads. Called on disconnect, v1 401 and switching computers: clipboard image cache is
+     * not retained as offline history.
      */
     public void clearAll() {
-        try {
+        // Bump the cache generation and delete owned files first; then evict thumbnails. A late
+        // decode checks the generation inside memoryLock and cannot reinsert an old bitmap.
+        cache.clearAll();
+        synchronized (memoryLock) {
             memory.evictAll();
-            synchronized (waitLock) {
-                waitingFiles.clear();
-            }
-            File directory = dir(appContext);
-            File[] files = directory.listFiles();
-            if (files != null) {
-                for (File file : files) {
-                    if (file != null && file.isFile()) {
-                        //noinspection ResultOfMethodCallIgnored
-                        file.delete();
-                    }
-                }
-            }
-            LogStore.appInfo("media cache cleared");
-        } catch (RuntimeException e) {
-            LogStore.appWarn("media cache clear failed: " + LogStore.describe(e));
         }
     }
 }

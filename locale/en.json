@@ -415,5 +415,12 @@
   "android.shell.device_hint": "LanClip retries automatically when the computer is offline; you can also reconnect manually.",
   "android.shell.repoint_title": "Change computer?",
   "android.shell.repoint_body": "Reconnecting clears the current pairing and this session's history. Scan the QR code or enter a new pairing code.",
-  "android.shell.repoint_yes": "Reconnect"
+  "android.shell.repoint_yes": "Reconnect",
+  "android.share.pending_stale_title": "An earlier share wasn't sent",
+  "android.share.pending_stale_body": "This share was meant for {target}, but it wasn't sent. To avoid a misdelivery, it won't be sent automatically to the current computer {current}. Choose “Send to this computer” if that's really what you want; otherwise share again.",
+  "android.share.pending_legacy_body": "This pending share came from an older version, so its intended computer can't be confirmed. To avoid a misdelivery, it won't be sent automatically to the current computer. Choose “Send to this computer” if that's really what you want; otherwise share again.",
+  "android.share.pending_unfinished_body": "The previous send to {target} hasn't been confirmed as finished, so it won't be resent automatically to the current computer {current}. Choose “Send to this computer” to retry (the same content won't be duplicated), or share again.",
+  "android.share.pending_send_here": "Send to this computer",
+  "android.share.pending_reshare": "Share again",
+  "android.share.pending_discarded": "Old pending share cleared. Please share again."
 }

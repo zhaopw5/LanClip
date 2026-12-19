@@ -21,37 +21,35 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * A1/A2 clipboard page (Phase 07-D/E). Retains the Phase 06 clipboard business: history list,
- * copy (text / image URI), send phone clipboard (text, image URI, Intent-form clipboard),
- * gallery picker (SAF), ACTION_SEND handling, pending-share auto-send, sensitive-clipboard guard,
- * feedback and offline/empty states.
+ * A1/A2 clipboard page (Phase 07-D/E) with Phase 07-R1-2 pending-share isolation.
  *
- * <p>The page does not own networking. It observes the single {@link ForegroundSession} and
- * asks it to reconnect/refresh; the session keeps polling across tab switches and only stops
- * when the shell is stopped (unless a short SAF picker hold is active).</p>
+ * <p>All send/pending state lives in {@link ShareDeliveryEngine}: tasks pin receiver + pairing
+ * session + an in-memory credential snapshot at submission; late callbacks from an old computer
+ * are dropped. This page only maps engine events to UI and shows the explicit
+ * "send to this computer / share again" prompt for legacy, stale or unfinished pending shares.
+ * It never auto-sends such a pending record.</p>
  */
-public class ClipboardFragment extends Fragment implements ForegroundSession.Listener {
+public class ClipboardFragment extends Fragment
+        implements ForegroundSession.Listener, ShareDeliveryEngine.Listener {
 
     private static final int TONE_NEUTRAL = 0;
     private static final int TONE_SUCCESS = 1;
@@ -97,32 +95,24 @@ public class ClipboardFragment extends Fragment implements ForegroundSession.Lis
     private ClipAdapter adapter;
     private LinearLayoutManager layoutManager;
     private MediaStore mediaStore;
-    private ExecutorService sendExecutor;
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
 
     private ForegroundSession session;
     private ShellHost host;
     private Prefs prefs;
     private I18n i18n;
+    private ShareDeliveryEngine delivery;
     private ActivityResultLauncher<String[]> openDocumentLauncher;
     private boolean started;
+
+    private AlertDialog pendingPromptDialog;
+    private String pendingPromptKey;
 
     private final Set<String> copying = new HashSet<>();
     /** UI mirror of the session history, always sorted by seq descending (newest first). */
     private final List<Clip> currentClips = new ArrayList<>();
     private int pendingNewCount;
     private int inFlightSends;
-
-    // Pending share stashed while unpaired and currently being auto-sent after pairing.
-    private boolean pendingShareInFlight;
-    private String pendingInFlightKind;
-    private String pendingInFlightText;
-    private String pendingInFlightPath;
-
-    /** Source for image bytes to send: gallery URI, clipboard URI, share URI or pending file. */
-    private interface ImageSource {
-        byte[] read() throws IOException, ImageProcessor.ImageTooLargeException;
-    }
 
     // ------------------------------------------------------------------ lifecycle
 
@@ -142,7 +132,28 @@ public class ClipboardFragment extends Fragment implements ForegroundSession.Lis
         i18n = I18n.get(context);
         session = ForegroundSession.get(context);
         mediaStore = MediaStore.get(context);
-        sendExecutor = Executors.newSingleThreadExecutor();
+        File pendingDir = new File(context.getFilesDir(), "pending");
+        delivery = new ShareDeliveryEngine(prefs, prefs::snapshotCredentials, new ShareDeliveryEngine.ImagePreparer() {
+            @Override
+            public ShareDeliveryEngine.PreparedImage prepare(byte[] raw, String sourceTag)
+                    throws ShareDeliveryEngine.PrepareFailure {
+                try {
+                    ImageProcessor.Prepared prepared = ImageProcessor.prepare(raw);
+                    return new ShareDeliveryEngine.PreparedImage(
+                            prepared.bytes, prepared.mime, prepared.width, prepared.height);
+                } catch (ImageProcessor.ImageTooLargeException e) {
+                    throw new ShareDeliveryEngine.PrepareFailure(
+                            ShareDeliveryEngine.PrepareFailure.Reason.TOO_LARGE, e.getMessage());
+                } catch (ImageProcessor.ImageDecodeException e) {
+                    throw new ShareDeliveryEngine.PrepareFailure(
+                            ShareDeliveryEngine.PrepareFailure.Reason.DECODE, e.getMessage());
+                } catch (RuntimeException e) {
+                    throw new ShareDeliveryEngine.PrepareFailure(
+                            ShareDeliveryEngine.PrepareFailure.Reason.DECODE, LogStore.describe(e));
+                }
+            }
+        }, Executors.newSingleThreadExecutor(), runnable -> uiHandler.post(runnable),
+                pendingDir, this);
         openDocumentLauncher = registerForActivityResult(new ActivityResultContracts.OpenDocument(),
                 uri -> onImagePicked(uri));
     }
@@ -169,7 +180,8 @@ public class ClipboardFragment extends Fragment implements ForegroundSession.Lis
         super.onStart();
         started = true;
         session.addListener(this);
-        maybeSendPendingShare();
+        // Auto-sends only current-session bound retries / new first shares; everything else prompts.
+        delivery.onPageStarted();
     }
 
     @Override
@@ -181,10 +193,9 @@ public class ClipboardFragment extends Fragment implements ForegroundSession.Lis
 
     @Override
     public void onDestroyView() {
+        dismissPendingPrompt();
         super.onDestroyView();
-        if (adapter != null) {
-            adapter = null;
-        }
+        adapter = null;
     }
 
     @Override
@@ -192,8 +203,9 @@ public class ClipboardFragment extends Fragment implements ForegroundSession.Lis
         if (session != null && session.isHeld(HOLD_PICKER)) {
             session.releaseHold(HOLD_PICKER);
         }
-        if (sendExecutor != null) {
-            sendExecutor.shutdownNow();
+        dismissPendingPrompt();
+        if (delivery != null) {
+            delivery.dispose();
         }
         super.onDestroy();
     }
@@ -325,6 +337,16 @@ public class ClipboardFragment extends Fragment implements ForegroundSession.Lis
     }
 
     @Override
+    public void onPairingInvalidated() {
+        if (delivery != null) {
+            delivery.cancelInFlight();
+        }
+        inFlightSends = 0;
+        updateSendBusyUi();
+        dismissPendingPrompt();
+    }
+
+    @Override
     public void onClipsReset(java.util.List<Clip> clips, boolean loaded) {
         if (adapter == null) {
             return;
@@ -383,6 +405,7 @@ public class ClipboardFragment extends Fragment implements ForegroundSession.Lis
 
     @Override
     public void onHistoryCleared() {
+        copying.clear();
         if (adapter == null) {
             return;
         }
@@ -391,6 +414,147 @@ public class ClipboardFragment extends Fragment implements ForegroundSession.Lis
         btnNewItems.setVisibility(View.GONE);
         adapter.setItems(new ArrayList<Clip>());
         updateUi();
+    }
+
+    // ------------------------------------------------------------------ share delivery callbacks
+
+    @Override
+    public void onSendStarted(String kind, String sourceTag, boolean pending) {
+        if (!isAdded() || getView() == null) {
+            return;
+        }
+        beginSend(i18n.t("image".equals(kind) ? "android.main.image_reading" : "common.sending"));
+    }
+
+    @Override
+    public void onSendSuccess(Clip clip, String kind, String sourceTag) {
+        endSend();
+        if (!isAdded() || getView() == null || getContext() == null) {
+            return;
+        }
+        // The engine only calls this for a still-current binding and after clearing pending.
+        session.addOwnClip(clip);
+        pendingNewCount = 0;
+        btnNewItems.setVisibility(View.GONE);
+        updateUi();
+        if (adapter != null && adapter.getItemCount() > 0) {
+            rvClips.scrollToPosition(0);
+        }
+        String message = "image".equals(kind)
+                ? i18n.t("android.main.sent_image") : i18n.t("android.main.sent_text");
+        setFeedback(message, TONE_SUCCESS);
+        Ui.toast(requireContext(), message);
+    }
+
+    @Override
+    public void onSendFailure(ApiException error, String kind, String sourceTag, boolean pending) {
+        endSend();
+        if (!isAdded() || getView() == null || getContext() == null) {
+            return;
+        }
+        String message = sendErrorMessage(error, kind, sourceTag);
+        setFeedback(message, TONE_ERROR);
+        Ui.toast(requireContext(), message);
+    }
+
+    @Override
+    public void onLocalFailure(String messageKey, String kind, String sourceTag) {
+        endSend();
+        if (!isAdded() || getView() == null || getContext() == null) {
+            return;
+        }
+        String message = i18n.t(messageKey);
+        setFeedback(message, TONE_ERROR);
+        Ui.toast(requireContext(), message);
+    }
+
+    @Override
+    public void onUnauthorized(@NonNull PairingBinding binding) {
+        endSend();
+        // Defensive double-check: the session only clears the pairing if this binding is current.
+        if (session.reportUnauthorized(binding)) {
+            LogStore.appWarn("send rejected with 401; pairing cleared for the task's own binding");
+        } else {
+            LogStore.appInfo("send 401 ignored: binding is no longer current");
+        }
+    }
+
+    @Override
+    public void onPendingPrompt(PendingShare pending, PendingSharePolicy.AutoDecision reason) {
+        if (!isAdded() || getView() == null || getContext() == null) {
+            return;
+        }
+        showPendingPrompt(pending, reason);
+    }
+
+    @Override
+    public void onPendingDiscarded() {
+        if (!isAdded() || getView() == null || getContext() == null) {
+            return;
+        }
+        setFeedback(i18n.t("android.share.pending_discarded"), TONE_NEUTRAL);
+    }
+
+    // ------------------------------------------------------------------ pending prompt UI
+
+    private String pendingPromptKey(PendingShare pending, PendingSharePolicy.AutoDecision reason) {
+        return reason + "|" + pending.describeForLog() + "|" + pending.clientId;
+    }
+
+    private void showPendingPrompt(PendingShare pending, PendingSharePolicy.AutoDecision reason) {
+        String key = pendingPromptKey(pending, reason);
+        if (pendingPromptDialog != null && pendingPromptDialog.isShowing() && key.equals(pendingPromptKey)) {
+            return;
+        }
+        dismissPendingPrompt();
+        String target = pending.binding == null ? "" : pending.binding.receiverId;
+        PairingBinding current = prefs.currentBinding();
+        String currentReceiver = current == null ? "" : current.receiverId;
+        String body;
+        if (reason == PendingSharePolicy.AutoDecision.CONFIRM_LEGACY) {
+            body = i18n.t("android.share.pending_legacy_body");
+        } else if (reason == PendingSharePolicy.AutoDecision.CONFIRM_UNFINISHED) {
+            body = i18n.t("android.share.pending_unfinished_body",
+                    "target", target.isEmpty() ? i18n.t("common.unknown") : target,
+                    "current", currentReceiver.isEmpty() ? i18n.t("common.unknown") : currentReceiver);
+        } else {
+            body = i18n.t("android.share.pending_stale_body",
+                    "target", target.isEmpty() ? i18n.t("common.unknown") : target,
+                    "current", currentReceiver.isEmpty() ? i18n.t("common.unknown") : currentReceiver);
+        }
+        pendingPromptKey = key;
+        pendingPromptDialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(i18n.t("android.share.pending_stale_title"))
+                .setMessage(body)
+                .setNegativeButton(i18n.t("android.share.pending_reshare"), (dialog, which) -> {
+                    pendingPromptDialog = null;
+                    pendingPromptKey = null;
+                    delivery.discardPending();
+                })
+                .setPositiveButton(i18n.t("android.share.pending_send_here"), (dialog, which) -> {
+                    pendingPromptDialog = null;
+                    pendingPromptKey = null;
+                    delivery.confirmPendingToCurrent();
+                })
+                .setOnCancelListener(dialog -> {
+                    pendingPromptDialog = null;
+                    pendingPromptKey = null;
+                })
+                .show();
+    }
+
+    private void dismissPendingPrompt() {
+        AlertDialog dialog = pendingPromptDialog;
+        pendingPromptDialog = null;
+        pendingPromptKey = null;
+        if (dialog != null) {
+            try {
+                dialog.setOnCancelListener(null);
+                dialog.dismiss();
+            } catch (RuntimeException ignored) {
+                // view already gone
+            }
+        }
     }
 
     // ------------------------------------------------------------------ A1 / A2 switching
@@ -531,53 +695,43 @@ public class ClipboardFragment extends Fragment implements ForegroundSession.Lis
         }
     }
 
-    private static String newClientId() {
-        return "a" + UUID.randomUUID().toString().replace("-", "");
-    }
-
-    private boolean isRetryable(ApiException e) {
-        return e.kind == ApiException.Kind.NETWORK
-                || e.kind == ApiException.Kind.TIMEOUT
-                || e.kind == ApiException.Kind.SERVER
-                || e.kind == ApiException.Kind.UNAUTHORIZED;
-    }
-
-    private void finishPendingFailure(boolean restore) {
-        if (restore && pendingInFlightKind != null && !prefs.hasPendingShare()) {
-            if ("text".equals(pendingInFlightKind)) {
-                prefs.setPendingText(pendingInFlightText);
-                LogStore.appInfo("pending text share restored for a later retry");
-            } else if ("image".equals(pendingInFlightKind)) {
-                prefs.setPendingImage(pendingInFlightPath);
-                LogStore.appInfo("pending image share restored for a later retry");
+    private ShareDeliveryEngine.ImageBytesProvider uriImageProvider(final Uri uri, final String sourceTag) {
+        final Context appContext = requireContext().getApplicationContext();
+        return new ShareDeliveryEngine.ImageBytesProvider() {
+            @Override
+            public byte[] read() throws ShareDeliveryEngine.ImageReadFailure {
+                try {
+                    return ImageProcessor.readUri(appContext.getContentResolver(), uri);
+                } catch (ImageProcessor.ImageTooLargeException e) {
+                    throw new ShareDeliveryEngine.ImageReadFailure("clipboard".equals(sourceTag)
+                            ? "android.main.clipboard_too_large" : "android.main.image_too_large");
+                } catch (SecurityException e) {
+                    throw new ShareDeliveryEngine.ImageReadFailure("clipboard".equals(sourceTag)
+                            ? "android.main.clipboard_no_access" : "error.image_decode");
+                } catch (IOException e) {
+                    throw new ShareDeliveryEngine.ImageReadFailure("error.image_decode");
+                } catch (RuntimeException e) {
+                    throw new ShareDeliveryEngine.ImageReadFailure("error.image_decode");
+                }
             }
-        }
-        pendingShareInFlight = false;
-        pendingInFlightKind = null;
-        pendingInFlightText = null;
-        pendingInFlightPath = null;
+        };
     }
 
     // ------------------------------------------------------------------ clipboard -> computer
 
     private void onSendClipboardClicked() {
-        if (inFlightSends > 0 || getContext() == null) {
+        if (inFlightSends > 0 || getContext() == null || delivery == null) {
             return;
         }
         ClipboardReader.Payload payload = ClipboardReader.readPrimaryClip(requireContext());
         if (payload.kind == ClipboardReader.Kind.TEXT) {
             LogStore.appInfo("clipboard send: kind=text chars=" + payload.text.length());
-            submitText(payload.text, "clipboard");
+            delivery.sendText(payload.text, ShareDeliveryEngine.SOURCE_CLIPBOARD);
         } else if (payload.kind == ClipboardReader.Kind.IMAGE) {
             LogStore.appInfo("clipboard send: kind=image uri-scheme="
                     + (payload.imageUri == null ? "-" : payload.imageUri.getScheme()));
-            final Uri uri = payload.imageUri;
-            submitImage(new ImageSource() {
-                @Override
-                public byte[] read() throws IOException, ImageProcessor.ImageTooLargeException {
-                    return ImageProcessor.readUri(requireContext().getContentResolver(), uri);
-                }
-            }, "clipboard", "android.main.image_reading");
+            delivery.sendImage(uriImageProvider(payload.imageUri, ShareDeliveryEngine.SOURCE_CLIPBOARD),
+                    ShareDeliveryEngine.SOURCE_CLIPBOARD);
         } else if (payload.kind == ClipboardReader.Kind.SENSITIVE) {
             // Redacted decision log: only the fact that the OS sensitive flag blocked the send.
             // Never log the text, URI, Intent or even the content type of a sensitive clip.
@@ -613,187 +767,12 @@ public class ClipboardFragment extends Fragment implements ForegroundSession.Lis
 
     private void onImagePicked(Uri uri) {
         session.releaseHold(HOLD_PICKER);
-        if (uri == null || !isAdded() || getContext() == null) {
+        if (uri == null || !isAdded() || getContext() == null || delivery == null) {
             return;
         }
         LogStore.appInfo("gallery image picked; reading and compressing");
-        final Uri picked = uri;
-        submitImage(new ImageSource() {
-            @Override
-            public byte[] read() throws IOException, ImageProcessor.ImageTooLargeException {
-                return ImageProcessor.readUri(requireContext().getContentResolver(), picked);
-            }
-        }, "picker", "android.main.image_reading");
-    }
-
-    private void submitText(final String text, final String sourceTag) {
-        if (text == null || text.trim().isEmpty()) {
-            if ("pending".equals(sourceTag)) {
-                finishPendingFailure(false);
-            }
-            if (getContext() != null) {
-                showLocalError("android.main.clipboard_empty");
-            }
-            return;
-        }
-        if (text.length() > ClipboardReader.MAX_TEXT_CHARS) {
-            if ("pending".equals(sourceTag)) {
-                finishPendingFailure(false);
-            }
-            if (getContext() != null) {
-                showLocalError("android.main.clipboard_too_large");
-            }
-            return;
-        }
-        beginSend(i18n.t("common.sending"));
-        final Context appContext = requireContext().getApplicationContext();
-        try {
-            sendExecutor.execute(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        ApiClient client = ApiClient.forStoredPairing(appContext);
-                        Clip clip = client.postText(text, newClientId());
-                        LogStore.appInfo("send text: chars=" + text.length() + " bytes="
-                                + text.getBytes(StandardCharsets.UTF_8).length + " source=" + sourceTag
-                                + " clipId=" + clip.id);
-                        uiHandler.post(() -> onSendSuccess(clip, "text", sourceTag));
-                    } catch (ApiException e) {
-                        LogStore.appWarn("send text failed: " + e.describeForLog() + " chars=" + text.length()
-                                + " source=" + sourceTag);
-                        uiHandler.post(() -> onSendFailure(e, "text", sourceTag));
-                    } catch (RuntimeException e) {
-                        LogStore.appError("send text crashed", e);
-                        uiHandler.post(() -> onSendFailure(
-                                new ApiException(ApiException.Kind.NETWORK, "unexpected error"), "text", sourceTag));
-                    }
-                }
-            });
-        } catch (RuntimeException e) {
-            endSend();
-            if ("pending".equals(sourceTag)) {
-                finishPendingFailure(false);
-            }
-            LogStore.appError("could not queue text send", e);
-            if (getContext() != null) {
-                showLocalError("error.network");
-            }
-        }
-    }
-
-    private void submitImage(final ImageSource source, final String sourceTag, final String loadingKey) {
-        beginSend(i18n.t(loadingKey));
-        final Context appContext = requireContext().getApplicationContext();
-        try {
-            sendExecutor.execute(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        byte[] raw = source.read();
-                        ImageProcessor.Prepared prepared = ImageProcessor.prepare(raw);
-                        ApiClient client = ApiClient.forStoredPairing(appContext);
-                        Clip clip = client.postImage(prepared.mime, prepared.bytes, newClientId());
-                        LogStore.appInfo("send image: " + prepared.width + "x" + prepared.height + " "
-                                + prepared.mime + " bytes=" + prepared.bytes.length + " source=" + sourceTag
-                                + " clipId=" + clip.id);
-                        uiHandler.post(() -> onSendSuccess(clip, "image", sourceTag));
-                    } catch (ImageProcessor.ImageTooLargeException e) {
-                        LogStore.appWarn("send image rejected: too large: " + e.getMessage()
-                                + " source=" + sourceTag);
-                        final String key = "clipboard".equals(sourceTag)
-                                ? "android.main.clipboard_too_large" : "android.main.image_too_large";
-                        uiHandler.post(() -> onLocalFailure(key, "image", sourceTag));
-                    } catch (ImageProcessor.ImageDecodeException e) {
-                        LogStore.appWarn("send image rejected: decode failed: " + e.getMessage()
-                                + " source=" + sourceTag);
-                        uiHandler.post(() -> onLocalFailure("error.image_decode", "image", sourceTag));
-                    } catch (SecurityException e) {
-                        LogStore.appWarn("send image rejected: access denied source=" + sourceTag + " "
-                                + LogStore.describe(e));
-                        final String key = "clipboard".equals(sourceTag)
-                                ? "android.main.clipboard_no_access" : "error.image_decode";
-                        uiHandler.post(() -> onLocalFailure(key, "image", sourceTag));
-                    } catch (IOException e) {
-                        LogStore.appWarn("send image rejected: read failed source=" + sourceTag + " "
-                                + LogStore.describe(e));
-                        uiHandler.post(() -> onLocalFailure("error.image_decode", "image", sourceTag));
-                    } catch (ApiException e) {
-                        LogStore.appWarn("send image failed: " + e.describeForLog() + " source=" + sourceTag);
-                        uiHandler.post(() -> onSendFailure(e, "image", sourceTag));
-                    } catch (OutOfMemoryError e) {
-                        LogStore.appError("send image ran out of memory; source=" + sourceTag);
-                        final String key = "clipboard".equals(sourceTag)
-                                ? "android.main.clipboard_too_large" : "android.main.image_too_large";
-                        uiHandler.post(() -> onLocalFailure(key, "image", sourceTag));
-                    } catch (RuntimeException e) {
-                        LogStore.appError("send image crashed", e);
-                        uiHandler.post(() -> onSendFailure(
-                                new ApiException(ApiException.Kind.NETWORK, "unexpected error"), "image", sourceTag));
-                    }
-                }
-            });
-        } catch (RuntimeException e) {
-            endSend();
-            if ("pending".equals(sourceTag)) {
-                finishPendingFailure(false);
-            }
-            LogStore.appError("could not queue image send", e);
-            if (getContext() != null) {
-                showLocalError("error.network");
-            }
-        }
-    }
-
-    private void onSendSuccess(Clip clip, String kind, String sourceTag) {
-        endSend();
-        if ("pending".equals(sourceTag)) {
-            finishPendingFailure(false);
-        }
-        if (!isAdded() || getView() == null || getContext() == null) {
-            return;
-        }
-        // Session add dedupes against the long poll; onClipsAdded updates the adapter synchronously.
-        session.addOwnClip(clip);
-        pendingNewCount = 0;
-        btnNewItems.setVisibility(View.GONE);
-        updateUi();
-        if (adapter != null && adapter.getItemCount() > 0) {
-            rvClips.scrollToPosition(0);
-        }
-        String message = "image".equals(kind)
-                ? i18n.t("android.main.sent_image") : i18n.t("android.main.sent_text");
-        setFeedback(message, TONE_SUCCESS);
-        Ui.toast(requireContext(), message);
-    }
-
-    private void onSendFailure(ApiException error, String kind, String sourceTag) {
-        endSend();
-        if ("pending".equals(sourceTag)) {
-            finishPendingFailure(isRetryable(error));
-        }
-        if (!isAdded() || getView() == null || getContext() == null) {
-            return;
-        }
-        if (error.kind == ApiException.Kind.UNAUTHORIZED) {
-            session.reportUnauthorized();
-            return;
-        }
-        String message = sendErrorMessage(error, kind, sourceTag);
-        setFeedback(message, TONE_ERROR);
-        Ui.toast(requireContext(), message);
-    }
-
-    private void onLocalFailure(String messageKey, String kind, String sourceTag) {
-        endSend();
-        if ("pending".equals(sourceTag)) {
-            finishPendingFailure(false);
-        }
-        if (!isAdded() || getView() == null || getContext() == null) {
-            return;
-        }
-        String message = i18n.t(messageKey);
-        setFeedback(message, TONE_ERROR);
-        Ui.toast(requireContext(), message);
+        delivery.sendImage(uriImageProvider(uri, ShareDeliveryEngine.SOURCE_PICKER),
+                ShareDeliveryEngine.SOURCE_PICKER);
     }
 
     private String sendErrorMessage(ApiException e, String kind, String sourceTag) {
@@ -835,7 +814,7 @@ public class ClipboardFragment extends Fragment implements ForegroundSession.Lis
 
     /** Called by the shell for ACTION_SEND while paired. Content is sent automatically. */
     public void handleShareIntent(Intent intent) {
-        if (!isAdded() || getContext() == null || intent == null) {
+        if (!isAdded() || getContext() == null || intent == null || delivery == null) {
             return;
         }
         ClipboardReader.Payload payload;
@@ -848,16 +827,11 @@ public class ClipboardFragment extends Fragment implements ForegroundSession.Lis
         }
         if (payload.kind == ClipboardReader.Kind.TEXT) {
             LogStore.appInfo("share received: kind=text chars=" + payload.text.length());
-            submitText(payload.text, "share");
+            delivery.sendText(payload.text, ShareDeliveryEngine.SOURCE_SHARE);
         } else if (payload.kind == ClipboardReader.Kind.IMAGE) {
             LogStore.appInfo("share received: kind=image");
-            final Uri uri = payload.imageUri;
-            submitImage(new ImageSource() {
-                @Override
-                public byte[] read() throws IOException, ImageProcessor.ImageTooLargeException {
-                    return ImageProcessor.readUri(requireContext().getContentResolver(), uri);
-                }
-            }, "share", "android.main.image_reading");
+            delivery.sendImage(uriImageProvider(payload.imageUri, ShareDeliveryEngine.SOURCE_SHARE),
+                    ShareDeliveryEngine.SOURCE_SHARE);
         } else if (payload.kind == ClipboardReader.Kind.SENSITIVE) {
             LogStore.appInfo("share received: sensitive flag set; content not read, not sent");
             showLocalError("android.main.clipboard_sensitive");
@@ -870,41 +844,6 @@ public class ClipboardFragment extends Fragment implements ForegroundSession.Lis
         } else {
             LogStore.appInfo("share received: empty");
             showLocalError("android.main.clipboard_empty");
-        }
-    }
-
-    // ------------------------------------------------------------------ pending share after pairing
-
-    private void maybeSendPendingShare() {
-        if (pendingShareInFlight || !prefs.hasPendingShare() || !started) {
-            return;
-        }
-        final String kind = prefs.getPendingKind();
-        final String text = prefs.getPendingText();
-        final String path = prefs.getPendingImagePath();
-        prefs.clearPendingShare();
-        pendingShareInFlight = true;
-        pendingInFlightKind = kind;
-        pendingInFlightText = text;
-        pendingInFlightPath = path;
-        LogStore.appInfo("pending share detected after pairing: kind=" + kind + "; sending automatically");
-        if ("text".equals(kind)) {
-            submitText(text, "pending");
-        } else if ("image".equals(kind)) {
-            final File file = new File(path == null ? "" : path);
-            submitImage(new ImageSource() {
-                @Override
-                public byte[] read() throws IOException, ImageProcessor.ImageTooLargeException {
-                    if (!file.isFile()) {
-                        throw new IOException("pending image file is missing");
-                    }
-                    try (FileInputStream in = new FileInputStream(file)) {
-                        return ImageProcessor.readBytes(in, ImageProcessor.MAX_SOURCE_BYTES);
-                    }
-                }
-            }, "pending", "android.main.image_reading");
-        } else {
-            finishPendingFailure(false);
         }
     }
 
@@ -942,16 +881,30 @@ public class ClipboardFragment extends Fragment implements ForegroundSession.Lis
     }
 
     private void copyImageToClipboard(final Clip clip) {
-        if (!copying.add(clip.id)) {
+        final PairingBinding binding = prefs.currentBinding();
+        if (binding == null) {
+            if (getContext() != null) {
+                Ui.toast(requireContext(), i18n.t("android.main.not_connected"));
+            }
             return;
         }
-        LogStore.appInfo("copy image requested: id=" + clip.id);
+        final String key = binding.sessionId + "|" + clip.id;
+        if (!copying.add(key)) {
+            return;
+        }
+        LogStore.appInfo("copy image requested: id=" + clip.id + " target=" + binding.receiverId);
         Ui.toast(requireContext(), i18n.t("android.main.image_loading"));
         mediaStore.ensureFile(clip.id, new MediaStore.FileCallback() {
             @Override
             public void onFile(File file) {
-                copying.remove(clip.id);
+                copying.remove(key);
                 if (!isAdded() || getView() == null || getContext() == null) {
+                    return;
+                }
+                // MediaStore already drops callbacks after clearAll; this is a second guard so a
+                // stale cache result can never write a new computer's clipboard or UI.
+                PairingBinding now = prefs.currentBinding();
+                if (now == null || !now.equals(binding)) {
                     return;
                 }
                 if (setImageClip(clip)) {
@@ -966,12 +919,17 @@ public class ClipboardFragment extends Fragment implements ForegroundSession.Lis
 
             @Override
             public void onError(ApiException error) {
-                copying.remove(clip.id);
+                copying.remove(key);
                 if (!isAdded() || getView() == null || getContext() == null) {
                     return;
                 }
                 if (error.kind == ApiException.Kind.UNAUTHORIZED) {
-                    session.reportUnauthorized();
+                    // Only the binding that started this download may be logged out by its 401.
+                    session.reportUnauthorized(binding);
+                    return;
+                }
+                PairingBinding now = prefs.currentBinding();
+                if (now == null || !now.equals(binding)) {
                     return;
                 }
                 LogStore.appWarn("copy image download failed: id=" + clip.id + " " + error.describeForLog());

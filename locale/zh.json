@@ -415,5 +415,12 @@
   "android.shell.device_hint": "电脑离线时会自动重试；也可以手动重新连接。",
   "android.shell.repoint_title": "更换电脑？",
   "android.shell.repoint_body": "重新连接会清除当前配对和本次打开期间的历史，需要重新扫码或输入新配对码。",
-  "android.shell.repoint_yes": "重新连接"
+  "android.shell.repoint_yes": "重新连接",
+  "android.share.pending_stale_title": "有一条分享还没发送",
+  "android.share.pending_stale_body": "这条分享原本要发送到 {target}，但没有成功。为避免误发，它不会自动发送到当前电脑 {current}。如果确实要发到当前电脑，请点“发送到当前电脑”；否则请重新分享。",
+  "android.share.pending_legacy_body": "这条待发送的分享来自旧版本，无法确认原本要发送到哪台电脑。为避免误发，它不会自动发送到当前电脑。如果确实要发到当前电脑，请点“发送到当前电脑”；否则请重新分享。",
+  "android.share.pending_unfinished_body": "上次发送到 {target} 尚未确认完成，它不会自动重发到当前电脑 {current}。可以点“发送到当前电脑”重试（相同内容不会重复），或重新分享。",
+  "android.share.pending_send_here": "发送到当前电脑",
+  "android.share.pending_reshare": "重新分享",
+  "android.share.pending_discarded": "已清除旧的待发送分享，请重新分享。"
 }

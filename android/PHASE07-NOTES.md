@@ -172,3 +172,163 @@
 
 
 > **16:27 更新（root）**：为对齐共享 locale（Windows 文案在 APK 构建后变更），已重新运行 ndroid\scripts\build-android.ps1（BUILD SUCCESSFUL；JVM 12 类 66 例通过）；新 APK 8,603,620 B，SHA-256 505E237A839E4CFCC9053EFE17F49F31993184F9B2B96230BA9443C5D71546D7；ssets/zh.json/ssets/en.json 与根 locale 逐字节一致（417/417 keys）；SHA256SUMS/build-info 已同步。
+
+---
+
+# Phase 07-R1-2 返工：Android 防止旧分享被发到另一台电脑（2026-12-19，android-dev）
+
+> 基线：`feature/phase07-app-shell` @ `e12309eac6c73ce8730ab2f70d034252664411c5`（未 commit/push；未部署；未进入 08）。
+> 范围：`android/**`（+ `locale/zh.json`/`en.json` 仅追加 7 个 `android.share.*` key；+ 本文件与
+> `android/PHASE07-R1-2-EVIDENCE.md`）。**未改** `android/README.md`、`docs/`、`windows/`、`scripts/`、`tests/windows/`、
+> `HANDOFF/CHANGELOG/07 报告`。版本暂保持 `0.2.0-preview.1` / `versionCode 6`（root 统一 preview.2/7）。
+> 完整失败/通过证据见 `android/PHASE07-R1-2-EVIDENCE.md`（先写失败用例、旧语义 seam 16 例中 12 例失败原文、修复后 16 类 113 例全过、验收点对照、未测项）。
+
+## R1-2.1 结论
+
+- 修复前（`e12309e`）：pending 记录无归属；进入剪贴板页无条件自动发送；工作线程在图片处理后才用
+  `ApiClient.forStoredPairing()` 重读当前配对；401 回调不核对 binding；`reportUnauthorized()` 无 binding；
+  `MediaStore` 旧下载/回调只按 clipId 管理。**用同一组 JVM 用例对旧行为 seam 实测：A 的旧文字/旧图片 pending
+  在 401 或超时后切到 B，B 均收到 1 条**（详见证据文件 §2）。
+- 修复后：**未重新确认时 B 收到 A 的旧文字 0 / 旧图片 0**；旧无绑定 pending 不自动发送；页面重建/进程重启不自动重发
+  IN_FLIGHT；A 迟到成功/401 不改 B 历史、不断 B、不复活 A 缓存；首次配对后分享只发一次；同目标重试与向 B 主动新发保留。
+- JVM：**16 类 / 113 例全过**（原 66 + 新 47：Delivery 22 / MediaCache 5 / Policy 10 / Prefs 10）。
+- 构建：`scripts/build-android.ps1` BUILD SUCCESSFUL（APK 8,603,620 B @ 2026-12-19 17:00:57；SHA-256
+  `FF2A4EFFFEBEC340AF9F191DCE7C5665B7E815223297EA2FBC67408FCDC6FB22`）；`lintDebug` 0 Error / 62 Warning；
+  permissions 仍仅 INTERNET + CAMERA（+ AndroidX 签名级 receiver 权限）；`0.2.0-preview.1` / code 6；
+  debug 签名证书不变；assets 与当前 locale 一致（424/424 keys；`android.share.*` 7 个）；dex 含新类。
+- 无真机/模拟器（`adb devices` 空）：本项**仅 JVM（真实 `ApiClient` + 两个绑定 127.0.0.1 的本地假协议服务 + 受控线程/门）**
+  验证；Android UI/真实 SharedPreferences/真实媒体位图/真机生命周期/真实 Windows 联调仍**未测**（见 R1-2.7）。
+
+## R1-2.2 绑定标识与 pending 记录
+
+- **`PairingBinding { receiverId, sessionId }`**（新纯 Java 类）：
+  - `receiverId` = 规范化电脑地址 `host:port`（`ServerAddress.hostPort()`）；
+  - `sessionId` = `savePairing()` 时新生成的随机 `p_<32 hex>`，**每次配对都轮换（即使同一电脑地址）**，
+    `clearPairing()` 清除；旧版已配对但无 sessionId 的安装，在首次需要时生成并持久化一个稳定 id（不绑定任何旧 pending）；
+  - **token 不在 PairingBinding/PendingShare 中，也不持久化副本**：token 仍只在 `lanclip_prefs.token`；
+    `DeliveryCredentials{host,port,token}` 只在提交任务时从 Prefs 读入**内存**并交给该任务，从不落盘/不写日志（`toString` 掩码）。
+- **`PendingShare`**（新纯 Java 模型）字段：`kind`（TEXT/IMAGE）、text/imagePath（沿用旧键）、`origin`、`binding`、
+  `attempt`（IDLE/IN_FLIGHT）、`clientId`。
+  - `origin = FIRST_SHARE`：本版本在**未配对时**收到分享后写入，明确表示「尚未选定接收方的新首次分享」；
+  - `origin = BOUND`：已绑定 `(receiverId, sessionId)`；
+  - `origin = LEGACY_UNKNOWN`：旧版只写了 `pendingKind/pendingText/pendingImagePath`（无新 key）→ 来源不明；
+  - `attempt = IN_FLIGHT`：网络尝试前已把 claim（target + session + clientId）同步写入 Prefs；页面/进程重启不自动重发。
+- **Prefs 新 key**（均只在本轮新增；旧 key 保留）：`pairingSessionId`、`pendingOrigin`、`pendingReceiverId`、
+  `pendingSessionId`、`pendingAttempt`、`pendingClientId`。旧 `pendingKind/pendingText/pendingImagePath` 继续作为内容载体。
+  新 pending 写入后 `pendingOrigin` 明确为 `first_share` / `bound`；旧记录缺 `pendingOrigin` → 读作 `LEGACY_UNKNOWN`。
+  `savePairing()` 无 token 副本进 pending；`writePendingShare` 逐 key 清理不残留上一绑定字段；`clearPendingShare` 清全部新旧 pending key。
+- **`PairActivity`**：`savePairing(...)` 成功后立即 `prefs.bindFirstShareAfterPairing()`——**只把 `FIRST_SHARE`+IDLE 的新首次分享**
+  绑定到刚完成的这次配对；旧版/旧绑定记录绝不在这里重绑。`MainActivity.stashAndGoPair` 改为写
+  `PendingShare.firstShareText/Image`（显式 FIRST_SHARE）。旧 `setPendingText/Image` 也写 FIRST_SHARE。
+- **`PendingSharePolicy`**（纯决策）：
+  | pending 状态 | 当前配对 | 决策 |
+  |---|---|---|
+  | null / FIRST_SHARE 且 current=null | — | `NONE` |
+  | FIRST_SHARE（未绑定、IDLE） | 任意已配对 | `SEND_FIRST_SHARE`（claim 时绑定 current；PairActivity 已提前绑定则走 BOUND） |
+  | BOUND 且 binding==current 且 IDLE | 同 receiver+同 session | `SEND_SAME_TARGET`（正常重试） |
+  | BOUND 但 receiver 或 session 不匹配 / 已解除配对 | — | `CONFIRM_STALE_TARGET` |
+  | LEGACY_UNKNOWN | — | `CONFIRM_LEGACY` |
+  | IN_FLIGHT（任何 origin/binding） | — | `CONFIRM_UNFINISHED` |
+  `bindFirstShareOnPairing` 只作用于 FIRST_SHARE+IDLE+无 binding；`claim` 固定 target、置 IN_FLIGHT、生成/复用 clientId；
+  `restoreIdle` 同绑定恢复；`confirmToCurrent` 对「同绑定 IN_FLIGHT」保留 clientId（幂等重试），对旧目标/legacy 重置 clientId；
+  `matchesClaim` 严格比对 kind + IN_FLIGHT + binding + clientId。
+
+## R1-2.3 `ShareDeliveryEngine`（单一发送/pending 状态机）
+
+`ClipboardFragment` 的发送、pending 自动发送、重试、401、提示全部委托给新纯 Java `ShareDeliveryEngine`（真实 `ApiClient` 为唯一 HTTP 实现；JVM 测试用同一 `ApiClient` 访问假服务）。关键不变量：
+
+1. **提交时固定**：所有发送（直接分享/剪贴板发送/相册/自动 pending/显式确认）在 UI 线程先取 `store.currentBinding()`，
+   再 `credentials.snapshot(binding)` 把 host/port/token 固定进 `DeliveryCredentials` 与 `Task`；**worker 不再读 Prefs/Store 取凭据**
+   （只做 binding/claim 是否仍为当前的核对）。`ApiClient` 用捕获的 credentials 创建；旧任务即使越过检查也只会访问 A 的 host，不可能访问 B。
+2. **网络前核对**：图片读取前、读取后、prepare 前/后、真正 POST 前都查 `isTaskValid`：`engine active && !task.cancelled &&
+   currentBinding.equals(task.binding)`，且 pending 任务还要求 `store.pending` 仍是本次 claim（`matchesClaim`）。
+   切换后旧 worker 停在 `return`（不向 A 或 B POST）；旧请求若已发出则只能到 A（原目标），不会到 B。
+3. **回调 UI 前核对**：成功/失败/401/本地失败回调都在 UI 线程再次核对并移除 task；旧页面 `dispose()` 后 `active=false` 直接丢弃；
+   非当前 binding 或 claim 已变 → 丢弃，**不改 pending、不加历史、不调用 listener、不处理 401**。
+4. **pending 自动发送**：`onPageStarted` 只对 `SEND_SAME_TARGET` / `SEND_FIRST_SHARE` 调 `beginPendingAttempt`：
+   先 `store.writePendingShare(claim{target, session, IN_FLIGHT, clientId})`（同步 commit）再提交任务；
+   同一 engine 有 pending 任务在途时 `onPageStarted` 不重复开始。
+   - 成功（仍当前且 claim 匹配）：清 pending、删除归属校验通过的 pending 图片、通知成功；
+   - 可重试失败（NETWORK/TIMEOUT/SERVER）：`restoreIdle(stored)`（同 binding、保留 clientId）→ 下次进入页/重启可自动重试**同一目标**；
+   - 401：先恢复 IDLE（保留旧 binding，供后续提示）→ `onUnauthorized(task.binding)` → Fragment 调
+     `session.reportUnauthorized(binding)`；不会把 pending 清掉导致用户无提示，也不会自动发到新电脑；
+   - 非重试失败/本地失败：清 claim + 归属校验删除 pending 图片；通知错误；
+   - 绑定切换/claim 被改/页面销毁：不写 pending、不通知；pending 留在 IN_FLIGHT(old target) → 新配对下为 `CONFIRM_UNFINISHED` 提示。
+5. **显式确认** `confirmPendingToCurrent()`：把 pending 重绑到当前 binding 并发起一次发送；同 binding 的 IN_FLIGHT 保留 clientId（服务端幂等），
+   旧目标/legacy 用新 clientId；`discardPending()` 清记录 + 仅删除 `files/pending` 内归属校验通过的 `share_image*.raw`。
+6. **取消**：`cancelInFlight()`（`onPairingInvalidated` 触发）对每个 task 置 `cancelled`、`future.cancel(true)`、`client.disconnectActive()`；
+   `dispose()`（Fragment onDestroy）置 `active=false` + 取消 + 关线程池。pending 保持 IN_FLIGHT 供下次提示；不伪称已恢复。
+7. **401 归属**：`ForegroundSession` 新增 `reportUnauthorized(PairingBinding from)`：先 `prefs.currentBinding()` 比对，
+   不匹配则记日志忽略并返回 false；匹配才走原 `reportUnauthorized()`（清 pairing/历史/MediaStore）。原无参 `reportUnauthorized()`
+   仅保留给 `SyncController`（其自身 generation/alive 已挡旧轮询回调）；任务路径全部走带 binding 版本。Fragment 的 `onUnauthorized(PairingBinding)`
+   仅调用带 binding 版本；`copyImageToClipboard` 401 亦带请求时 binding。新增 `ForegroundSession.Listener.onPairingInvalidated()`，
+   在 `reportUnauthorized`/`disconnectAndForget` 清理后通知（Fragment → `delivery.cancelInFlight()`；不通知 `onUnauthorized` 的显式断开只取消）。
+8. **提示 UI（`ClipboardFragment`，字符串 7 个 `android.share.*`）**：`onPendingPrompt` → `MaterialAlertDialogBuilder`：
+   - 标题「有一条分享还没发送 / An earlier share wasn't sent」；
+   - STALE：原目标 `{target}` 与当前 `{current}` 明确写出，不会自动发送到当前电脑；
+     LEGACY：来自旧版本、无法确认原定电脑，不会自动发送；
+     UNFINISHED：上次发送到 `{target}` 未确认完成，不会自动重发到 `{current}`；
+   - 负按钮「重新分享 / Share again」→ `delivery.discardPending()`（清记录 + 归属校验删除图片）→ 反馈 `android.share.pending_discarded`；
+   - 正按钮「发送到当前电脑 / Send to this computer」→ 显式 `delivery.confirmPendingToCurrent()`（明确确认新目标，只发一次）；
+   - 取消/返回键：保留 pending、不发送、键重置（下次 onStart 可再提示）；同一提示显示期间不重复弹；`onDestroyView/onDestroy` 释放 dialog。
+   - `onPendingDiscarded` 只显示中性反馈；`onPageStarted` 对提示类绝不发起网络。
+9. **旧 pending 升级**：Prefs 读旧 key → `LEGACY_UNKNOWN`；`PairActivity` 不绑定；`onPageStarted` 只弹 LEGACY 提示；
+   用户「重新分享」或「发送到当前电脑」二选一。旧图片路径仍按 `files/pending/share_image.raw` 读取/清理；不存在的文件在用户确认时按本地失败处理（提示解码失败并清 claim）。
+10. **旧版兼容/回退**：pending 内容仍是旧 `pendingKind/Text/ImagePath`，旧 APK 可读；但旧 APK 不识别绑定字段，会恢复其旧的自动发送缺陷——
+    **回退到旧 APK 前必须先清除 pending**（旧版没有提示 UI）。新版本本身不会因旧 APK 写下的无绑定 pending 而自动投递。
+
+## R1-2.4 `MediaStore` / 下载缓存代际（不复活旧缓存、不误删新回调）
+
+- 新纯 Java **`MediaFileCache`** 承担下载/磁盘缓存；`MediaStore` 保留公开 API（`ensureFile/loadBitmap/invalidate/clearAll`、内存缩略图 LRU、Bitmap 解码）并委托它。
+  - 请求时创建 `Fetcher`（`MediaStore` 的工厂在**调用线程** `ApiClient.forStoredPairing` 捕获凭据并固定 `ApiClient`；worker 不重读配对）。
+  - 每次 `ensureFile` 一个 `Download{attemptId, generation, clipId, fetcher, callbacks}`；**同代**同 clipId 合并回调；`clearAll()`：
+    generation++、清 waiting、对所有 active fetcher 调 `cancel()`（`ApiClient.disconnectActive()`）、删除**仅本应用 media 目录内直接普通文件**（子目录/外部文件不动）。
+  - 下载写唯一临时文件 `clipId + ".part-" + attemptId + "-" + generation`；lock 内提交：若 `generation` 已变 → 仅删自己的 temp、不写 target、不碰等待表；
+    提交后/错误/回调运行前都再查 generation；旧 `Download` 完成只按对象身份移除自己，`waiting.remove(clipId, d)` 不会移除新代同 id 的 Download；回调列表属于各自 Download。
+  - `MediaStore.loadBitmap` 额外：捕获请求代际；解码后先查 generation 再 `memory.put`（`synchronized(memoryLock)`），主线程交付前再查；旧代不写缩略图、不删 B 的新缓存文件；
+    decode 失败只删除仍属当前代际的文件。`clearAll()` 先 bump cache generation，再 evict memory（旧 decode 在锁内检查 generation 后不会回填）。
+  - `ClipboardFragment.copyImageToClipboard`：`copying` 键改为 `sessionId|clipId`；回调再查 `prefs.currentBinding()` 是否仍为请求时的 binding；401 调 `session.reportUnauthorized(binding)`；
+    `onHistoryCleared` 清 copying。MediaStore 已丢弃旧代回调；双重保护避免旧 A 拷贝写 B 剪贴板/提示。
+  - 文件归属：pending 图片仅允许删除 `files/pending/` 直接子文件且名字为 `share_image.raw` / `share_image_*.raw`（`PendingShareFiles`，拒绝 `..`/外部/嵌套/其他名）；
+    media 临时文件均在本应用 `files/media` 内以唯一名创建、只删自己（`MediaFileCacheTest` 断言 outside-keep.txt 与子目录保留）。
+
+## R1-2.5 改动文件（仅本轮）
+
+**新增 main（8）**：`PairingBinding.java`、`DeliveryCredentials.java`、`PendingShare.java`、`ShareStore.java`、`PendingSharePolicy.java`、`PendingShareFiles.java`、`ShareDeliveryEngine.java`、`MediaFileCache.java`。
+**修改 main（7）**：`ClipboardFragment.java`（发送/pending/提示/复制接入 engine；remove 旧 submit/pending 代码）；`Prefs.java`（session + pending 新字段 + 同步 bind + `ShareStore` 实现 + 包内测试构造）；`PairActivity.java`（save 后 bindFirstShare）；`MainActivity.java`（stash 写 FIRST_SHARE marker）；`ForegroundSession.java`（`reportUnauthorized(binding)`、`onPairingInvalidated`）；`MediaStore.java`（委托 MediaFileCache + 缩略图代际）；`ApiClient.java`（`java.util.Base64` 替换 Android Base64 以便 JVM 真实 HTTP 测试；新增包内 timeout 构造，生产超时不变；协议不变）。
+**新增 tests（8 个文件：4 个测试类 + 4 个夹具）**：`PendingShareDeliveryTest.java`(22)、`MediaFileCacheTest.java`(5)、`PendingSharePolicyTest.java`(10)、`PendingSharePrefsTest.java`(10) + `FakeClipServer.java`、`FakeSharedPreferences.java`、`InMemoryShareStore.java`、`ManualUiExecutor.java`。
+**新增文档/证据（2）**：`android/PHASE07-R1-2-EVIDENCE.md`、本节（追加到 `PHASE07-NOTES.md`）。
+**locale（2）**：`locale/zh.json`、`locale/en.json` 追加 7 个 `android.share.*` key（`pending_stale_title`、`pending_stale_body`、`pending_legacy_body`、`pending_unfinished_body`、`pending_send_here`、`pending_reshare`、`pending_discarded`）；未改已有 key；当前 424/424（`android.share.*` 7、`android.shell.*` 38）。
+**未改**：`android/README.md`、`docs/**`、`windows/**`、`scripts/**`、`tests/windows/**`、`dist/**`、`AndroidManifest.xml`、gradle 配置/wrapper、launcher/mipmap、版本（仍 0.2.0-preview.1/code6）。
+
+## R1-2.6 复验命令（本机实际执行）
+
+```powershell
+cd C:\Users\zpw\Desktop\myApps\lanclip\android
+$env:JAVA_HOME='C:\Android\jdk'; $env:ANDROID_HOME='C:\Android\Sdk'; $env:ANDROID_SDK_ROOT='C:\Android\Sdk'
+.\gradlew.bat testDebugUnitTest --console=plain       # 16 类 113 例全过（可先删 app\build\test-results 强制重跑）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-android.ps1
+# APK: C:\Users\zpw\Desktop\myApps\lanclip\android\build\outputs\LanClip-android.apk
+#      SHA-256 FF2A4EFFFEBEC340AF9F191DCE7C5665B7E815223297EA2FBC67408FCDC6FB22, 8,603,620 B, 2026-12-19 17:00:57
+#      assets 与根 locale 一致（424/424）；versionCode 6 / 0.2.0-preview.1
+.\gradlew.bat lintDebug --console=plain                # 0 Error / 62 Warning
+adb devices                                             # 空 → 真机/模拟器未测
+```
+隔离交付（本轮新建，不覆盖 root 16:27 的 `phase07\android`）：
+`C:\Users\zpw\AppData\Local\LanClipTrayAB\phase07-r1\android\`（APK、`SHA256SUMS.txt`、`build-info.txt`、`PHASE07-NOTES.md`、`PHASE07-R1-2-EVIDENCE.md`）。
+
+## R1-2.7 未测 / 风险（必须保留，不得写成真机通过）
+
+- **无真机/模拟器**（`adb devices` 空；未安装 emulator；未触真实系统剪贴板/真实配对/真实用户数据；未部署）。
+- 仅 JVM 验证发送/pending/缓存核心（真实 `ApiClient` → 本地 127.0.0.1 假服务 + 受控门）；以下 **未运行验证**：
+  - `ClipboardFragment` 提示 dialog 的实际显示/点击/中英文排版/隐藏 tab 上弹窗/与 Activity 销毁时序；
+  - `ForegroundSession.reportUnauthorized(PairingBinding)`/`onPairingInvalidated` 的真实主线程调度与 `SyncController` 联调；
+  - 真实 Android `SharedPreferences` 文件实现（用 `FakeSharedPreferences` 测同一 `Prefs` 映射；`commit()` 同步语义已按真实 API 模拟）；
+  - `MediaStore` 的 Bitmap/LruCache 缩略图路径与 `ClipImageProvider` 真实读取（`MediaFileCache` 下载/清理有 JVM 测试；Bitmap 仅静态审阅）；
+  - 真机 Android 进程被杀/重启后的恢复（用复制 store 到新 Harness 模拟重启）；真机 Fragment/Activity 重建（用 dispose + 新 engine 模拟页面重建）；
+  - 相机配对、SAF 选图、系统分享/剪贴板、真实 URI、与 Windows 客户端端到端。
+- **服务端幂等限制**：重试复用 clientId 依赖服务端幂等表；Windows `ClipServer.cs` 的 `_idempotency` 是进程内 map。若服务端重启后对「已成功但客户端未确认」的旧请求做显式重试，仍可能重复；本测试假服务模拟了幂等表。
+- **降级风险**：旧 APK 不识别绑定字段，会按其旧逻辑自动发送 pending；回退旧版本前须先清除 pending（旧版无提示）。新版本不读取旧版未绑定的 pending 自动发送。
+- `PendingSharePolicy` 保留 `SEND_FIRST_SHARE` 的兜底（若 FIRST_SHARE 未在 PairActivity 绑定而页面已配对 current，则绑定当前后发送）；正常流程 PairActivity 已在保存配对时绑定。若未来有其它配对入口，应在配对成功处调用同一个 `bindFirstShareAfterPairing()`。
+- `ApiClient.java` 的 Base64 实现由 `android.util.Base64` 换成 `java.util.Base64`（minSdk 26 支持；无换行等价 NO_WRAP；协议字节不变）；新增包内 timeout 构造仅测试用。真实 Windows 服务联调未做。
+- 版本未 bump（root 统一 preview.2/7）；`phase07\android` 旧交付目录保留 root 16:27 构建（SHA 505E…），本轮 R1 APK 在 `phase07-r1\android` 与 `android\build\outputs`；root 最终需用同一代码提交重建 preview.2 并更新 docs/HANDOFF/CHANGELOG/README 与截图（Android 截图仍缺）。

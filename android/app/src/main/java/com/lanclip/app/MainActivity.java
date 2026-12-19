@@ -514,7 +514,9 @@ public class MainActivity extends BaseActivity
                     } else if (payload.text.length() > ClipboardReader.MAX_TEXT_CHARS) {
                         errorKey = "android.main.clipboard_too_large";
                     } else {
-                        prefs.setPendingText(payload.text);
+                        // Explicitly a NEW, still-unbound first share (Phase 07-R1-2). Only this
+                        // marker allows binding at pairing time; legacy records stay unknown.
+                        prefs.writePendingShare(PendingShare.firstShareText(payload.text));
                         LogStore.appInfo("pending share stashed: kind=text chars=" + payload.text.length());
                     }
                 } else if (payload.kind == ClipboardReader.Kind.IMAGE) {
@@ -527,7 +529,7 @@ public class MainActivity extends BaseActivity
                     try (FileOutputStream out = new FileOutputStream(file, false)) {
                         out.write(raw);
                     }
-                    prefs.setPendingImage(file.getAbsolutePath());
+                    prefs.writePendingShare(PendingShare.firstShareImage(file.getAbsolutePath()));
                     LogStore.appInfo("pending share stashed: kind=image sourceBytes=" + raw.length);
                 } else if (payload.kind == ClipboardReader.Kind.SENSITIVE) {
                     errorKey = "android.main.clipboard_sensitive";

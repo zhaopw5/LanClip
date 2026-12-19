@@ -1,7 +1,6 @@
 package com.lanclip.app;
 
 import android.content.Context;
-import android.util.Base64;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -15,6 +14,7 @@ import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -39,12 +39,19 @@ public final class ApiClient {
 
     private final ServerAddress address;
     private final String token;
+    private final int postReadTimeoutMs;
     private final Set<HttpURLConnection> active =
             Collections.newSetFromMap(new ConcurrentHashMap<HttpURLConnection, Boolean>());
 
     public ApiClient(String host, int port, String token) {
+        this(host, port, token, POST_READ_TIMEOUT_MS);
+    }
+
+    /** Package-visible timeout override for local fake-server tests (production uses 30 s). */
+    ApiClient(String host, int port, String token, int postReadTimeoutMs) {
         this.address = new ServerAddress(host, port);
         this.token = token == null ? "" : token;
+        this.postReadTimeoutMs = postReadTimeoutMs > 0 ? postReadTimeoutMs : POST_READ_TIMEOUT_MS;
     }
 
     /** Build a client from the saved pairing, or fail cleanly when there is none. */
@@ -229,7 +236,7 @@ public final class ApiClient {
             if (clientId != null && !clientId.isEmpty()) {
                 req.put("clientId", clientId);
             }
-            HttpResult r = request("POST", "/api/clips", jsonBytes(req), true, POST_READ_TIMEOUT_MS,
+            HttpResult r = request("POST", "/api/clips", jsonBytes(req), true, postReadTimeoutMs,
                     ApiLimits.MAX_JSON_BYTES);
             return parsePostedClip(r.bytes);
         } catch (JSONException e) {
@@ -243,11 +250,13 @@ public final class ApiClient {
             JSONObject req = new JSONObject();
             req.put("kind", "image");
             req.put("mime", mime);
-            req.put("dataBase64", Base64.encodeToString(bytes, Base64.NO_WRAP));
+            // java.util.Base64 works on minSdk 26+ and is also available to plain JVM tests; the
+            // basic encoder never inserts line breaks (equivalent to Android's NO_WRAP).
+            req.put("dataBase64", Base64.getEncoder().encodeToString(bytes));
             if (clientId != null && !clientId.isEmpty()) {
                 req.put("clientId", clientId);
             }
-            HttpResult r = request("POST", "/api/clips", jsonBytes(req), true, POST_READ_TIMEOUT_MS,
+            HttpResult r = request("POST", "/api/clips", jsonBytes(req), true, postReadTimeoutMs,
                     ApiLimits.MAX_JSON_BYTES);
             return parsePostedClip(r.bytes);
         } catch (JSONException e) {

@@ -306,6 +306,9 @@ public class PairActivity extends BaseActivity {
                         return;
                     }
                     prefs.savePairing(result.token, result.deviceId, result.serverName, target.host, target.port);
+                    // A NEW first-share pending (explicitly marked by this version) is bound to
+                    // this first receiver right here. Legacy / old-bound pending is untouched.
+                    prefs.bindFirstShareAfterPairing();
                     setConnecting(false);
                     startActivity(new Intent(PairActivity.this, MainActivity.class));
                     finish();
