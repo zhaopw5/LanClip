@@ -55,6 +55,10 @@ function Run-Installer([string[]]$Arguments, [hashtable]$EnvOverrides = @{}) {
             $saved[$k] = [Environment]::GetEnvironmentVariable($k, 'Process')
             [Environment]::SetEnvironmentVariable($k, [string]$EnvOverrides[$k], 'Process')
         }
+        if ($PSVersionTable.PSEdition -eq 'Core') {
+            $saved['PSModulePath'] = [Environment]::GetEnvironmentVariable('PSModulePath', 'Process')
+            [Environment]::SetEnvironmentVariable('PSModulePath', [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine'), 'Process')
+        }
         $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer @Arguments 2>&1 | Out-String
         $code = $LASTEXITCODE
     }
@@ -280,6 +284,10 @@ function Invoke-PowerShellCommandText([string]$Command, [string]$WorkingDirector
         foreach ($k in $EnvOverrides.Keys) {
             $saved[$k] = [Environment]::GetEnvironmentVariable($k, 'Process')
             [Environment]::SetEnvironmentVariable($k, [string]$EnvOverrides[$k], 'Process')
+        }
+        if ($PSVersionTable.PSEdition -eq 'Core') {
+            $saved['PSModulePath'] = [Environment]::GetEnvironmentVariable('PSModulePath', 'Process')
+            [Environment]::SetEnvironmentVariable('PSModulePath', [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine'), 'Process')
         }
         $psi = New-Object System.Diagnostics.ProcessStartInfo
         $psi.FileName = 'powershell.exe'
@@ -1126,6 +1134,17 @@ Assert 'T11e non-interactive concurrent write rejected, sentinel+target preserve
     }
     else {
         Assert 'T22b actual child PowerShell 7 (pwsh): NOT TESTED (pwsh not found)' $false
+    }
+    # T22c/d: actual child failure path (malformed marker) under PS 5.1 and PS 7 -> nonzero exit + runtime reported.
+    $inst22bad5 = Join-Path $c22 'Programs\LanClip-Bad-PS5'; New-Item -ItemType Directory -Force -Path $inst22bad5 | Out-Null
+    Set-Content -LiteralPath (Join-Path $inst22bad5 'lanclip-installed.flag') -Value "format=2`nthis is broken`ndata-dir=C:\ShouldNotBeUsed`n" -Encoding UTF8
+    $r22bad5 = Run-InstallerWithFixture -Arguments @('-SourceDir', $sourceFull, '-InstallDir', $inst22bad5, '-BackupRoot', (Join-Path $c22 'Backups\BadPS5')) -EnvOverrides @{ LOCALAPPDATA = $local22 } -FixtureDir (Join-Path $c22 'fixture-BadPS5') -PowerShellExe 'powershell.exe' -TimeoutMs 45000
+    Assert 'T22c actual child PS 5.1 failure path (malformed marker): nonzero exit, runtime+error reported, target preserved' (($r22bad5.Code -ne 0) -and ($r22bad5.Output -match 'Runtime: PowerShell 5\.1') -and ($r22bad5.Output -match 'Malformed installed marker|Cannot verify installed marker') -and (Test-Path -LiteralPath (Join-Path $inst22bad5 'lanclip-installed.flag') -PathType Leaf) -and (-not (Test-Path -LiteralPath (Join-Path $inst22bad5 'LanClip.exe'))) -and (-not $r22bad5.TimedOut)) ("exit=$($r22bad5.Code) out=$($r22bad5.Output)")
+    if ($pwshExe22) {
+        $inst22bad7 = Join-Path $c22 'Programs\LanClip-Bad-PS7'; New-Item -ItemType Directory -Force -Path $inst22bad7 | Out-Null
+        Set-Content -LiteralPath (Join-Path $inst22bad7 'lanclip-installed.flag') -Value "format=2`nthis is broken`ndata-dir=C:\ShouldNotBeUsed`n" -Encoding UTF8
+        $r22bad7 = Run-InstallerWithFixture -Arguments @('-SourceDir', $sourceFull, '-InstallDir', $inst22bad7, '-BackupRoot', (Join-Path $c22 'Backups\BadPS7')) -EnvOverrides @{ LOCALAPPDATA = $local22 } -FixtureDir (Join-Path $c22 'fixture-BadPS7') -PowerShellExe $pwshExe22 -TimeoutMs 45000
+        Assert 'T22d actual child PS 7 failure path (malformed marker): nonzero exit, runtime+error reported, target preserved' (($r22bad7.Code -ne 0) -and ($r22bad7.Output -match 'Runtime: PowerShell 7\.') -and ($r22bad7.Output -match 'Malformed installed marker|Cannot verify installed marker') -and (Test-Path -LiteralPath (Join-Path $inst22bad7 'lanclip-installed.flag') -PathType Leaf) -and (-not (Test-Path -LiteralPath (Join-Path $inst22bad7 'LanClip.exe'))) -and (-not $r22bad7.TimedOut)) ("exit=$($r22bad7.Code) out=$($r22bad7.Output)")
     }
 
     Write-Host ''
