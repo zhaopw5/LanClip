@@ -7,9 +7,9 @@
 
 ## 0. 取证身份（Windows）
 
-- 构建：分支 `feature/phase07-app-shell`，起点 `d1887e4` + 05-R4 修复（`af46d65`/`6f67bb0`/`2d439b7`）+ 07-B/C 工作树；隔离自包含构建 `%LOCALAPPDATA%\LanClipTrayAB\phase07\win-dev\artifact`（361 文件，142,342,971 字节），未安装/未部署/未写 `dist`。
+- 构建：分支 `feature/phase07-app-shell`，起点 `d1887e4` + 05-R4 修复（`af46d65`/`6f67bb0`/`b90fea0`）+ 07-B/C 工作树；隔离自包含构建 `%LOCALAPPDATA%\LanClipTrayAB\phase07\win-dev\artifact`（361 文件，142,342,971 字节），未安装/未部署/未写 `dist`。
 - 版本：`0.2.0-preview.1`，FileVersion `0.2.0.1`，ProductVersion `0.2.0-preview.1+d1887e4086545ecdaa3d973183925aa1d0b15833`。
-- 截图时二进制：`LanClip.exe` SHA-256 `BDFE45679566CB43DE5FE54EB9DF56D9259A841DDD12FEC48872F29FB5CDBE08`；`LanClip.dll` SHA-256 `AA95A6169F6ECCBC17AE8B81711E6EF5F45653ECEE2F19BA2DE1F2332E4B525B`。之后仅加入 `IsInputKey` 键盘处理（列表/导航/链接）；win-dev 最终构建 DLL `F3E47622…` 已重跑托盘 33/33、41/41 与键盘测试；最终交付 ZIP（`0AA2C799…`）重建为 EXE `2FA6B215…` / DLL `961972A8…`（程序集版本信息/05-R4 跟进差异），已解压启动并重跑托盘 33/33、41/41。**界面像素未变、截图未在最终交付 exe 上重拍**（如实限制；见 evidence/phase07/README.md）。
+- 截图时二进制：`LanClip.exe` SHA-256 `BDFE45679566CB43DE5FE54EB9DF56D9259A841DDD12FEC48872F29FB5CDBE08`；`LanClip.dll` SHA-256 `AA95A6169F6ECCBC17AE8B81711E6EF5F45653ECEE2F19BA2DE1F2332E4B525B`。之后仅加入 `IsInputKey` 键盘处理（列表/导航/链接）；win-dev 最终构建 DLL `F3E47622…` 已重跑托盘 33/33、41/41 与键盘测试；最终交付 ZIP（`04003A58…`）重建为 EXE `3E558186…` / DLL `87D94FFD…`（程序集版本信息/05-R4 跟进差异），已解压启动并重跑托盘 33/33、41/41。**界面像素未变、截图未在最终交付 exe 上重拍**（如实限制；见 evidence/phase07/README.md）。
 - 环境：Windows NT 10.0.26300.0 交互桌面；主屏物理 1920×1080，工作区 1920×1020，AppliedDPI 120（125%）；125% 为原生 DPI，100%/150% 使用应用内测试接缝 `LANCLIP_UI_SCALE=1.0|1.5`（未改系统 DPI）；跨显示器 DPI 变化未测。
 - 数据：全部合成（`演示-PC`、手机A/B、5 条历史含中文/English/emoji/生成 PNG）；token 仅在本地 `...\win-dev\synthetic\secrets`，不入库/日志/截图。
 - 脱敏：W2 的二维码/配对码/真实私有 IP 已像素化遮挡；settings/logs 的本地用户名已色块遮挡；原图只在本地 `win-dev\screens\raw-originals\`，未提交。详见 [evidence/phase07/README.md](evidence/phase07/README.md)。

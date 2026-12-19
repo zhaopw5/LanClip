@@ -2,7 +2,7 @@
 
 > 依据：`docs/LanClip-05-R4-07-Agent.md`。开发分支：**`feature/phase07-app-shell`**（基于 `d1887e4086545ecdaa3d973183925aa1d0b15833`）。**只开发分支预览；未合并 main、未安装/替换正式版、未部署、未进入阶段 08。** 正式生产仍是 0.1.3 旧界面；旧 0.1.4 隔离 EXE/APK 仍是旧界面，不是本轮交付。
 >
-> 本文件、回归/视觉证据与预览包为本轮最终交付；完整提交 SHA/比较链接见交付回复与 HANDOFF（07 分组提交包含：07-A 基线、Android、Windows、07-F/H 文档与证据；05-R4 已先行提交 `af46d65`/`6f67bb0`/`2d439b7`）。
+> 本文件、回归/视觉证据与预览包为本轮最终交付；完整提交 SHA/比较链接见交付回复与 HANDOFF（07 分组提交包含：07-A 基线、Android、Windows、07-F/H 文档与证据；05-R4 已先行提交 `af46d65`/`6f67bb0`/`b90fea0`）。
 
 ## 1. 交付一览
 
@@ -49,13 +49,13 @@
 
 | 产物 | 路径 | 大小 | 版本/身份 | SHA-256 |
 |---|---|---|---|---|
-| **Windows ZIP** | `C:\Users\zpw\AppData\Local\LanClipTrayAB\phase07\delivery\windows\LanClip-0.2.0-preview.1-win-x64.zip` | 61,863,594 B | 解压含 `LanClip-0.2.0-preview.1-win-x64\`（361 文件，142,349,052 B） | `0AA2C7990A3131E04761F5F90A327813BAD0246FFF0F0FBFFC8218C923F23910` |
-| Windows EXE（ZIP 内/解压目录） | `...\delivery\windows\LanClip-0.2.0-preview.1-win-x64\LanClip.exe` | 230,400 B | FileVersion `0.2.0.1`；ProductVersion `0.2.0-preview.1+2d439b7e467d8fa63ce6ee41cf43a56b6e043ce8` | `2FA6B215166E86B1E7810147AE45CCBDC764450312F6C320F42C008096FA9ECE` |
-| Windows DLL | 同目录 `LanClip.dll` | 493,568 B | 与 EXE 同源 | `961972A82CE1A7B64A46B19973DA9A86371ECC021AA501B1445A499EE5EEAC31` |
+| **Windows ZIP** | `C:\Users\zpw\AppData\Local\LanClipTrayAB\phase07\delivery\windows\LanClip-0.2.0-preview.1-win-x64.zip` | 61,863,606 B | 解压含 `LanClip-0.2.0-preview.1-win-x64\`（361 文件，142,349,052 B） | `04003A5822457B4E7158A77C1C513293DA4EFE433FA3AFC1A73E5368E5B88778` |
+| Windows EXE（ZIP 内/解压目录） | `...\delivery\windows\LanClip-0.2.0-preview.1-win-x64\LanClip.exe` | 230,400 B | FileVersion `0.2.0.1`；ProductVersion `0.2.0-preview.1+b90fea0f3effdc8d633ae44ac72fcc8ac7742b31` | `3E558186F41D7F20A9045612B5B1A1C16E3362A727DC4209E030CB002C103DC1` |
+| Windows DLL | 同目录 `LanClip.dll` | 493,568 B | 与 EXE 同源 | `87D94FFDA1FA958B42A5439CECCBC3DD5450CA91151635558BBF50692C230C70` |
 | Android APK | `C:\Users\zpw\AppData\Local\LanClipTrayAB\phase07\android\LanClip-android-0.2.0-preview.1.apk`（= `android\build\outputs\LanClip-android.apk`） | 8,603,620 B | versionCode 6 / 0.2.0-preview.1；package `com.lanclip.app`；debug 签名 | `505E237A839E4CFCC9053EFE17F49F31993184F9B2B96230BA9443C5D71546D7` |
 
 - **ZIP 解压验证**：解压到新目录 `...\delivery\windows\extracted-check\`，exe 哈希与 ZIP 内一致；从解压目录实际启动（隔离 `--data-dir` + 空闲端口 53211，不带旧实例），日志 `LanClip 0.2.0-preview.1 starting`、`main window loaded`、`clipboard message window created`，确认为新预览构建（已停止自建 PID）。**解压目录未安装、未写正式数据。**
-- 截图与构建关系：截图来自 win-dev 隔离构建（exe `BDFE4567…`，DLL `AA95A616…`；ProductVersion 源修订 d1887e4）；随后只有 `IsInputKey` 键盘处理变化（DLL `F3E47622…`），最终本地交付重建成 DLL `961972A8…`/EXE `2FA6B215…`（ProductVersion 源修订 2d439b7，含 05-R4 跟进/文档；代码同 07）。**界面像素未变；未在最终交付 exe 上重拍截图**（如实限制；最终 exe 已实际启动、并重跑托盘 HWND 33/33、托盘注册 41/41）。设计/证据说明见 [evidence/phase07/README.md](evidence/phase07/README.md)。
+- 截图与构建关系：截图来自 win-dev 隔离构建（exe `BDFE4567…`，DLL `AA95A616…`；ProductVersion 源修订 d1887e4）；随后只有 `IsInputKey` 键盘处理变化（DLL `F3E47622…`），最终本地交付重建成 DLL `87D94FFD…`/EXE `3E558186…`（ProductVersion 源修订 b90fea0，含 05-R4 跟进/文档；代码同 07）。**界面像素未变；未在最终交付 exe 上重拍截图**（如实限制；最终 exe 已实际启动、并重跑托盘 HWND 33/33、托盘注册 41/41）。设计/证据说明见 [evidence/phase07/README.md](evidence/phase07/README.md)。
 
 ## 6. 验证摘要（实际运行；命令/日志/未测项详见 07-regression-matrix）
 
