@@ -43,6 +43,12 @@ public sealed class ClipboardService : IDisposable
     /// <summary>Copies internal UI text (such as the PC address) without adding it to clipboard history.</summary>
     public bool CopyUiText(string text)
     {
+        if (TestSeams.SuppressOsClipboard)
+        {
+            // SAFETY (test seam): no OS clipboard write; report success so UI flows stay exercisable.
+            Logs.Clipboard.Info("decision: test seam suppressed internal UI text copy (OS clipboard write skipped)");
+            return true;
+        }
         if (_ui.InvokeRequired)
         {
             try
@@ -82,6 +88,11 @@ public sealed class ClipboardService : IDisposable
     /// <summary>Called from the form's WM_CLIPBOARDUPDATE handler (UI thread).</summary>
     public void OnClipboardUpdate()
     {
+        if (TestSeams.SuppressOsClipboard)
+        {
+            Logs.Clipboard.Info("decision: test seam ignored clipboard update (OS clipboard listener is not registered)");
+            return;
+        }
         _emptyRetryAttempts = 0;
         _emptyRetryTimer.Stop();
         OnClipboardUpdateCore();
@@ -89,6 +100,11 @@ public sealed class ClipboardService : IDisposable
 
     private void OnClipboardUpdateCore()
     {
+        if (TestSeams.SuppressOsClipboard)
+        {
+            Logs.Clipboard.Info("decision: test seam ignored clipboard update core (OS clipboard read skipped)");
+            return;
+        }
         try
         {
             if (_settingClipboard)
@@ -191,6 +207,12 @@ public sealed class ClipboardService : IDisposable
     /// <summary>Explicit "Sync current clipboard" action (button or tray menu). Runs on the UI thread.</summary>
     public void CaptureCurrentClipboard(bool manual = true)
     {
+        if (TestSeams.SuppressOsClipboard)
+        {
+            // SAFETY (test seam): never read the OS clipboard. Nothing is added to history.
+            Logs.Clipboard.Info("decision: test seam suppressed manual clipboard capture (OS clipboard read skipped; no clip added)");
+            return;
+        }
         try
         {
             if (IsSensitiveClipboard())
@@ -289,6 +311,14 @@ public sealed class ClipboardService : IDisposable
 
     private bool ApplyClipOnUi(Clip clip, bool applyingRemote)
     {
+        if (TestSeams.SuppressOsClipboard)
+        {
+            // SAFETY (test seam): never write the OS clipboard. The clip is already stored in history
+            // and delivered to the UI; report success so the HTTP handler, caller and UI continue
+            // through the normal path (no WM_CLIPBOARDUPDATE / echo can follow because no OS write).
+            Logs.Clipboard.Info($"decision: test seam suppressed OS clipboard write id={clip.Id} seq={clip.Seq} kind={clip.Kind} (remote={applyingRemote})");
+            return true;
+        }
         var errors = new List<string>();
         try
         {
@@ -437,6 +467,11 @@ public sealed class ClipboardService : IDisposable
         text = null;
         image = null;
         error = null;
+        if (TestSeams.SuppressOsClipboard)
+        {
+            // SAFETY (test seam): no OS clipboard read; the callers above already short-circuit.
+            return true;
+        }
         Exception? last = null;
         for (var attempt = 0; attempt < 3; attempt++)
         {
@@ -485,6 +520,7 @@ public sealed class ClipboardService : IDisposable
     /// <summary>Honours the markers password managers and Windows use to keep secrets out of clipboard monitors.</summary>
     private static bool IsSensitiveClipboard()
     {
+        if (TestSeams.SuppressOsClipboard) return false;
         try
         {
             if (Clipboard.ContainsData("ExcludeClipboardContentFromMonitorProcessing")) return true;

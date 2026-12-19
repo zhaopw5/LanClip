@@ -18,21 +18,37 @@ public enum StatusTone
     Neutral,
 }
 
-/// <summary>One entry in the dark left sidebar. A real focusable control (Tab / Enter / Space).</summary>
-public sealed class NavItem : Control
+/// <summary>
+/// One entry in the dark left sidebar. A real <see cref="Button"/> (owner-drawn) so UI Automation
+/// always exposes it as ControlType.Button with a stable AutomationId (the control Name, e.g.
+/// "nav-clipboard") plus a non-zero native HWND and the localized text as Name/AccessibleName.
+/// This stays stable when the history list is populated (custom-drawn controls used to be reported
+/// as generic Pane once the scrollable list was visible). Mouse click and keyboard Enter/Space are
+/// the standard Button behaviour.
+/// </summary>
+public sealed class NavItem : Button
 {
     private bool _hover;
     private bool _focusFromPointer;
 
+    /// <summary>Language-independent UI Automation id, exposed through Control.Name.</summary>
+    public string AutomationId { get; }
     public IconKind Icon { get; set; } = IconKind.None;
     public bool Active { get; set; }
     public string Note { get; set; } = "";
     public bool ShowNote { get; set; }
 
-    public NavItem(string text, IconKind icon)
+    public NavItem(string text, IconKind icon, string automationId)
     {
-        Text = text;
+        AutomationId = automationId;
+        Name = automationId;
         Icon = icon;
+        FlatStyle = FlatStyle.Flat;
+        FlatAppearance.BorderSize = 0;
+        UseVisualStyleBackColor = false;
+        UseMnemonic = false;
+        AutoSize = false;
+        Text = text;
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
         TabStop = true;
         Cursor = Cursors.Hand;
@@ -65,32 +81,18 @@ public sealed class NavItem : Control
 
     protected override void OnMouseDown(MouseEventArgs e)
     {
+        // Like native Windows controls: clicking focuses the item but does not draw the keyboard
+        // focus rectangle; Tab focus still does. Set the flag before ButtonBase handles the press
+        // (it may focus the button itself).
+        if (e.Button == MouseButtons.Left) _focusFromPointer = true;
         base.OnMouseDown(e);
-        if (e.Button == MouseButtons.Left)
-        {
-            // Like native Windows controls: clicking focuses the item but does not draw the
-            // keyboard focus rectangle; Tab/arrow focus still does.
-            _focusFromPointer = true;
-            Focus();
-        }
-    }
-
-    protected override bool IsInputKey(Keys keyData)
-    {
-        var key = keyData & Keys.KeyCode;
-        return key is Keys.Enter or Keys.Space || base.IsInputKey(keyData);
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
         _focusFromPointer = false;
-        if (e.KeyCode is Keys.Enter or Keys.Space)
-        {
-            e.Handled = true;
-            e.SuppressKeyPress = true;
-            OnClick(EventArgs.Empty);
-        }
+        Invalidate();
     }
 
     protected override void OnGotFocus(EventArgs e)
@@ -180,11 +182,12 @@ public sealed class Sidebar : Control
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
         BackColor = Theme.Deep;
         TabStop = false;
-        ClipboardItem = new NavItem("剪贴板", IconKind.Clipboard);
-        FilesItem = new NavItem("文件传输", IconKind.Transfer);
-        DevicesItem = new NavItem("设备", IconKind.Devices);
-        SettingsItem = new NavItem("设置", IconKind.Settings);
-        LogsItem = new NavItem("日志", IconKind.Logs);
+        // Stable, language-independent AutomationIds (Control.Name -> UI Automation AutomationId).
+        ClipboardItem = new NavItem("剪贴板", IconKind.Clipboard, "nav-clipboard");
+        FilesItem = new NavItem("文件传输", IconKind.Transfer, "nav-files");
+        DevicesItem = new NavItem("设备", IconKind.Devices, "nav-devices");
+        SettingsItem = new NavItem("设置", IconKind.Settings, "nav-settings");
+        LogsItem = new NavItem("日志", IconKind.Logs, "nav-logs");
         _all = new[] { ClipboardItem, FilesItem, DevicesItem, SettingsItem, LogsItem };
         Controls.AddRange(_all);
         ApplyLocalization();
@@ -326,10 +329,15 @@ public sealed class Sidebar : Control
     }
 }
 
-/// <summary>Text link button with optional leading icon; keyboard accessible (Tab + Enter/Space).</summary>
-public sealed class LinkButton : Control
+/// <summary>
+/// Text link button with optional leading icon. A real <see cref="Button"/> (owner-drawn) so UI
+/// Automation always sees a native Button with its localized Name/AccessibleName and stable HWND;
+/// keyboard activation (Tab + Enter/Space) and pointer clicks are the standard Button behaviour.
+/// </summary>
+public sealed class LinkButton : Button
 {
     private bool _hover;
+    private bool _focusFromPointer;
 
     public IconKind? Icon { get; set; }
     public int IconSize { get; set; } = 13;
@@ -339,12 +347,16 @@ public sealed class LinkButton : Control
 
     public LinkButton()
     {
+        FlatStyle = FlatStyle.Flat;
+        FlatAppearance.BorderSize = 0;
+        UseVisualStyleBackColor = false;
+        UseMnemonic = false;
+        AutoSize = false;
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
         TabStop = true;
         Cursor = Cursors.Hand;
         BackColor = Theme.Paper;
         Font = Theme.FontSmallBold;
-        AccessibleRole = AccessibleRole.Link;
         Height = 24;
         Margin = new Padding(0);
     }
@@ -380,25 +392,15 @@ public sealed class LinkButton : Control
 
     protected override void OnMouseDown(MouseEventArgs e)
     {
+        if (e.Button == MouseButtons.Left) _focusFromPointer = true;
         base.OnMouseDown(e);
-        if (e.Button == MouseButtons.Left) Focus();
-    }
-
-    protected override bool IsInputKey(Keys keyData)
-    {
-        var key = keyData & Keys.KeyCode;
-        return key is Keys.Enter or Keys.Space || base.IsInputKey(keyData);
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e.KeyCode is Keys.Enter or Keys.Space)
-        {
-            e.Handled = true;
-            e.SuppressKeyPress = true;
-            OnClick(EventArgs.Empty);
-        }
+        _focusFromPointer = false;
+        Invalidate();
     }
 
     protected override void OnGotFocus(EventArgs e)
@@ -410,6 +412,7 @@ public sealed class LinkButton : Control
     protected override void OnLostFocus(EventArgs e)
     {
         base.OnLostFocus(e);
+        _focusFromPointer = false;
         Invalidate();
     }
 
@@ -432,7 +435,7 @@ public sealed class LinkButton : Control
         var textRect = new Rectangle(startX + iconW + gap, 0, Math.Max(1, Width - startX - iconW - gap - Theme.S(this, 2)), Height);
         TextRenderer.DrawText(g, Text, Font, textRect, color,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
-        if (Focused && ShowFocusCues)
+        if (Focused && ShowFocusCues && !_focusFromPointer)
         {
             ControlPaint.DrawFocusRectangle(g, Rectangle.Inflate(ClientRectangle, -Theme.S(this, 2), -Theme.S(this, 2)), color, BackColor);
         }
@@ -461,6 +464,7 @@ public sealed class TopBar : Control
         TabStop = false;
         _languageButton = new RoundedButton
         {
+            Name = "btn-language",
             FitToText = true,
             HorizontalPadding = 9,
             Height = Theme.S(this, 30),

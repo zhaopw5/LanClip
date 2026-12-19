@@ -167,9 +167,11 @@ public sealed class DevicesPage : ShellPageControl
     public DevicesPage(PageContext ctx)
     {
         _ctx = ctx;
-        _qrView = new PairingQrView { BackColor = Theme.Card };
+        Name = "page-devices";
+        _qrView = new PairingQrView { BackColor = Theme.Card, Name = "pairing-qr" };
         _refreshButton = new RoundedButton
         {
+            Name = "btn-refresh-code",
             FitToText = true,
             HorizontalPadding = 12,
             MinTextWidth = 96,
@@ -190,6 +192,7 @@ public sealed class DevicesPage : ShellPageControl
 
         _copyAddressButton = new RoundedButton
         {
+            Name = "btn-copy-address",
             FitToText = true,
             HorizontalPadding = 10,
             MinTextWidth = 84,
@@ -210,6 +213,7 @@ public sealed class DevicesPage : ShellPageControl
 
         _addressCombo = new ComboBox
         {
+            Name = "combo-address",
             DropDownStyle = ComboBoxStyle.DropDownList,
             FlatStyle = FlatStyle.Flat,
             DrawMode = DrawMode.OwnerDrawFixed,
@@ -230,6 +234,7 @@ public sealed class DevicesPage : ShellPageControl
 
     public override void ApplyLocalization()
     {
+        AccessibleName = L10n.T("windows.shell.devices.pair_title");
         _refreshButton.Text = L10n.T("windows.connect.refresh_code");
         _refreshButton.FitWidth();
         _refreshButton.AccessibleName = _refreshButton.Text;
@@ -474,6 +479,7 @@ public sealed class DevicesPage : ShellPageControl
             var name = device.Name;
             var button = new RoundedButton
             {
+                Name = "btn-unpair-" + id,
                 FitToText = true,
                 HorizontalPadding = 11,
                 MinTextWidth = 66,

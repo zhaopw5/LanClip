@@ -32,6 +32,11 @@ public sealed class AppHost : IDisposable
     {
         Options = options;
         Shared = new SharedServices(options, paths, settingsStore);
+        UiTelemetry.Init(Shared.Paths.LogsDir);
+        if (TestSeams.SuppressOsClipboard || TestSeams.UiTelemetry)
+        {
+            Logs.App.Info($"test seams active: suppressOsClipboard={TestSeams.SuppressOsClipboard}; uiTelemetry={TestSeams.UiTelemetry} (test-only; normal runs leave both unset)");
+        }
 
         // The clipboard listener and UI marshalling live on a dedicated, stable hidden window that
         // is owned by the app lifecycle, independent of page visibility and main-window handle
@@ -99,6 +104,15 @@ public sealed class AppHost : IDisposable
             Logs.App.Warn($"device save on exit: {ex.GetType().Name}: {ex.Message}");
         }
 
+        try
+        {
+            UiTelemetry.Event("app_exit");
+            UiTelemetry.Shutdown();
+        }
+        catch
+        {
+            // Telemetry must never affect shutdown.
+        }
         Logs.App.Info("LanClip exit");
     }
 

@@ -122,6 +122,8 @@ public sealed class ClipboardController : IDisposable
         Post(() =>
         {
             if (_disposed) return;
+            var ageMs = Math.Max(0, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - clip.CreatedAt);
+            UiTelemetry.Event("clip_ui", $"seq={clip.Seq} kind={clip.Kind} age_ms={ageMs}");
             Invoke(ClipAdded, clip, "ClipAdded");
             Invoke(HistoryChanged, "HistoryChanged");
         });
@@ -132,6 +134,7 @@ public sealed class ClipboardController : IDisposable
         Post(() =>
         {
             if (_disposed) return;
+            UiTelemetry.Event("history_cleared");
             Invoke(HistoryChanged, "HistoryChanged");
         });
     }
@@ -150,6 +153,7 @@ public sealed class ClipboardController : IDisposable
         Post(() =>
         {
             if (_disposed) return;
+            UiTelemetry.Event("notice", $"key={notice.Key} is_error={(notice.IsError ? 1 : 0)}");
             try { Notice?.Invoke(notice); } catch (Exception ex) { Logs.Clipboard.Warn($"Notice handler failed: {ex.GetType().Name}: {ex.Message}"); }
         });
     }

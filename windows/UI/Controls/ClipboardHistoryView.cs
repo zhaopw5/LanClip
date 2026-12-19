@@ -55,6 +55,9 @@ public sealed class ClipboardHistoryView : ScrollableControl
     public void SetClips(IReadOnlyList<Clip> clips)
     {
         if (_disposed) return;
+        var telemetryStart = UiTelemetry.NowMs;
+        var scrollBefore = -AutoScrollPosition.Y;
+        var selectedSeqBefore = SelectedSeq();
         var selectedId = _selected >= 0 && _selected < _clips.Count ? _clips[_selected].Id : null;
         _clips.Clear();
         _clips.AddRange(clips);
@@ -78,6 +81,175 @@ public sealed class ClipboardHistoryView : ScrollableControl
         if (_selected < 0 && _clips.Count > 0) _selected = 0;
         foreach (var clip in _clips) StartThumbLoad(clip);
         Relayout(resetScroll: true);
+        UiTelemetry.Event("list_set", $"mode=full count={_clips.Count} scroll_before={scrollBefore} scroll_after={-AutoScrollPosition.Y} selected_seq_before={selectedSeqBefore} selected_seq_after={SelectedSeq()} elapsed_ms={UiTelemetry.NowMs - telemetryStart}");
+    }
+
+    private long SelectedSeq() => _selected >= 0 && _selected < _clips.Count ? _clips[_selected].Seq : -1;
+
+    /// <summary>
+    /// Incremental history update for the continuous-sync path. The common case (new clips prepended,
+    /// optionally old clips pruned from the tail at MaxClips) keeps the layout, wrapped text lines and
+    /// thumbnails of every unchanged clip and only shifts their Y offsets; anything else falls back to
+    /// a full <see cref="SetClips"/>.
+    ///
+    /// Viewport behaviour: if the user is at the very top the list stays at the top so the newest clips
+    /// are visible; if the user has scrolled down, the clip they were reading stays at the same screen
+    /// position (scroll anchor) and the selected clip keeps its selection. Selection never forces a
+    /// scroll and the selected clip is preserved by id.
+    /// </summary>
+    public void UpdateClips(IReadOnlyList<Clip> clips)
+    {
+        if (_disposed) return;
+        var telemetryStart = UiTelemetry.NowMs;
+        var scrollBefore = -AutoScrollPosition.Y;
+        var selectedSeqBefore = SelectedSeq();
+        var oldCount = _clips.Count;
+        if (oldCount == 0 || clips.Count == 0)
+        {
+            SetClips(clips);
+            return;
+        }
+
+        // Find a contiguous unchanged block: clips[added .. added+keep) == old[0 .. keep), where
+        // added clips were prepended at the front and `removed` old clips were dropped from the tail.
+        var added = -1;
+        var removed = -1;
+        var maxRemoved = Math.Min(oldCount, 16);
+        var maxAdded = Math.Min(clips.Count, 32);
+        for (var rm = 0; rm <= maxRemoved && added < 0; rm++)
+        {
+            var keep = oldCount - rm;
+            var ad = clips.Count - keep;
+            if (ad < 0 || ad > maxAdded) continue;
+            var same = true;
+            for (var i = 0; i < keep; i++)
+            {
+                if (!string.Equals(clips[ad + i].Id, _clips[i].Id, StringComparison.Ordinal))
+                {
+                    same = false;
+                    break;
+                }
+            }
+            if (same)
+            {
+                added = ad;
+                removed = rm;
+            }
+        }
+        if (added < 0)
+        {
+            SetClips(clips);
+            return;
+        }
+        if (added == 0 && removed == 0)
+        {
+            UiTelemetry.Event("list_update", $"mode=noop added=0 removed=0 total={oldCount} scroll_before={scrollBefore} scroll_after={scrollBefore} selected_seq_before={selectedSeqBefore} selected_seq_after={selectedSeqBefore} elapsed_ms={UiTelemetry.NowMs - telemetryStart}");
+            return;
+        }
+
+        var s = Theme.Scale(this);
+        int S(int n) => (int)Math.Round(n * s);
+        var cardW = Math.Max(S(220), ClientSize.Width - SystemInformation.VerticalScrollBarWidth - S(10));
+        if (cardW != _cardWidth)
+        {
+            // The wrapped text depends on the card width; let a full relayout handle a resized viewport.
+            SetClips(clips);
+            return;
+        }
+        var lineH = TextRenderer.MeasureText("国Ag", Theme.FontBody).Height + S(1);
+        var copyText = L10n.T("common.copy");
+        var copyW = S(13) + S(4) + TextLayout.Measure(copyText, Theme.FontTinyBold) + S(18);
+        var gap = S(9);
+
+        // Measure only the new cards at the front; unchanged cards keep their layout objects.
+        var newLayouts = new List<CardLayout>(Math.Max(0, added));
+        var y = 0;
+        for (var i = 0; i < added; i++)
+        {
+            var layout = MeasureLayout(clips[i], y, cardW, lineH, copyW, S);
+            newLayouts.Add(layout);
+            y += layout.Height + gap;
+        }
+        var shift = y; // total height added above the old first card, including gaps
+
+        var keepCount = oldCount - removed;
+        for (var i = 0; i < keepCount; i++)
+        {
+            var layout = _layouts[i];
+            layout.Top += shift;
+            layout.CopyRect = new RectangleF(layout.CopyRect.X, layout.CopyRect.Y + shift, layout.CopyRect.Width, layout.CopyRect.Height);
+            if (layout.ThumbRect.Width > 0f || layout.ThumbRect.Height > 0f)
+            {
+                layout.ThumbRect = new RectangleF(layout.ThumbRect.X, layout.ThumbRect.Y + shift, layout.ThumbRect.Width, layout.ThumbRect.Height);
+            }
+        }
+
+        var selectedId = _selected >= 0 && _selected < _clips.Count ? _clips[_selected].Id : null;
+        var keepIds = new HashSet<string>(clips.Select(c => c.Id));
+        foreach (var key in _thumbs.Keys.Where(k => !keepIds.Contains(k)).ToList())
+        {
+            _thumbs[key]?.Dispose();
+            _thumbs.Remove(key);
+        }
+        foreach (var key in _loading.Where(k => !keepIds.Contains(k)).ToList()) _loading.Remove(key);
+
+        _clips.Clear();
+        _clips.AddRange(clips);
+        _layouts.RemoveRange(keepCount, removed);
+        _layouts.InsertRange(0, newLayouts);
+
+        // Selection follows the same clip id; if the selected clip was pruned fall back to the newest.
+        if (selectedId is not null)
+        {
+            _selected = _clips.FindIndex(c => c.Id == selectedId);
+        }
+        if (_selected < 0 && _clips.Count > 0) _selected = 0;
+        _hoverIndex = -1;
+        _hoverAction = -1;
+
+        if (_layouts.Count > 0)
+        {
+            var last = _layouts[^1];
+            _contentHeight = last.Top + last.Height;
+        }
+        else
+        {
+            _contentHeight = 0;
+        }
+        AutoScrollMinSize = new Size(0, Math.Max(0, _contentHeight + S(2)));
+
+        // Scroll anchor: at the top -> stay at the top (show newest); scrolled down -> keep the clip the
+        // user is reading at the same screen position by shifting the offset with the prepended height.
+        var maxScroll = Math.Max(0, _contentHeight + S(2) - ClientSize.Height);
+        var atTop = scrollBefore <= S(4);
+        var target = atTop ? 0 : Math.Min(maxScroll, scrollBefore + shift);
+        if (target != scrollBefore || (atTop && scrollBefore != 0))
+        {
+            AutoScrollPosition = new Point(0, target);
+        }
+        var scrollAfter = -AutoScrollPosition.Y;
+
+        for (var i = 0; i < added; i++) StartThumbLoad(_clips[i]);
+        Invalidate();
+        UiTelemetry.Event("list_update", $"mode=incremental added={added} removed={removed} kept={keepCount} total={_clips.Count} shift_px={shift} scroll_before={scrollBefore} scroll_after={scrollAfter} anchor={(atTop ? "top" : "item")} selected_seq_before={selectedSeqBefore} selected_seq_after={SelectedSeq()} elapsed_ms={UiTelemetry.NowMs - telemetryStart}");
+    }
+
+    private CardLayout MeasureLayout(Clip clip, int top, int cardW, int lineH, int copyW, Func<int, int> S)
+    {
+        var layout = new CardLayout { Top = top };
+        if (clip.IsImage)
+        {
+            layout.Height = S(12) + S(26) + S(8) + S(84) + S(13);
+            layout.ThumbRect = new RectangleF(S(16), top + S(12) + S(26) + S(8), S(200), S(84));
+        }
+        else
+        {
+            var lines = TextLayout.WrapLines(clip.Text, Theme.FontBody, Math.Max(S(80), cardW - S(31)), 4);
+            layout.Height = S(12) + S(26) + S(7) + Math.Max(1, lines.Count) * lineH + S(13);
+            layout.Lines = lines.ToArray();
+        }
+        layout.CopyRect = new RectangleF(cardW - S(15) - copyW, top + S(11), copyW, S(27));
+        return layout;
     }
 
     public void ClearHover()
@@ -94,6 +266,8 @@ public sealed class ClipboardHistoryView : ScrollableControl
     private void Relayout(bool resetScroll = false)
     {
         if (_disposed) return;
+        var telemetryStart = UiTelemetry.NowMs;
+        var scrollBefore = -AutoScrollPosition.Y;
         var s = Theme.Scale(this);
         int S(int n) => (int)Math.Round(n * s);
         var cardW = Math.Max(S(220), ClientSize.Width - SystemInformation.VerticalScrollBarWidth - S(10));
@@ -106,20 +280,7 @@ public sealed class ClipboardHistoryView : ScrollableControl
         for (var i = 0; i < _clips.Count; i++)
         {
             var clip = _clips[i];
-            var layout = new CardLayout { Top = y };
-            if (clip.IsImage)
-            {
-                layout.Height = S(12) + S(26) + S(8) + S(84) + S(13);
-                layout.ThumbRect = new RectangleF(S(16), y + S(12) + S(26) + S(8), S(200), S(84));
-            }
-            else
-            {
-                var lines = TextLayout.WrapLines(clip.Text, Theme.FontBody, Math.Max(S(80), cardW - S(31)), 4);
-                layout.Height = S(12) + S(26) + S(7) + Math.Max(1, lines.Count) * lineH + S(13);
-                layout.Lines = lines.ToArray();
-            }
-            var copyH = S(27);
-            layout.CopyRect = new RectangleF(cardW - S(15) - copyW, y + S(11), copyW, copyH);
+            var layout = MeasureLayout(clip, y, cardW, lineH, copyW, S);
             _layouts.Add(layout);
             y += layout.Height + (i < _clips.Count - 1 ? S(9) : 0);
         }
@@ -127,6 +288,7 @@ public sealed class ClipboardHistoryView : ScrollableControl
         AutoScrollMinSize = new Size(0, Math.Max(0, _contentHeight + S(2)));
         if (resetScroll) AutoScrollPosition = Point.Empty;
         Invalidate();
+        UiTelemetry.Event("list_relayout", $"count={_clips.Count} reset_scroll={(resetScroll ? 1 : 0)} scroll_before={scrollBefore} scroll_after={-AutoScrollPosition.Y} elapsed_ms={UiTelemetry.NowMs - telemetryStart}");
     }
 
     protected override void OnResize(EventArgs e)
@@ -147,6 +309,7 @@ public sealed class ClipboardHistoryView : ScrollableControl
         _hoverIndex = -1;
         _hoverAction = -1;
         Invalidate();
+        UiTelemetry.Event("list_scroll", $"y={-AutoScrollPosition.Y} via=scrollbar");
     }
 
     // --------------------------------------------------------------------- thumbnails (off UI thread)
@@ -466,6 +629,8 @@ public sealed class ClipboardHistoryView : ScrollableControl
         if (index < 0 || index >= _clips.Count) return;
         _selected = index;
         Invalidate();
+        UiTelemetry.Event("list_select", $"index={index} seq={_clips[index].Seq} scroll_y={-AutoScrollPosition.Y} via=click");
+        UiTelemetry.Event("list_copy", $"seq={_clips[index].Seq} via=click");
         _onCopy(_clips[index]);
     }
 
@@ -480,24 +645,28 @@ public sealed class ClipboardHistoryView : ScrollableControl
                 EnsureVisible(_selected);
                 e.Handled = true;
                 Invalidate();
+                UiTelemetry.Event("list_select", $"index={_selected} seq={SelectedSeq()} scroll_y={-AutoScrollPosition.Y} via=key");
                 break;
             case Keys.Down:
                 _selected = Math.Min(_clips.Count - 1, (_selected < 0 ? -1 : _selected) + 1);
                 EnsureVisible(_selected);
                 e.Handled = true;
                 Invalidate();
+                UiTelemetry.Event("list_select", $"index={_selected} seq={SelectedSeq()} scroll_y={-AutoScrollPosition.Y} via=key");
                 break;
             case Keys.Home:
                 _selected = 0;
                 EnsureVisible(0);
                 e.Handled = true;
                 Invalidate();
+                UiTelemetry.Event("list_select", $"index={_selected} seq={SelectedSeq()} scroll_y={-AutoScrollPosition.Y} via=key");
                 break;
             case Keys.End:
                 _selected = _clips.Count - 1;
                 EnsureVisible(_selected);
                 e.Handled = true;
                 Invalidate();
+                UiTelemetry.Event("list_select", $"index={_selected} seq={SelectedSeq()} scroll_y={-AutoScrollPosition.Y} via=key");
                 break;
             case Keys.Enter:
             case Keys.Space:
@@ -505,6 +674,7 @@ public sealed class ClipboardHistoryView : ScrollableControl
                 {
                     e.Handled = true;
                     e.SuppressKeyPress = true;
+                    UiTelemetry.Event("list_copy", $"seq={_clips[_selected].Seq} via=key");
                     _onCopy(_clips[_selected]);
                 }
                 break;
@@ -525,6 +695,7 @@ public sealed class ClipboardHistoryView : ScrollableControl
         var target = Math.Clamp(-AutoScrollPosition.Y + delta, 0, max);
         AutoScrollPosition = new Point(0, target);
         Invalidate();
+        UiTelemetry.Event("list_scroll", $"y={-AutoScrollPosition.Y} via=key");
     }
 
     private void EnsureVisible(int index)
@@ -536,10 +707,12 @@ public sealed class ClipboardHistoryView : ScrollableControl
         if (layout.Top < offset)
         {
             AutoScrollPosition = new Point(0, layout.Top);
+            UiTelemetry.Event("list_scroll", $"y={-AutoScrollPosition.Y} via=ensure_visible");
         }
         else if (layout.Top + layout.Height > offset + view)
         {
             AutoScrollPosition = new Point(0, layout.Top + layout.Height - view + Theme.S(this, 4));
+            UiTelemetry.Event("list_scroll", $"y={-AutoScrollPosition.Y} via=ensure_visible");
         }
     }
 

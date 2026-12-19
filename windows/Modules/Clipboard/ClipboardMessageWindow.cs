@@ -38,16 +38,25 @@ public sealed class ClipboardMessageWindow : Form
         ControlBox = false;
         // Accessing Handle creates the window without showing it.
         var h = Handle;
-        try
+        if (TestSeams.SuppressOsClipboard)
         {
-            var ok = AddClipboardFormatListener(h);
-            Logs.Clipboard.Info($"clipboard format listener registered={ok} lastError={Marshal.GetLastWin32Error()}; host=dedicated-window hwnd=0x{h.ToInt64():X}");
+            // SAFETY (test seam): never register the OS clipboard format listener when the test host
+            // asked for a zero-OS-clipboard run. The window still exists for UI-thread marshalling.
+            Logs.Clipboard.Info($"clipboard format listener skipped: OS clipboard suppressed by test seam ({TestSeams.SuppressOsClipboardVariable}=1); host=dedicated-window hwnd=0x{h.ToInt64():X}");
         }
-        catch (Exception ex)
+        else
         {
-            Logs.Clipboard.Error($"AddClipboardFormatListener failed: {ex.GetType().Name}: {ex.Message}");
+            try
+            {
+                var ok = AddClipboardFormatListener(h);
+                Logs.Clipboard.Info($"clipboard format listener registered={ok} lastError={Marshal.GetLastWin32Error()}; host=dedicated-window hwnd=0x{h.ToInt64():X}");
+            }
+            catch (Exception ex)
+            {
+                Logs.Clipboard.Error($"AddClipboardFormatListener failed: {ex.GetType().Name}: {ex.Message}");
+            }
         }
-        Logs.App.Info($"clipboard message window created: hwnd=0x{h.ToInt64():X}; visible={Visible}; independent of main window handle");
+        Logs.App.Info($"clipboard message window created: hwnd=0x{h.ToInt64():X}; visible={Visible}; independent of main window handle; osClipboardSuppressed={TestSeams.SuppressOsClipboard}");
     }
 
     protected override CreateParams CreateParams
@@ -62,7 +71,7 @@ public sealed class ClipboardMessageWindow : Form
 
     protected override void WndProc(ref Message m)
     {
-        if (m.Msg == WmClipboardUpdate)
+        if (m.Msg == WmClipboardUpdate && !TestSeams.SuppressOsClipboard)
         {
             try
             {
@@ -81,6 +90,13 @@ public sealed class ClipboardMessageWindow : Form
     {
         if (disposing)
         {
+            if (TestSeams.SuppressOsClipboard)
+            {
+                // SAFETY (test seam): no listener was registered, so do not call the OS either.
+                Logs.Clipboard.Info("clipboard format listener removal skipped: OS clipboard suppressed by test seam");
+                base.Dispose(disposing);
+                return;
+            }
             try
             {
                 if (IsHandleCreated)

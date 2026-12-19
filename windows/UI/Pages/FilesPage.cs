@@ -23,8 +23,10 @@ public sealed class FilesPage : ShellPageControl
     public FilesPage(PageContext ctx)
     {
         _ctx = ctx;
+        Name = "page-files";
         _backButton = new RoundedButton
         {
+            Name = "btn-back-clipboard",
             FitToText = true,
             HorizontalPadding = 16,
             MinTextWidth = 110,
@@ -44,6 +46,7 @@ public sealed class FilesPage : ShellPageControl
 
         _devicesButton = new RoundedButton
         {
+            Name = "btn-view-devices",
             FitToText = true,
             HorizontalPadding = 14,
             MinTextWidth = 96,
@@ -68,6 +71,7 @@ public sealed class FilesPage : ShellPageControl
 
     public override void ApplyLocalization()
     {
+        AccessibleName = L10n.T("windows.shell.files.placeholder_title");
         _backButton.Text = L10n.T("windows.shell.files.back_clipboard");
         _backButton.FitWidth();
         _backButton.AccessibleName = _backButton.Text;

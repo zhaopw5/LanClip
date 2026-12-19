@@ -175,6 +175,7 @@ public sealed class ShellForm : Form
     public void Navigate(ShellPage page, bool logNavigation = true)
     {
         if (_exiting || IsDisposed) return;
+        var telemetryStart = UiTelemetry.NowMs;
         _currentPage = page;
         _clipboardPage.Visible = page == ShellPage.Clipboard;
         _filesPage.Visible = page == ShellPage.Files;
@@ -195,6 +196,7 @@ public sealed class ShellForm : Form
         if (logNavigation)
         {
             Logs.App.Info($"navigate: page={page.ToString().ToLowerInvariant()}; hostState={_host.Host.State}; hostPort={_host.Host.Port}; services untouched");
+            UiTelemetry.Event("navigate", $"page={page.ToString().ToLowerInvariant()} elapsed_ms={UiTelemetry.NowMs - telemetryStart}");
         }
     }
 
@@ -376,12 +378,14 @@ public sealed class ShellForm : Form
     {
         if (IsDisposed || !_uiReady) return;
         var now = Environment.TickCount64;
-        if (_lastTickAt > 0 && now - _lastTickAt > 1500)
+        var gap = _lastTickAt > 0 ? now - _lastTickAt : 0;
+        if (gap > 1500)
         {
-            Logs.App.Warn($"UI timer stalled for {now - _lastTickAt}ms");
+            Logs.App.Warn($"UI timer stalled for {gap}ms");
         }
         _lastTickAt = now;
         _tickCount++;
+        UiTelemetry.Event("tick", $"gap_ms={gap} page={_currentPage.ToString().ToLowerInvariant()}");
         try
         {
             RefreshShellState();

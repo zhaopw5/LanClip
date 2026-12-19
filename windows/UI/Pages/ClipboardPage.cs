@@ -22,6 +22,7 @@ public sealed class ClipboardPage : ShellPageControl
     private List<Clip> _clips = new();
     private List<DeviceView> _devices = new();
     private bool _historyDirty = true;
+    private bool _forceFullList;
     private string _deviceSignature = "";
     private int _tick;
     private int _pad;
@@ -42,8 +43,10 @@ public sealed class ClipboardPage : ShellPageControl
     public ClipboardPage(PageContext ctx)
     {
         _ctx = ctx;
+        Name = "page-clipboard";
         _sendButton = new RoundedButton
         {
+            Name = "btn-send-current",
             FitToText = true,
             HorizontalPadding = 16,
             MinTextWidth = 116,
@@ -64,9 +67,11 @@ public sealed class ClipboardPage : ShellPageControl
         _list = new ClipboardHistoryView(
             clip => _ctx.Host.Clipboard.TryGetMedia(clip.Id, out var path) ? path : null,
             OnCopyRequested);
+        _list.Name = "clipboard-history";
 
         _clearLink = new LinkButton
         {
+            Name = "link-clear-history",
             Text = "",
             TextColor = Theme.Muted,
             HoverColor = Theme.Danger,
@@ -78,6 +83,7 @@ public sealed class ClipboardPage : ShellPageControl
 
         _manageLink = new LinkButton
         {
+            Name = "link-manage-devices",
             Text = "",
             TextColor = Theme.Muted,
             HoverColor = Theme.VermilionInk,
@@ -89,6 +95,7 @@ public sealed class ClipboardPage : ShellPageControl
 
         _pairLink = new LinkButton
         {
+            Name = "link-pair-devices",
             Text = "",
             TextColor = Theme.TealDeep,
             HoverColor = Theme.TealDeep,
@@ -106,8 +113,11 @@ public sealed class ClipboardPage : ShellPageControl
     private void OnHistoryChanged()
     {
         if (IsDisposed) return;
+        UiTelemetry.Event("history_changed");
+        // Coalesce: only mark the model dirty. The shell's 500 ms timer (or OnActivated when the page
+        // becomes visible again) performs one incremental list update for all clips that arrived since
+        // the last frame. The HTTP/persistence path is untouched; this only merges UI paints.
         _historyDirty = true;
-        if (Visible) RefreshView();
     }
 
     public override void ApplyLocalization()
@@ -125,7 +135,9 @@ public sealed class ClipboardPage : ShellPageControl
         _pairLink.FitWidth();
         _pairLink.AccessibleName = L10n.T("windows.clipboard.rail_pair");
         _list.AccessibleName = L10n.T("windows.clipboard.history_title");
+        AccessibleName = L10n.T("windows.clipboard.title");
         _historyDirty = true;
+        _forceFullList = true;
         if (Visible) RefreshView();
         else UpdateLayout();
         Invalidate();
@@ -142,6 +154,8 @@ public sealed class ClipboardPage : ShellPageControl
     {
         if (IsDisposed || !Visible) return;
         _tick++;
+        var telemetryStart = UiTelemetry.NowMs;
+        var reloaded = false;
         var host = _ctx.Host.Host;
         var running = host.IsRunning;
         var views = _ctx.Host.Shared.GetDeviceViews(running);
@@ -150,11 +164,26 @@ public sealed class ClipboardPage : ShellPageControl
         if (_historyDirty)
         {
             _historyDirty = false;
+            reloaded = true;
+            var getStart = UiTelemetry.NowMs;
             var all = _ctx.Host.Clipboard.GetClips();
+            var getMs = UiTelemetry.NowMs - getStart;
             all.Reverse();
             _clips = all;
-            _list.SetClips(_clips);
+            var listStart = UiTelemetry.NowMs;
+            var forceFull = _forceFullList;
+            _forceFullList = false;
+            if (forceFull || _clips.Count == 0)
+            {
+                _list.SetClips(_clips);
+            }
+            else
+            {
+                _list.UpdateClips(_clips);
+            }
+            var listMs = UiTelemetry.NowMs - listStart;
             _list.Visible = _clips.Count > 0;
+            UiTelemetry.Event("history_reload", $"count={_clips.Count} get_ms={getMs} list_ms={listMs} mode={(forceFull ? "full" : "update")}");
             changed = true;
         }
         if (sig != _deviceSignature)
@@ -172,6 +201,7 @@ public sealed class ClipboardPage : ShellPageControl
         {
             Invalidate();
         }
+        UiTelemetry.Event("page_refresh", $"page=clipboard reloaded={(reloaded ? 1 : 0)} count={_clips.Count} elapsed_ms={UiTelemetry.NowMs - telemetryStart}");
     }
 
     protected override void OnResize(EventArgs e)

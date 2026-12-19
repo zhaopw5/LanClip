@@ -526,9 +526,17 @@ public sealed class ClipServer
         }
 
         var applied = await _clipboard.ApplyFromRemoteAsync(clip).ConfigureAwait(false);
-        Logs.Server.Info(applied
-            ? $"phone clip applied to PC clipboard: seq={clip.Seq} kind={clip.Kind}"
-            : $"phone clip stored but NOT applied to PC clipboard: seq={clip.Seq} kind={clip.Kind}");
+        if (TestSeams.SuppressOsClipboard)
+        {
+            // SAFETY (test seam): OS clipboard write was skipped; the clip is in history and the UI path ran.
+            Logs.Server.Info($"phone clip stored; OS clipboard apply suppressed by test seam: seq={clip.Seq} kind={clip.Kind} path_ok={applied}");
+        }
+        else
+        {
+            Logs.Server.Info(applied
+                ? $"phone clip applied to PC clipboard: seq={clip.Seq} kind={clip.Kind}"
+                : $"phone clip stored but NOT applied to PC clipboard: seq={clip.Seq} kind={clip.Kind}");
+        }
 
         return Results.Json(new { ok = true, clip }, JsonOptions, statusCode: 201);
     }

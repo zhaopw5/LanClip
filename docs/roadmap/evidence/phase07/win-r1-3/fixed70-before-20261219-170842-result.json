@@ -1,0 +1,489 @@
+{
+  "label": "before",
+  "sourceDir": "C:\\Users\\zpw\\AppData\\Local\\LanClipTrayAB\\phase07\\win-r1\\artifact-before",
+  "exeSha256": "5E55D7521C2820DE3CD3E8CB5AD1B95CB1CD867F666FAF9DB3BBF497831D8F1C",
+  "dllSha256": "25BF8709F051CA9D09D0535EE706682D7F34C6FD9F4918B59960A16AE239D94E",
+  "artifactVersion": "0.2.0-preview.1+e12309eac6c73ce8730ab2f70d034252664411c5",
+  "rounds": 3,
+  "messagesPerRound": 100,
+  "intervalMs": 70,
+  "runRoot": "C:\\Users\\zpw\\AppData\\Local\\LanClipTrayAB\\phase07\\win-r1\\before-20261219-170842",
+  "generatedAt": "2026-12-19T17:09:31.6038092+08:00",
+  "durationSec": 46.9,
+  "roundsResult": [
+    {
+      "round": 1,
+      "interleave": false,
+      "pid": 2444,
+      "port": 57906,
+      "clipboardSeqBefore": 3751,
+      "listHwnd": "lazy",
+      "navCountBefore": 0,
+      "clipboardSeqAfter": 3751,
+      "gracefulExit": true,
+      "messages": {
+        "sent": 100,
+        "httpOk": 100,
+        "sendErrors": 0,
+        "sendDurationMs": 7039,
+        "inputRatePerSec": 14.21,
+        "avgRequestMs": 37.7,
+        "maxRequestMs": 75,
+        "historyCount": 100,
+        "ordered": true,
+        "uniqueSeq": true,
+        "uniqueId": true,
+        "uniqueSha": true,
+        "shaMatched": 100,
+        "shaMismatch": 0,
+        "missing": 0,
+        "extra": 0,
+        "seqFirst": 1,
+        "seqLast": 100
+      },
+      "telemetry": {
+        "tickCount": 25,
+        "maxTickGapMs": 797,
+        "stallWarnCount": 0,
+        "maxStallWarnMs": 0,
+        "topGaps": [
+          {
+            "t": 11222,
+            "gap": 797,
+            "page": "clipboard"
+          },
+          {
+            "t": 9994,
+            "gap": 562,
+            "page": "clipboard"
+          },
+          {
+            "t": 8935,
+            "gap": 547,
+            "page": "clipboard"
+          },
+          {
+            "t": 5418,
+            "gap": 515,
+            "page": "clipboard"
+          },
+          {
+            "t": 7394,
+            "gap": 500,
+            "page": "clipboard"
+          }
+        ],
+        "pageRefreshCount": 127,
+        "historyReloadCount": 101,
+        "reloadsPerSec": 14.35,
+        "reloadBucketsPerSec": {
+          "seconds": 9,
+          "max": 15,
+          "avg": 11.22
+        },
+        "listSetCount": 101,
+        "listUpdateCount": 0,
+        "listRelayoutCount": 105,
+        "getClipsMs": {
+          "max": 0,
+          "avg": 0.0
+        },
+        "listSetMs": {
+          "max": 60,
+          "avg": 27.9
+        },
+        "listUpdateMs": {
+          "max": 0,
+          "avg": 0,
+          "addedTotal": 0
+        },
+        "clipUiEvents": 100,
+        "clipUiAgeMs": {
+          "max": 12,
+          "avg": 2.9
+        },
+        "navigateCount": 0,
+        "navigateElapsedMs": {
+          "max": 0,
+          "avg": 0
+        },
+        "scrollEventCount": 0,
+        "selectEventCount": 0,
+        "copyEventCount": 0,
+        "scrollResetAfterScroll": 0,
+        "scrollPreservedUpdates": 0,
+        "selectedLostUpdates": 0,
+        "noticeCount": 0,
+        "noticeErrorCount": 0,
+        "actions": [],
+        "navAppLogCount": 0
+      },
+      "clipboardSafety": {
+        "listenerRegistered": 0,
+        "listenerSkipped": 1,
+        "suppressedWrites": 100,
+        "suppressedUiTextCopies": 0,
+        "suppressedCaptures": 0,
+        "echoIgnored": 0,
+        "wroteToPcClipboard": 0,
+        "serverAppliedToPc": 0,
+        "serverApplySuppressed": 100,
+        "serverReceived": 100,
+        "serverWarnOrError": 0,
+        "appWarnOrError": 0,
+        "clipboardSeqBefore": 3751,
+        "clipboardSeqAfter": 3751,
+        "clipboardSeqUnchanged": true,
+        "seamLogged": true,
+        "telemetryEvents": 662,
+        "appWarnLines": []
+      },
+      "acceptance": {
+        "hundredOrderedNoLossNoDup": true,
+        "noEchoOrOsClipboard": true,
+        "maxTickGapWithin1500": true,
+        "clipUiPathCount": true
+      },
+      "acceptancePass": true
+    },
+    {
+      "round": 2,
+      "interleave": false,
+      "pid": 12616,
+      "port": 57917,
+      "clipboardSeqBefore": 3751,
+      "listHwnd": "lazy",
+      "navCountBefore": 0,
+      "clipboardSeqAfter": 3751,
+      "gracefulExit": true,
+      "messages": {
+        "sent": 100,
+        "httpOk": 100,
+        "sendErrors": 0,
+        "sendDurationMs": 7008,
+        "inputRatePerSec": 14.27,
+        "avgRequestMs": 37.1,
+        "maxRequestMs": 67,
+        "historyCount": 100,
+        "ordered": true,
+        "uniqueSeq": true,
+        "uniqueId": true,
+        "uniqueSha": true,
+        "shaMatched": 100,
+        "shaMismatch": 0,
+        "missing": 0,
+        "extra": 0,
+        "seqFirst": 1,
+        "seqLast": 100
+      },
+      "telemetry": {
+        "tickCount": 24,
+        "maxTickGapMs": 562,
+        "stallWarnCount": 0,
+        "maxStallWarnMs": 0,
+        "topGaps": [
+          {
+            "t": 9794,
+            "gap": 562,
+            "page": "clipboard"
+          },
+          {
+            "t": 6269,
+            "gap": 531,
+            "page": "clipboard"
+          },
+          {
+            "t": 2225,
+            "gap": 516,
+            "page": "clipboard"
+          },
+          {
+            "t": 1209,
+            "gap": 515,
+            "page": "clipboard"
+          },
+          {
+            "t": 11227,
+            "gap": 500,
+            "page": "clipboard"
+          }
+        ],
+        "pageRefreshCount": 126,
+        "historyReloadCount": 101,
+        "reloadsPerSec": 14.41,
+        "reloadBucketsPerSec": {
+          "seconds": 9,
+          "max": 15,
+          "avg": 11.22
+        },
+        "listSetCount": 101,
+        "listUpdateCount": 0,
+        "listRelayoutCount": 105,
+        "getClipsMs": {
+          "max": 1,
+          "avg": 0.0
+        },
+        "listSetMs": {
+          "max": 51,
+          "avg": 27.8
+        },
+        "listUpdateMs": {
+          "max": 0,
+          "avg": 0,
+          "addedTotal": 0
+        },
+        "clipUiEvents": 100,
+        "clipUiAgeMs": {
+          "max": 12,
+          "avg": 2.7
+        },
+        "navigateCount": 0,
+        "navigateElapsedMs": {
+          "max": 0,
+          "avg": 0
+        },
+        "scrollEventCount": 0,
+        "selectEventCount": 0,
+        "copyEventCount": 0,
+        "scrollResetAfterScroll": 0,
+        "scrollPreservedUpdates": 0,
+        "selectedLostUpdates": 0,
+        "noticeCount": 0,
+        "noticeErrorCount": 0,
+        "actions": [],
+        "navAppLogCount": 0
+      },
+      "clipboardSafety": {
+        "listenerRegistered": 0,
+        "listenerSkipped": 1,
+        "suppressedWrites": 100,
+        "suppressedUiTextCopies": 0,
+        "suppressedCaptures": 0,
+        "echoIgnored": 0,
+        "wroteToPcClipboard": 0,
+        "serverAppliedToPc": 0,
+        "serverApplySuppressed": 100,
+        "serverReceived": 100,
+        "serverWarnOrError": 0,
+        "appWarnOrError": 0,
+        "clipboardSeqBefore": 3751,
+        "clipboardSeqAfter": 3751,
+        "clipboardSeqUnchanged": true,
+        "seamLogged": true,
+        "telemetryEvents": 660,
+        "appWarnLines": []
+      },
+      "acceptance": {
+        "hundredOrderedNoLossNoDup": true,
+        "noEchoOrOsClipboard": true,
+        "maxTickGapWithin1500": true,
+        "clipUiPathCount": true
+      },
+      "acceptancePass": true
+    },
+    {
+      "round": 3,
+      "interleave": true,
+      "pid": 16152,
+      "port": 57924,
+      "clipboardSeqBefore": 3751,
+      "listHwnd": "0x780938",
+      "navCountBefore": 0,
+      "clipboardSeqAfter": 3751,
+      "gracefulExit": true,
+      "messages": {
+        "sent": 100,
+        "httpOk": 100,
+        "sendErrors": 0,
+        "sendDurationMs": 9606,
+        "inputRatePerSec": 10.41,
+        "avgRequestMs": 36.2,
+        "maxRequestMs": 63,
+        "historyCount": 100,
+        "ordered": true,
+        "uniqueSeq": true,
+        "uniqueId": true,
+        "uniqueSha": true,
+        "shaMatched": 100,
+        "shaMismatch": 0,
+        "missing": 0,
+        "extra": 0,
+        "seqFirst": 1,
+        "seqLast": 100
+      },
+      "telemetry": {
+        "tickCount": 30,
+        "maxTickGapMs": 531,
+        "stallWarnCount": 0,
+        "maxStallWarnMs": 0,
+        "topGaps": [
+          {
+            "t": 7233,
+            "gap": 531,
+            "page": "clipboard"
+          },
+          {
+            "t": 12222,
+            "gap": 516,
+            "page": "clipboard"
+          },
+          {
+            "t": 10715,
+            "gap": 516,
+            "page": "clipboard"
+          },
+          {
+            "t": 1202,
+            "gap": 500,
+            "page": "clipboard"
+          },
+          {
+            "t": 14200,
+            "gap": 500,
+            "page": "clipboard"
+          }
+        ],
+        "pageRefreshCount": 132,
+        "historyReloadCount": 103,
+        "reloadsPerSec": 10.72,
+        "reloadBucketsPerSec": {
+          "seconds": 11,
+          "max": 15,
+          "avg": 9.36
+        },
+        "listSetCount": 103,
+        "listUpdateCount": 0,
+        "listRelayoutCount": 107,
+        "getClipsMs": {
+          "max": 1,
+          "avg": 0.0
+        },
+        "listSetMs": {
+          "max": 50,
+          "avg": 27.4
+        },
+        "listUpdateMs": {
+          "max": 0,
+          "avg": 0,
+          "addedTotal": 0
+        },
+        "clipUiEvents": 100,
+        "clipUiAgeMs": {
+          "max": 12,
+          "avg": 2.5
+        },
+        "navigateCount": 5,
+        "navigateElapsedMs": {
+          "max": 53,
+          "avg": 27.2
+        },
+        "scrollEventCount": 24,
+        "selectEventCount": 3,
+        "copyEventCount": 3,
+        "scrollResetAfterScroll": 3,
+        "scrollPreservedUpdates": 0,
+        "selectedLostUpdates": 0,
+        "noticeCount": 0,
+        "noticeErrorCount": 0,
+        "actions": [
+          {
+            "kind": "scroll_select",
+            "atMsg": 20,
+            "at_ms": 1388,
+            "took_ms": 602
+          },
+          {
+            "kind": "nav_cycle",
+            "atMsg": 35,
+            "at_ms": 3006,
+            "took_ms": 586,
+            "results": [
+              {
+                "ok": true,
+                "page": "files",
+                "wait_ms": 96,
+                "reason": ""
+              },
+              {
+                "ok": true,
+                "page": "devices",
+                "wait_ms": 126,
+                "reason": ""
+              },
+              {
+                "ok": true,
+                "page": "clipboard",
+                "wait_ms": 93,
+                "reason": ""
+              }
+            ]
+          },
+          {
+            "kind": "scroll_select",
+            "atMsg": 55,
+            "at_ms": 4967,
+            "took_ms": 572
+          },
+          {
+            "kind": "nav_cycle",
+            "atMsg": 75,
+            "at_ms": 6919,
+            "took_ms": 343,
+            "results": [
+              {
+                "ok": true,
+                "page": "devices",
+                "wait_ms": 91,
+                "reason": ""
+              },
+              {
+                "ok": true,
+                "page": "clipboard",
+                "wait_ms": 126,
+                "reason": ""
+              }
+            ]
+          },
+          {
+            "kind": "scroll_select",
+            "atMsg": 90,
+            "at_ms": 8321,
+            "took_ms": 587
+          }
+        ],
+        "navAppLogCount": 5
+      },
+      "clipboardSafety": {
+        "listenerRegistered": 0,
+        "listenerSkipped": 1,
+        "suppressedWrites": 103,
+        "suppressedUiTextCopies": 0,
+        "suppressedCaptures": 0,
+        "echoIgnored": 0,
+        "wroteToPcClipboard": 0,
+        "serverAppliedToPc": 0,
+        "serverApplySuppressed": 100,
+        "serverReceived": 100,
+        "serverWarnOrError": 0,
+        "appWarnOrError": 0,
+        "clipboardSeqBefore": 3751,
+        "clipboardSeqAfter": 3751,
+        "clipboardSeqUnchanged": true,
+        "seamLogged": true,
+        "telemetryEvents": 713,
+        "appWarnLines": []
+      },
+      "acceptance": {
+        "hundredOrderedNoLossNoDup": true,
+        "noEchoOrOsClipboard": true,
+        "maxTickGapWithin1500": true,
+        "clipUiPathCount": true,
+        "interleavedActionsDone": true,
+        "scrollPreservedWhileUpdating": false,
+        "selectionPreservedWhileUpdating": true
+      },
+      "acceptancePass": false
+    }
+  ],
+  "allPass": false
+}
