@@ -32,7 +32,7 @@
 | 150%（测试缩放接缝） | `w1-clipboard-150.png`、`w2-devices-150.png`（已脱敏）、`w8-files-150.png`、`settings-150.png`、`logs-150.png` |
 | 托盘 | `tray-menu.png`（真实托盘右键菜单） |
 
-**Android：没有真机、没有模拟器/AVD（`adb devices` 为空，SDK 无 emulator 包）；没有真实 Android 截图。** 不用原型/设计稿/模拟渲染替代；Android 视觉/交互/相机/SAF/前后台/旋转/字体缩放/真机互通均标为未验证（见 [07-visual-comparison.md](../07-visual-comparison.md)、[07-regression-matrix.md](../07-regression-matrix.md)）。Android 仅交付可构建 APK、JVM 单测 12 类 66 例、Lint 0 error 与静态/构建验证。
+**Android：没有真机、没有模拟器/AVD（`adb devices` 为空，SDK 无 emulator 包）；没有真实 Android 截图。** 不用原型/设计稿/模拟渲染替代；Android 视觉/交互/相机/SAF/前后台/旋转/字体缩放/真机互通均标为未验证（见 [07-visual-comparison.md](../../07-visual-comparison.md)、[07-regression-matrix.md](../../07-regression-matrix.md)）。Android 仅交付可构建 APK、JVM 单测 12 类 66 例、Lint 0 error 与静态/构建验证。
 
 ## 与设计稿的合理差异（摘要；详见 07-visual-comparison.md）
 

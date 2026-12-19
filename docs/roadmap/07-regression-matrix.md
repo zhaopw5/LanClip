@@ -1,7 +1,7 @@
 # Phase 07 回归矩阵与双端兼容性验证（07-A 基线 / 07-F 验证设计）
 
 > 维护：qa-reviewer（独立 QA；本文件只做基线/验证记录，不改实现）。
-> 状态：**07-A 基线已交付（2026-12-19 15:40）；07-F old/old 协议级矩阵与协议级压力已跑（15:47，见 §5.3）；其余三组合为验证计划 + 可执行脚本框架，等待新构建/新 APK/设备后执行。**
+> 状态：**07-A 基线已交付（2026-12-19 15:40）；07-F old/old 协议级已跑（15:47，§5.3）；新 Windows 0.2.0-preview.1 的 07-F 独立验证已跑（16:13–16:25，§8）：旧→新升级/旧 token 免重扫、协议级 new×old、压力 100/100/10、端口/文件关闭 全部通过；导航 100 次、托盘恢复/10 次启停未完成（原因见 §8.3）；新 APK 已静态/JVM 复核（无设备）。其余组合/设备项仍为未测。**
 > 基线：分支 `feature/phase07-app-shell`，提交 `d1887e4`（`docs: sync phase 06-R3 architecture status line`）。本轮工作区有 android-dev/root 的未提交并行修改（`android/`、`locale/`、`windows/`、`scripts/` 等），本 QA 不修改、不提交这些文件。
 > “新实现位置(待填)” 列在 07-B～07-E 落地后由实现者填写；设计目标名称见 `docs/roadmap/06-architecture.md` §2–§4（如 `App/ShellForm`、`Modules/Clipboard/ClipboardPage`、`shell/ForegroundSession`、`clipboard/ClipboardFragment`）。本轮均为“待填（未实现）”。
 
@@ -121,9 +121,9 @@
 | Windows | Android | 可执行方式（无 Android 设备） | 验收重点 | 当前状态 |
 |---|---|---|---|---|
 | 旧 | 旧 | **协议级已做**：旧 Windows 隔离实例 + 本 QA 的合成 Android 协议客户端（等价旧 Android v1 调用）；旧 APK 仅静态/JVM（无法运行） | 原始配对、文字/中文/emoji/图片、历史、幂等、回环、seq、重启后状态 | **协议级通过**：`run-07f-baseline.ps1` 15:47 运行 → `interop-matrix.py` **10/10**、`stress-protocol.py` 页面 100/100、文字 100/100（seq 1..100 连续、读回 100、有序、无重复、无 PC 回显）、断连重连 10/10，errors=0，剪贴板回读恢复；证据 `.tmp\phase07\logs\run-07f-old-baseline-20261219-154730\`。**真实旧 Android 客户端未测**（无设备/模拟器）；W-03～W-10、W-13、W-16～W-20 见 §2.1 |
-| 新 | 旧 | 新 Windows 隔离构建 + 旧 Android 协议行为（同一 v1 请求形状；旧 APK 静态核对仍只带 v1 字段，未知字段会被忽略；`protocol==1` 仍接受）→ 合成客户端驱动 | 旧 APK 已配对 token 升级后免重配；`/api/info` 仍兼容旧客户端（未知字段忽略）；文字/图片/历史操作；旧客户端不因新字段/新协议升级失败 | **待新构建**；脚本 `interop-matrix.py --windows new --android-role old` |
-| 旧 | 新 | 旧 Windows 基线实例（已有）+ 新 Android 协议行为（`protocol==1` 仍接受旧 `/api/info`、`/api/clips`、`/api/media`；旧服务无 capabilities）→ 合成客户端；新 APK 静态（旧服务可用性） | 新 Android 连原服务；前台同步/长轮询；旧服务无新字段时优雅降级（无文件能力）；无需重扫 | **待新 APK/新源码**；脚本 `interop-matrix.py --windows old --android-role new` |
-| 新 | 新 | 两端真实二进制：Windows 新隔离实例 + 新 APK；**无 Android 设备/模拟器 → 无法真机跑**；只能新 Windows + 合成新客户端（协议级）+ 新 APK 静态/JVM；若有可用模拟器（当前无 emulator 包/AVD）或用户设备才可真人验收 | 双向剪贴板、导航切换持续同步（仅处理一次）、断开恢复、重复启动、重启保留、设置/语言、文件页关闭、无 8766/传输记录 | **未开始**（两端新构建/设备均未就绪）；不冒充通过 |
+| 新 | 旧 | 新 Windows 隔离构建（0.2.0-preview.1，16:13 跑）+ 旧 Android 协议行为（v1 请求形状；旧 APK 只带 v1 字段）→ 合成客户端驱动 | 旧 APK 已配对 token 升级后免重配；`/api/info` 仍兼容旧客户端；文字/图片/历史操作；旧客户端不因新字段/新协议升级失败 | **协议级通过**（§8：旧 0.1.4 配对 token+历史迁入新构建、旧 token 免重扫、`interop-matrix new-old` 10/10）；**真实旧 Android 客户端未测**（无设备/模拟器） |
+| 旧 | 新 | 旧 Windows 基线实例（已有）+ 新 Android 协议行为（`protocol==1`、`/api/info` 无新字段时降级）→ 合成客户端；新 APK 静态（旧服务兼容） | 新 Android 连原服务；前台同步/长轮询；旧服务无 capabilities 时无文件能力提示；无需重扫 | **未测**（本轮未跑；无 Android 设备/模拟器；脚本 `interop-matrix.py --windows old --android-role new` 待跑；旧 Windows 只到 0.1.4 协议，新 APK 源码走查待补） |
+| 新 | 新 | 两端真实二进制：Windows 新隔离实例 + 新 APK；**无 Android 设备/模拟器 → 无法真机跑**；只能新 Windows + 合成旧角色（协议级）+ 新 APK 静态/JVM | 双向剪贴板、导航切换持续同步（仅处理一次）、断开恢复、重复启动、重启保留、设置/语言、文件页关闭、无 8766/传输记录 | **未测（真机/导航/前后台）**；本轮仅新 Windows 侧（§8）+ 新 APK 静态/JVM/资产核对；不冒充通过 |
 
 > 规则：**模拟客户端只证明对应协议行为，不替代真实双端互通结论**。无设备时“Android 真机 UI/导航/旋转/分享/前后台/复制 URI”一律标“未验证（无设备）”，不得合并写成通过。Android JVM 单测与协议级只能作为替代证据。
 
@@ -151,12 +151,12 @@
 
 | 场景 | 建议次数 | 旧基线实测 | 新构建（待填） |
 |---|---:|---|---|
-| 页面往返 | 100 | **100/100**，2.67 s，0 失败（每次 ping+info+clips；请求 `after` 检查等） | 待填 |
-| 连续文字 | 100 | **100/100**，3.64 s；seq=1..100 连续、读回 100、升序、无重复、无 PC 回显；历史 100 条、latestSeq=100；2.6 s 后无回显 | 待填 |
-| 断网恢复（协议级） | 10 | **10/10**，6.15 s（每轮发起 wait=15 长轮询→0.35 s 后关闭 socket→随后普通 GET 200 且空）；服务端日志无异常 | 待填 |
-| 托盘隐藏与恢复 | 30 | 仅 1 轮通过（R8）；30 轮待新构建/脚本 | 待填 |
-| 启动与退出 | 10 | 仅 2 实例各 1 次（R10）；10 轮待新构建 | 待填 |
-| Android 前后台 | 20 | **不可做（无设备/模拟器/AVD）**；替代：协议级 reconnect 10/10 + JVM 38/38 + 源码走查 | 待填/未测 |
+| 页面往返 | 100 | **100/100**，2.67 s，0 失败（每次 ping+info+clips；请求 `after` 检查等） | **100/100**，2.35 s（§8） |
+| 连续文字 | 100 | **100/100**，3.64 s；seq=1..100 连续、读回 100、升序、无重复、无 PC 回显；历史 100 条、latestSeq=100；2.6 s 后无回显 | **100/100**，6.78 s；seq=6..105 连续、读回 100、有序、无重、无回显；另见 UI timer stall 6.89 s（§8.3） |
+| 断网恢复（协议级） | 10 | **10/10**，6.15 s（每轮发起 wait=15 长轮询→0.35 s 后关闭 socket→随后普通 GET 200 且空）；服务端日志无异常 | **10/10**，6.27 s（§8） |
+| 托盘隐藏与恢复 | 30 | 仅 1 轮通过（R8）；30 轮待新构建/脚本 | **未独立执行**（为让 root 重跑 T6 释放自建 PID；win-dev 最终 artifact `test-tray-hwnd` 33/33、`test-tray-registration` 41/41；本轮 P1.16 独立验证启动托盘确认/GetRect） |
+| 启动与退出 | 10 | 仅 2 实例各 1 次（R10）；10 轮待新构建 | **未独立执行**（同上；P1 旧→新升级仅 1 次旧退出；win-dev 41/41 含关闭框/--minimized；建议后续补 10 轮脚本） |
+| Android 前后台 | 20 | **不可做（无设备/模拟器/AVD）**；替代：协议级 reconnect 10/10 + JVM 38/38 + 源码走查 | **未测（无设备）**；新 APK JVM 12 类 66 例通过 + 静态核对（§8.4） |
 
 进程采样（旧 0.1.4 实例，贯穿 stress 16.14 s）：WorkingSet 103.7 MB → 128.8 MB；Private 31.7 MB → 47.6 MB；线程 35 → 36；句柄 649 → 678。**仅为单次短期观察，不作泄漏结论**；新构建用同脚本对比（含内存/线程趋势，不要求完全持平）。
 `interop-matrix.py`（old/old 协议级 Android 角色）**10/10**：ping protocol 1、info `capabilities=None securePort=None`（07 预期无文件能力）、中文+emoji 文本字段与剪贴板回读、同 clientId 重放 200、图片 48×32 与 media 字节一致、长轮询唤醒、2.6 s 无回显、history 升序含本次 clip。`interop-old-old.json` 的 `protocolLevelOnly=true`：**模拟客户端不等于真实 Android**。
@@ -189,3 +189,65 @@
 - 基线证据：`.tmp\phase07\baseline\logs\baseline-windows-20261219-153353\`、`.tmp\phase07\baseline\logs\probe-*.log`、`.tmp\phase07\baseline\logs\android-baseline-tests-summary.txt`、`.tmp\phase07\baseline\README.md`、`manifest.json`、`environment.txt`、`clipboard-incident.md`。
 - 探针脚本（一次性，保留参考）：`tests\phase07\probe-uia.ps1`、`probe-dialog.ps1`、`probe-link.ps1`、`probe-link2.ps1`、`probe-settings.ps1`。
 - 旧实现源码位置（只读走查）：`windows\Program.cs`（单实例/`--minimized`）、`windows\UI\MainForm.cs`（组合根/页面/关闭框/语言/设置回调）、`windows\UI\TrayIconHost.cs`+`windows\Core\TraySupport.cs`、`windows\Core\{ClipServer,HistoryStore,PairingService,DeviceStore,AppPaths,AppSettings,Logs,L10n,Models,Network}.cs`、`windows\Services\{ClipboardService,ImageUtil,AutoStart}.cs`、`windows\UI\{SettingsDialog,LogsDialog,ClipCard,DeviceRow,AppDialog,ChoiceDialog,Theme}.cs`；Android `android\app\src\main\java\com\lanclip\app\*` 与 `android\app\src\main\AndroidManifest.xml`。
+
+## 8. 07-F 实测结果 — 新 Windows 0.2.0-preview.1（2026-12-19 16:13–16:25，qa-reviewer 独立验证）
+
+> 对象：`%LOCALAPPDATA%\LanClipTrayAB\phase07\win-dev\artifact`（win-dev 最终隔离构建；我复制到自建 runRoot 的 `app-new` 再启动，未用 win-dev 的合成数据/令牌）。
+> 证据：`.tmp\phase07\logs\run-07f-new-20261219-161334\`（`transcript.log` 40 PASS / 1 FAIL、`interop-new-old.json/.log`、`stress-new.json/.log`、`uia-snapshots.txt`、`applogs-final/`、`history.json`（115 条）、`diagnosis.md`）；探针 `probe-new-ui.log`、`probe-new-devices.log`、`probe-new-nav*.log`。
+> 脚本：`tests\phase07\verify-07f-new-windows.ps1`（新）；`tests\phase07\interop-matrix.py`、`stress-protocol.py`（复用）。**全部为隔离 runRoot/空闲端口/合成数据；只停自建 PID；剪贴板先快照，中断后已恢复并回读一致（原 58 字符文本，equal=True，无丢失）。**
+
+### 8.1 新构建身份 / 环境
+
+- `LanClip.exe` 230,400 B SHA-256 `BDFE45679566CB43DE5FE54EB9DF56D9259A841DDD12FEC48872F29FB5CDBE08`；`LanClip.dll` 493,568 B `F3E47622D63FA3D603A2D5005EB0AC87FDB63488B9A0B366F51FFCFDE8D541AE` → 与 win-dev RUN-MANIFEST 一致。
+- FileVersion `0.2.0.1`；ProductVersion `0.2.0-preview.1+d1887e4086545ecdaa3d973183925aa1d0b15833`；`/api/ping` → `{"ok":true,"app":"LanClip","protocol":1,"version":"0.2.0-preview.1",...}`。
+- 无真机/模拟器（沿用 §1 环境事实）。探针 `probe-new-ui.log`：新 Signal Paper 窗口标题仍为 `LanClip · 局域网剪贴板`，侧栏按钮（fresh data 状态）为 `[Button] 剪贴板/文件传输/设备/设置/日志`，含 `发送当前剪贴板`、`界面语言`、`管理设备`、`去配对`。
+
+### 8.2 已通过项（新 Windows，真实进程 + 合成 Android 协议角色）
+
+| 项 | 结果 | 证据摘要 |
+|---|---|---|
+| 旧 0.1.4 配对 + 1 条旧历史 → 新 0.2.0 同一 dataDir 升级 | **通过** | P1（旧 0.1.4 UIA 读码配对 `QA-07F-OldPhone`、写 `QA-07F-OLD-HISTORY-中文😀` seq=1、旧关闭框退出；新构建同 dataDir 启动）。旧 token 直接 `/api/info` 200、同 deviceId/deviceName；旧 text clip 读回 text/sha256/source 正确；`devices.json` tokenHash 不变；`seq.txt` 保留；`/api/info` 无 capabilities/securePort；`/api/pair` 错码 → 400 invalid_code |
+| 新构建 → 旧端协议兼容（协议级模拟旧 Android 角色） | **通过 10/10** | `interop-matrix.py --label new-old --windows new --android-role old --check-clipboard`（16:13:49–54）：ping protocol 1、info 无新字段、中文+emoji 文本/剪贴板、clientId 重放 200、图片 48×32/media 字节、长轮询唤醒、2.6 s 无回显、history 升序；`capabilities=None securePort=None`。**模拟客户端，非真实 Android** |
+| 压力：页面往返 100 | **通过 100/100**（2.35 s，0 失败） | `stress-new.json` |
+| 压力：连续文字 100 | **通过 100/100**（6.78 s）：seq 6..105 连续、读回 100、升序、无重复、无 PC 回显；`latestSeq=105` | `stress-new.json`/`stress-new.log`、`history.json` |
+| 压力：断连重连 10（关闭在途 wait=15 长轮询） | **通过 10/10**（6.27 s），0 errors；之后进程健康 | `stress-new.json` |
+| 进程内存/线程（stress 前后） | WS 112.9→126.7 MB；Private 34.4→43.4 MB；线程 35→36；句柄 663→680（16.1 s 单次观察，不作泄漏结论） | `stress-new.json` `processBefore/After` |
+| 端口：仅 1 个剪贴板监听，无 8766 | **通过** | `--port 55032`；P1.17/P4.1：`Get-PidListenPorts(pid)` = 55032 仅此一个；pid 未监听 8766 |
+| 文件功能关闭：无路由/无凭据/无数据 | **通过** | P4.2：`GET /api/transfer/v1/health`、`GET /api/files`、`POST /api/transfer/v1/sessions` 均 **404**；`/api/info` keys 仅 `ok,serverName,version,protocol,latestSeq,deviceId,deviceName`；P4.5/P7.3：数据目录只有 `history.json, seq.txt, devices.json, settings.json, media/ (1 png), logs/{app,server,clipboard}.log`，无 `transfers/`、`security/`、`transfer.log`、`.part/.key/.pem` |
+| 单进程单服务/单监听（压力+交互后） | **通过** | P4.4（新进程日志段）：`LAN service listening`=1、`clipboard message window created`=1、`tray message window created`=1、`clipboard format listener registered`=1；P1.16 托盘 `GetRect=S_OK`、`systemRegistration=Confirmed`、`self=Medium` |
+| 新界面无旧单页元素 | **通过** | UIA 快照无 `连接手机`/`手机能访问的地址`；存在侧栏 `剪贴板/文件传输/设备/设置/日志` 名称（角色问题见 §8.3） |
+
+### 8.3 未完成 / 断言失败 / 新发现（必须与“通过”分开看）
+
+1. **P1.14 自动断言 FAIL（UIA 角色，不是功能失败）**：同一最终 artifact——**fresh data（0 clip）** 探针中侧栏为 `[Button]`（且 PostClick 导航成功，app.log `navigate: page=devices; ... services untouched`）；但在**旧数据升级（1 clip）** 的 P1 快照与 **115 clip 副本** 探针中，侧栏同名项变成 **`[Pane]`**（仍带 hwnd），UIA 树只有 14 元素（无 TitleBar/系统按钮）。脚本 `Click-UiaButton` 只按 `ControlType.Button` 查找，因此在带历史数据状态下 100 次导航循环全部超时（约 9 分钟）：`navigate:` 日志 **0** 条（未发生导航），期间只按计划发了 10 条 `QA-07F-NAV-*`（seq 107..115，全部 source=phone、各出现一次、无重复）。**结论：100 次导航持续同步未完成独立验证；不是“导航后服务被重建”的证据，也不是导航功能坏了的定论。** 需 win-dev 复现 UIA 角色差异（fresh vs 带 history 启动）并确认是否与窗口激活/前台或 WinForms 可访问性回退有关；若恒为 Pane，QA 可按名+任意类型+hwnd 再 PostClick。请勿把本项当作通过。
+2. **`UI timer stalled for 6890ms`（新构建性能观察，P2 候选，待 win-dev 判断）**：`applogs-final\app.log` 16:14:04.883 `[WARN] UI timer stalled for 6890ms`，恰在 stress 的 100 条连续手机文字（6.78 s，每次还写剪贴板）窗口内（仅 1 次）。是否符合 07-B“网络/磁盘/图片处理不得长时间阻塞界面线程”请 win-dev 评估；建议对 `ClipAdded` 刷新做批量/节流或增量插入，并用 `stress-protocol.py` 复跑对比 app.log。旧基线无此 watchdog 日志，不能直接对照。
+3. **`seq 106 source=pc` 是测试脚本的外部剪贴板恢复被捕获**（文本 = 旧 `QA-07F-OLD-HISTORY-中文😀`），不是手机回环：interop 结束时 PowerShell 恢复剪贴板 >15 s 后被新构建视为普通 PC 复制；旧 0.1.4 语义相同。07-F 判“回环”时须排除测试脚本的恢复写；或把外部恢复放到实例停止后。
+4. **未独立执行 P6**：关闭框→最小化托盘→再次启动恢复、10 次退出/重启循环。原因：先按 root 协调释放了自建 PID 3112（root 重跑 T6 需托盘图标不被占），随后避免再占托盘图标冲突而收尾；替代证据：`probe-new-devices.log` 看到新关闭框（标题 `关闭 LanClip`）与按钮 `最小化到任务栏/最小化到托盘/退出程序/取消`（UIA 可访问）；P1.16 独立验证启动托盘确认/GetRect/Medium；win-dev 最终 artifact `test-tray-hwnd.ps1` 33/33、`test-tray-registration.ps1` 41/41。**10 次启停/托盘循环仍建议补测**（可复用 `verify-07f-new-windows.ps1` P6，把 UIA 查找改成按名+任意类型，或换 fresh 数据）。另外为避免再次占托盘，本轮未做 `--minimized` 复测。
+5. 新 UI 配对码/设备行/历史卡片是自绘内容，UIA 不暴露（`probe-new-devices.log`：设备页只有 `Image 配对二维码`、`换一个`、`复制地址`、`ComboBox 电脑地址`）；“从新 UI 读码再配对”未做端到端（旧 token 升级 + `POST /api/pair` 错码 400 + win-dev 换码/复制地址冒烟为替代）。历史点卡片回写仍同 W-12 无法 UIA 自动验证。
+6. 剪贴板事故复核：本轮运行前 58 字符文本快照 → 中断后恢复并回读 `equal=True`，**无丢失**；脚本中断时 finally 未执行，由我手工用 runRoot 快照恢复。加固版脚本仍需“快照落盘+回读”；大规模批量写剪贴板的压力测试最好把外部恢复放到实例退出后，避免产生额外 PC clip。
+
+### 8.4 新 Android APK 0.2.0-preview.1（静态 / JVM；无设备）
+
+| 项 | 结果 |
+|---|---|
+| 文件 | `android\build\outputs\LanClip-android.apk`（与 `%LOCALAPPDATA%\LanClipTrayAB\phase07\android\LanClip-android-0.2.0-preview.1.apk` 同哈希）8,603,620 B；SHA-256 `505E237A839E4CFCC9053EFE17F49F31993184F9B2B96230BA9443C5D71546D7`；与记录 `SHA256SUMS.txt` 一致 |
+| 版本/包名 | `com.lanclip.app` versionCode **6** / versionName **0.2.0-preview.1**；minSdk 26 / targetSdk 36；compileSdk 37.1（build-info） |
+| 签名 | V2，`CN=Android Debug`，证书 SHA-256 `9699026f…`（与旧 0.1.4 同签名 → 同包名可覆盖安装；仅隔离测试设备/模拟器才可装，用户主力手机未安装） |
+| 权限 | `INTERNET`、`CAMERA` + androidx 自动 `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`；无存储/通知/后台新权限 |
+| Manifest | `allowBackup=false`、`usesCleartextTraffic=true`；导出的 Activity/Provider 结构与旧版一致（Pair/Main + ClipImageProvider exported=true、FileProvider exported=false；本轮未做完整逐项 audit，沿用旧基线核对） |
+| JVM 单测 | `android\app\build\test-results\testDebugUnitTest`：**12 类 / 66 例，0 failures / 0 errors / 0 skipped**（ClipboardHistoryTest 9、ClipTest 4、FilesPlaceholderStateTest 4、ForegroundPolicyTest 9、ImageMathTest 3、LimitedReaderTest 7、LocaleCatalogTest 8、LocaleFilesTest 3、LogStoreTest 5、PairLinkTest 6、SensitiveContentTest 2、ShellNavigationTest 6）；未重跑 Gradle（读现有结果 XML） |
+| 共享 locale 资产 | **已解决（16:27 重建）**：冻结共享 locale 后重建 APK（SHA-256 505E237A839E4CFCC9053EFE17F49F31993184F9B2B96230BA9443C5D71546D7，8,603,620 B）；根 locale/zh.json（28,688 B ee7dfed…）与 APK ssets/zh.json 逐字节一致；根 locale/en.json（28,668 B 9b6b86d5…）与 APK ssets/en.json 逐字节一致；417/417 keys。重建后 build+JVM 通过（12 类 66 例）。 |
+| 无设备项 | 新 UI/导航/底栏/文件占位/设备/设置/扫码/分享/前后台/旋转/覆盖升级均**未验证**（`adb devices` 空、无 emulator/AVD；不安装 emulator） |
+
+### 8.5 07-G 截图（只读核对，未改 `07-visual-comparison.md`）
+
+- `docs\roadmap\evidence\phase07\windows\` 现有 **21 张**真实程序 PNG（w1-clipboard*.png、w2-devices*.png、w8-files*.png、settings*.png、logs*.png、tray-menu.png；含 100/150 缩放与英文）。按 root 约定由 root 负责截图表与脱敏；**我未打开/恢复原图、未改 `07-visual-comparison.md`**。列在此仅作 07-G 证据存在性记录；具体逐图对照见 root 更新后的 `07-visual-comparison.md`。
+- 本轮独立验证未重新截图；新构建新界面行为证据主要为 UIA 快照/日志/协议结果。
+
+### 8.6 待补（后续可做，按优先级）
+
+1. 修 `verify-07f-new-windows.ps1` 的 P5：按名+任意类型找侧栏元素并用其 hwnd PostClick（或修 UIA 角色后重跑）；重跑 100 次导航 + 持续同步（确认 `navigate:` 计数≈100、services untouched、10 条文本各一次、无重复/回环）。建议先用 fresh/小历史实例确认，再在带历史数据实例复现 UIA 角色差异。
+2. 补 P6：`--minimized`、关闭框→最小化托盘→恢复、10 次退出/重启循环（fresh 数据、避开与 root T6 同时占托盘；或等 root T6 结束后）。
+3. win-dev 评估并修复/解释 `UI timer stalled for 6890ms`（100 条连续文本突发）。
+4. ~~重建 Android APK 对齐 en.json~~ → **已解决**：root 于 16:27 冻结 locale 后重建 APK（505E237A…），assets zh/en 与根 locale 逐字节一致（见 §8.4）；%LOCALAPPDATA%\LanClipTrayAB\phase07\android\ 隔离副本与 SHA256SUMS/build-info 已同步为新 APK。
+5. 旧 Windows ↔ 新 Android 协议级矩阵（old Windows + 模拟 new Android role）与（若有设备/模拟器）真机新新互通。

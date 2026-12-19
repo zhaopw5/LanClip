@@ -1,5 +1,14 @@
 # LanClip 更新记录
 
+## 0.2.0-preview.1（Phase 07 预览版；开发分支 `feature/phase07-app-shell`，未发布/未部署）
+
+- **05-R4 先提交**：见下 `0.1.4-R4`（安装/回滚、便携探测、并发保护、T17–T19、文档勘误）。
+- **07-B/C Windows**：`AppHost` 组合根、`ShellForm` 单窗口 + Signal Paper 侧栏/三页/设置/日志；`HostSupervisor` + `LegacyClipboardHost` 管理唯一 v1 剪贴板 Kestrel 服务（端口 8765/现有设置，端口变更回滚）；`SharedServices`/`SettingsController`；`ClipboardController` + 独立 `ClipboardMessageWindow`（页面切换不重建监听/服务/订阅）；`TransferModule` 关闭（无 8766/文件路由/凭据/任务，仅 W8 占位）；保留 `TrayIconHost`/关闭框/`--minimized`/单实例恢复/托盘菜单；W1 真实历史/同步/复制/清空、W2 真实配对 QR/设备/解除配对、W8 占位、设置/日志（保留能力）。
+- **07-D/E Android**：单 `MainActivity` shell + 固定底栏（剪贴板/文件/设备）+ `ForegroundSession` 统一前台生命周期/唯一同步；`ClipboardFragment`/`DeviceFragment`/`FilesFragment`（关闭占位，无角标/无文件操作）；`ForegroundPolicy`/`ShellNavigation`/`ClipboardHistory`/`FilesPlaceholderState` 纯逻辑单测；保留配对/分享/Provider/旧 prefs/协议/权限，无新增权限；A1/A2/A8 与设备/设置/日志/配对 Signal Paper 重绘。
+- **版本与兼容**：Windows/Android 预览标识 `0.2.0-preview.1`（Android versionCode 6；Windows FileVersion 0.2.0.1）；协议仍 v1，旧配对/历史/设置/路径兼容；无文件功能；正式 0.1.3/旧 0.1.4 产物不动。
+- **验证**：见 `docs/roadmap/07-implementation-report.md`、`07-regression-matrix.md`、`07-visual-comparison.md`、`evidence/phase07/`（Windows 真实截图 21 张，已脱敏；Android 无设备/模拟器无截图；不伪造）。**未部署、未合并 main、未进入 08。**
+- **已知事故**：QA 一次旧基线脚本恢复剪贴板瞬态异常导致原系统剪贴板 657 字符文本丢失（未入日志/仓库；脚本已加固）；详见实现报告。
+
 ## 0.1.4-R4（Phase 05-R4：安装/回滚可靠性、便携探测、并发保护；源码未部署）
 
 - **R4-01 回滚命令**：`Get-RollbackBackup` 用字面量前缀（修复 `[A]` 通配误选相近目录）；成功摘要仅在备份含 `LanClip.exe`、有效安装 marker 且实际回滚查找命中该备份时输出 `Rollback command: & '<脚本绝对路径>' -Rollback -InstallDir '<最终绝对路径>'`（中文/空格/单引号/方括号安全）；首次安装/空目录接管/无效备份明确不可回滚、不提示。T17（A/B 特殊相近路径、V1→V2、解析断言后另一 cwd 受控执行、A 回 V1/B 仍 V2、数据不变、诱饵默认安装不动、旧式命令被拒）。

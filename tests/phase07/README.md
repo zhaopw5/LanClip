@@ -44,3 +44,28 @@ python .\tests\phase07\stress-protocol.py --base-url http://127.0.0.1:PORT --tok
 3. 新 APK + 无设备：只能 `aapt2`/`apksigner`/assets 对比/JVM 单测/源码走查 + 协议级模拟客户端；**真机 UI/导航/前后台/旋转/分享/粘贴保持“未验证（无设备/模拟器）”**。若获得可用模拟器/设备，先告知 root 再按 `docs/roadmap/07-regression-matrix.md` §5 执行（不覆盖用户主力手机）。
 4. 每个组合写独立结果：`--label`=old-old / new-old / old-new / new-new；`windows` 与 `android-role` 分开记录；`interop-matrix.py` 只证明协议行为，不能写成真实 Android 客户端结论。
 5. 结果/日志放 `.tmp/phase07/logs/`（不提交）；脱敏后摘录入 `docs/roadmap/07-regression-matrix.md` §5；任何失败先定位再修，不把未测写成通过。
+
+---
+
+## 07-F 新 Windows 0.2.0-preview.1 实测（2026-12-19 16:13–16:25；qa-reviewer）
+
+新增脚本：
+
+| 文件 | 用途 | 状态 |
+|---|---|---|
+| `verify-07f-new-windows.ps1` | 新构建独立验证：P0 哈希/版本；P1 旧 0.1.4 配对+1 条历史 → 新 0.2.0 同 dataDir 升级（旧 token 免重扫/旧历史读回/旧数据布局/新 Signal Paper 侧栏/单端口）；P2 interop `new-old`；P3 stress（pages/texts/reconnect，采样内存/线程）；P4 端口/文件/文件功能关闭/单服务；P5 导航 N 次+持续同步；P6 关闭框→托盘→恢复+启停循环；P7 退出/清单/恢复剪贴板 | P0–P4 通过（40 PASS；P1.14 断言因 UIA 角色失败）；**P5 未完成**（见下）；P6/P7 未跑（为释放 root T6 的托盘冲突而中断） |
+| `probe-new-ui.ps1` | fresh 数据新 UI UIA 树（发现侧栏为 Button / Hyperlink，`navigate:` 可触发） | 已用 |
+| `probe-new-devices.ps1` | 新 UI 设备页 UIA（二维码/换一个/复制地址/ComboBox；配对码不暴露）+ 新关闭框（`关闭 LanClip`，按钮 `最小化到任务栏/最小化到托盘/退出程序/取消`） | 已用 |
+| `probe-new-nav.ps1` | 115 clip 副本上测 UIA（侧栏五项变 Pane，14 元素，按 Button 找不到） | 已用 |
+
+### 本次结果与证据
+
+- 证据目录：`.tmp\phase07\logs\run-07f-new-20261219-161334\`：`transcript.log`（40 PASS / 1 FAIL（P1.14 UIA 角色）/ 无 FATAL）、`interop-new-old.json/.log`、`stress-new.json/.log`、`uia-snapshots.txt`、`applogs-final/`（抢救的 app.log/clipboard.log/server.log）、`history.json`（115 条）、`settings.json`、`diagnosis.md`；探针日志 `.tmp\phase07\logs\probe-new-ui.log`、`probe-new-devices.log`、`probe-new-nav*.log`。
+- 通过：新 exe/dll 哈希/版本；旧→新升级（旧 token 200 同 deviceId/name、旧 text/sha 读回、devices tokenHash 与 seq.txt 保留、`/api/info` 无 capabilities/securePort、`/api/pair` 错码 400 invalid_code）；旧 token 升级后免重扫；`interop-matrix new-old` **10/10**；stress **pages 100/100（2.35s）、texts 100/100（seq 6..105 连续/读回100/有序/无重/无回显，6.78s）、reconnect 10/10（6.27s）**；内存 WS 112.9→126.7MB、线程 35→36（单次观察）；仅 1 个剪贴板端口/无 8766；3 条文件/传输路由 404；数据目录无 transfers/security/.part；新进程日志 1 service/1 listener/1 clipboard window/1 tray window；启动托盘 GetRect=S_OK、Medium。
+- **P1.14 FAIL / P5 未完成**：同一最终 artifact 在 **fresh data（0 clip）** 下侧栏是 `[Button]`、PostClick 能导航（app.log `navigate: page=devices; ... services untouched`）；在**带旧数据（1 clip）** 的 P1 快照与 **115 clip 副本** 下侧栏同名项变成 **`[Pane]`**（仍有 hwnd），UIA 树 14 元素。`Click-UiaButton` 只找 Button → 100 次切换全部超时约 9 分钟，`navigate:` 0 条（未发生导航）；期间 10 条 `QA-07F-NAV-*`（seq 107..115）各处理一次。**不等于导航坏了**；需按名+任意类型+hwnd 重写点击或由 win-dev 确认 UIA 角色差异（fresh vs 带历史）。
+- **新观察（待 win-dev 判断）**：`applogs-final\app.log` 16:14:04.883 `[WARN] UI timer stalled for 6890ms`，发生在 100 条连续手机文字（6.78 s，写剪贴板）窗口内（仅 1 次）。
+- **`seq 106 source=pc`** 是 interop 结束时脚本恢复剪贴板（旧 23 字符文本）被新构建当作 PC 复制捕获，不是手机回环；旧 0.1.4 同语义。判回环时须排除测试脚本自身的外部恢复写。
+- **未独立执行 P6**：关闭框→最小化托盘→恢复、10 次退出/重启、`--minimized` 复测——为配合 root 重跑 `test-tray-registration` T6，在 16:24 只停自建 PID 3112 并结束脚本（避免再占托盘图标）；替代：`probe-new-devices.log` 的新关闭框可访问、P1.16 托盘确认、win-dev 最终 artifact 的 33/33 与 41/41。建议后续用 fresh 数据补跑 `verify-07f-new-windows.ps1` 的 P6（脚本需把 `Click-UiaButton` 改为按名+任意类型+ hwnd）。
+- 剪贴板：本轮开始快照 58 字符；中断后由 runRoot `clipboard-snapshot.b64` 手工恢复，回读 `equal=True`（无丢失）；快照/ runRoot 已清理，证据保留。运行大规模连续文字后，外部剪贴板恢复应放在实例退出后，避免额外 source=pc clip。
+- Android 新 APK：`505E237A839E4CFCC9053EFE17F49F31993184F9B2B96230BA9443C5D71546D7`（8,603,620 B，code 6/0.2.0-preview.1，debug 签名同旧）静态复核通过；JVM 结果 **12 类 66 例全过**；`assets/zh.json` 与根一致，**`assets/en.json` 与根 locale 不一致（keys 417/417 相同，8 个 `windows.shell.devices.*` 英文值不同；根 en 15:51:54 晚于 APK 15:35:10）**——属 Windows 专用文案，Android 功能无影响，但需重建 APK 对齐或注明（P3）。
+- 完整细节/待补见 `docs\roadmap\07-regression-matrix.md` §8 与 `diagnosis.md`。

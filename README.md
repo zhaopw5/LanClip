@@ -11,6 +11,16 @@ LanClip 是一个 Windows 桌面端 + Android 客户端的个人局域网协同�
 
 > 交接文档（2026-12-17）：[`HANDOFF.md`](HANDOFF.md) — 记录尚未解决的 Windows 托盘问题、已做的完整性实验、当前状态与下一步建议。
 
+## Phase 07 预览版（0.2.0-preview.1；开发分支 `feature/phase07-app-shell`，待复审，未部署）
+
+按 [`docs/LanClip-05-R4-07-Agent.md`](docs/LanClip-05-R4-07-Agent.md) 完成 05-R4 + 07-A..07-G，**仅开发分支预览，未合并 main、未安装/替换正式版、未部署、未进入 08**。正式生产仍 0.1.3 旧界面；旧 0.1.4 隔离 EXE/APK 仍是旧界面，**不是新版交付**。
+
+- **实现**：Windows 模块化（AppHost / ShellForm / HostSupervisor + LegacyClipboardHost / SharedServices / SettingsController / Clipboard / Transfer 占位 / 保留 TrayIconHost）与 Signal Paper 新界面（W1 剪贴板真实历史、W2 设备/真实配对 QR、W8 文件占位、设置/日志/托盘）；Android 模块化（单 MainActivity shell + ForegroundSession + Clipboard/Device/Files 占位 + 共享能力）与 A1/A2/A8 新界面；协议仍 v1 剪贴板、默认 8765；**不监听 8766、无文件凭据/路由/任务/传输**。
+- **预览产物（本地隔离交付，不提交到仓库）**：Windows ZIP/EXE 见 `%LOCALAPPDATA%\LanClipTrayAB\phase07\delivery\windows\`；Android APK `%LOCALAPPDATA%\LanClipTrayAB\phase07\android\LanClip-android-0.2.0-preview.1.apk`（= `android\build\outputs\LanClip-android.apk`；8,603,620 B；SHA-256 `505E237A839E4CFCC9053EFE17F49F31993184F9B2B96230BA9443C5D71546D7`；versionCode 6 / 0.2.0-preview.1；同包名同 debug 签名 → 仅测试设备，勿装主力手机/正式版）。Windows 版本 0.2.0-preview.1（FileVersion 0.2.0.1）；具体 SHA-256/大小见 [`docs/roadmap/07-implementation-report.md`](docs/roadmap/07-implementation-report.md)。
+- **证据**：真实 Windows 新界面截图 21 张（W2 的 QR/配对码/真实 IP 与设置/日志用户名已脱敏）在 [`docs/roadmap/evidence/phase07/`](docs/roadmap/evidence/phase07/README.md)；Android **无真机/模拟器，无真实截图**（不伪造）。对照见 [`docs/roadmap/07-visual-comparison.md`](docs/roadmap/07-visual-comparison.md)；基线/互通/稳定性/未测项见 [`docs/roadmap/07-regression-matrix.md`](docs/roadmap/07-regression-matrix.md)、[`07-implementation-report.md`](docs/roadmap/07-implementation-report.md)。
+- **语言/日志/脱敏**：Windows 新增 `windows.shell.*`/`windows.clipboard.*`、Android 新增 `android.shell.*`，均入 `locale/zh.json`+`en.json`（F 方向、A–F 候选不新增、正式 launcher/ico 未替换）；Windows 语言在顶栏菜单/设置，Android 在设备页语言行/设置/配对页；日志仍为数据目录 `logs\app.log|server.log|clipboard.log`（Windows）与 `files/logs/app.log|net.log`（Android），入口在侧栏“日志”/设备页“运行日志”；截图/仓库/日志不含真实令牌/密钥/配对码/用户历史（证据已脱敏合成）。
+- **验证摘要**：Windows `dotnet build` 0 warnings；单测 52/52；安装 142 passed（T0–T19 + 预期 T0 负向）；便携探测 9/9；build 安全 23/23；托盘 HWND 33/33；托盘注册 41/41（最终预览 artifact）；Android JVM 12 类 66 例、构建成功、Lint 0 error；真实 Windows 截图 21 张；**Android UI/真机/相机/SAF 与双端真机互通未验证（无设备/模拟器）**；Windows 真实 Explorer 重启/跨屏 DPI/完整压力矩阵未全测（详见报告）。**不部署正式版、不合并 main、不进入 08。**
+
 ## Phase 06-R 设计评审修订（未实施、未开始 07；不交付新 EXE/APK）
 
 远程计划分支 `plan/device-transfer`（`636dbea`）已合并（`964d4be`）。下一阶段把 LanClip 从「共享剪贴板」扩展为**通用局域网设备协作**：剪贴板独立模块 + **隔空传送文件**第二模块。**本轮只交付设计修订，不改生产代码/资源/图标/包名/安装与数据路径，未开始 Phase 07；旧的 0.1.3/0.1.4 EXE/APK 仍是旧界面，不是本设计的可运行交付物。** 请先审阅：
