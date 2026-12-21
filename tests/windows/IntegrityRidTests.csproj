@@ -8,5 +8,6 @@
   <ItemGroup>
     <Compile Include="..\..\windows\Core\IntegrityRid.cs" Link="IntegrityRid.cs" />
     <Compile Include="..\..\windows\Core\AppPaths.cs" Link="AppPaths.cs" />
+    <Compile Include="..\..\windows\Core\ImageOpenTarget.cs" Link="ImageOpenTarget.cs" />
   </ItemGroup>
 </Project>

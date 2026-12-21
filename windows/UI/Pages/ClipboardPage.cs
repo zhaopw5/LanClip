@@ -1,5 +1,6 @@
 using System.Drawing.Drawing2D;
 using System.Globalization;
+using LanClip.ClipboardModule;
 using LanClip.Core;
 
 namespace LanClip.UI;
@@ -23,6 +24,7 @@ public sealed class ClipboardPage : ShellPageControl
     private List<DeviceView> _devices = new();
     private bool _historyDirty = true;
     private bool _forceFullList;
+    private bool _testMouseSeamDone;
     private string _deviceSignature = "";
     private int _tick;
     private int _pad;
@@ -66,7 +68,8 @@ public sealed class ClipboardPage : ShellPageControl
 
         _list = new ClipboardHistoryView(
             clip => _ctx.Host.Clipboard.TryGetMedia(clip.Id, out var path) ? path : null,
-            OnCopyRequested);
+            OnCopyRequested,
+            OnOpenImageRequested);
         _list.Name = "clipboard-history";
 
         _clearLink = new LinkButton
@@ -202,6 +205,30 @@ public sealed class ClipboardPage : ShellPageControl
             Invalidate();
         }
         UiTelemetry.Event("page_refresh", $"page=clipboard reloaded={(reloaded ? 1 : 0)} count={_clips.Count} elapsed_ms={UiTelemetry.NowMs - telemetryStart}");
+        if (reloaded && !_testMouseSeamDone && _clips.Count > 0 && TestSeams.SimulateDoubleClick.Length > 0)
+        {
+            _testMouseSeamDone = true;
+            var runSeam = new Action(() =>
+            {
+                if (!IsDisposed) _list.RunTestMouseSeam();
+            });
+            var seamDelay = TestSeams.SimulateDoubleClickDelayMs;
+            if (seamDelay > 0)
+            {
+                var seamTimer = new System.Windows.Forms.Timer { Interval = seamDelay };
+                seamTimer.Tick += (_, _) =>
+                {
+                    seamTimer.Stop();
+                    seamTimer.Dispose();
+                    try { runSeam(); } catch { /* test seam must not affect normal UI */ }
+                };
+                seamTimer.Start();
+            }
+            else
+            {
+                BeginInvoke(runSeam);
+            }
+        }
     }
 
     protected override void OnResize(EventArgs e)
@@ -454,6 +481,23 @@ public sealed class ClipboardPage : ShellPageControl
         if (_ctx.Host.Clipboard.CopyClipFromHistory(clip))
         {
             _ctx.ShowStatus("windows.status.copied_history", Array.Empty<object?>(), false, 3500);
+        }
+    }
+
+    private void OnOpenImageRequested(Clip clip)
+    {
+        var result = _ctx.Host.Clipboard.OpenImageFromHistory(clip, out _);
+        switch (result)
+        {
+            case ImageOpenStatus.Opened:
+                _ctx.ShowStatus("windows.status.image_opened", Array.Empty<object?>(), false, 3000);
+                break;
+            case ImageOpenStatus.Missing:
+                _ctx.ShowStatus("windows.error.open_image_missing", Array.Empty<object?>(), true, 6500);
+                break;
+            case ImageOpenStatus.LaunchFailed:
+                _ctx.ShowStatus("windows.error.open_image_failed", Array.Empty<object?>(), true, 6500);
+                break;
         }
     }
 

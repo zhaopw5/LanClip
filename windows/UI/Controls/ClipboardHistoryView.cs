@@ -7,7 +7,9 @@ namespace LanClip.UI;
 /// <summary>
 /// Owner-drawn clipboard history list for the Signal Paper W1 page. It is a single scrollable,
 /// keyboard-focusable control (Tab to focus; ↑/↓ select; Enter/Space or click a card to copy back
-/// to the PC clipboard; the 复制 chip is the same action). Image thumbnails are decoded off the UI
+/// to the PC clipboard; the 复制 chip is the same action). Double-clicking an image card (or
+/// Ctrl+Enter on a selected image) opens the full cached image in the default viewer instead.
+/// Image thumbnails are decoded off the UI
 /// thread and cached per clip id; rows are laid out manually so long text and long source names
 /// ellipsize instead of clipping.
 /// </summary>
@@ -28,6 +30,7 @@ public sealed class ClipboardHistoryView : ScrollableControl
     private readonly HashSet<string> _loading = new();
     private readonly Func<Clip, string?> _mediaPath;
     private readonly Action<Clip> _onCopy;
+    private readonly Action<Clip> _onOpenImage;
     private int _hoverIndex = -1;
     private int _hoverAction = -1;
     private int _selected = -1;
@@ -37,10 +40,11 @@ public sealed class ClipboardHistoryView : ScrollableControl
 
     public int ClipCount => _clips.Count;
 
-    public ClipboardHistoryView(Func<Clip, string?> mediaPath, Action<Clip> onCopy)
+    public ClipboardHistoryView(Func<Clip, string?> mediaPath, Action<Clip> onCopy, Action<Clip> onOpenImage)
     {
         _mediaPath = mediaPath;
         _onCopy = onCopy;
+        _onOpenImage = onOpenImage;
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                  ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
         DoubleBuffered = true;
@@ -559,6 +563,7 @@ public sealed class ClipboardHistoryView : ScrollableControl
                 var sub = clip.Width is > 0 && clip.Height is > 0
                     ? L10n.F("windows.clipboard.image_meta", mime, clip.Width.Value.ToString("N0", CultureInfo.CurrentCulture), clip.Height.Value.ToString("N0", CultureInfo.CurrentCulture), sizeText)
                     : L10n.F("windows.clipboard.image_meta_no_dims", mime, sizeText);
+                sub += " · " + L10n.T("windows.clipboard.image_open_hint");
                 TextRenderer.DrawText(g, sub, Theme.FontMeta, new Rectangle(infoLeft, (int)thumb.Y + S(36), infoW, S(22)), Theme.Muted,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
@@ -634,10 +639,71 @@ public sealed class ClipboardHistoryView : ScrollableControl
         _onCopy(_clips[index]);
     }
 
+    protected override void OnMouseDoubleClick(MouseEventArgs e)
+    {
+        base.OnMouseDoubleClick(e);
+        if (e.Button != MouseButtons.Left) return;
+        var oy = AutoScrollPosition.Y;
+        var contentY = e.Y - oy;
+        var contentX = e.X - AutoScrollPosition.X;
+        var index = HitIndex(contentY);
+        if (index < 0 || index >= _clips.Count) return;
+        // Double-clicking the 复制 chip is a copy gesture, not an open gesture.
+        if (_layouts[index].CopyRect.Contains(contentX, contentY)) return;
+        var clip = _clips[index];
+        if (!clip.IsImage) return;
+        _selected = index;
+        Invalidate();
+        UiTelemetry.Event("list_select", $"index={index} seq={clip.Seq} scroll_y={-AutoScrollPosition.Y} via=double_click");
+        _onOpenImage(clip);
+    }
+
+    /// <summary>
+    /// Test-only seam used when LANCLIP_TEST_SIMULATE_DOUBLE_CLICK is one of single/image/text/copy.
+    /// Invokes the real mouse handlers at the laid-out card point so hit-testing, copy-chip exclusion
+    /// and the open callback are exercised end to end without physical mouse input. Never active in
+    /// normal runs (TestSeams value is empty then).
+    /// </summary>
+    internal void RunTestMouseSeam()
+    {
+        var mode = TestSeams.SimulateDoubleClick;
+        if (mode.Length == 0 || _clips.Count == 0 || _layouts.Count != _clips.Count) return;
+        int x = 80, y = 80;
+        if (mode == "text")
+        {
+            var i = _clips.FindIndex(c => !c.IsImage);
+            if (i < 0) return;
+            y = (int)(_layouts[i].Top + _layouts[i].Height / 2f);
+        }
+        else if (mode == "copy")
+        {
+            var i = _clips.FindIndex(c => c.IsImage);
+            if (i < 0) return;
+            x = (int)(_layouts[i].CopyRect.X + _layouts[i].CopyRect.Width / 2f);
+            y = (int)(_layouts[i].CopyRect.Y + _layouts[i].CopyRect.Height / 2f);
+        }
+        if (mode == "single")
+        {
+            OnMouseClick(new MouseEventArgs(MouseButtons.Left, 1, x, y, 0));
+            return;
+        }
+        OnMouseDoubleClick(new MouseEventArgs(MouseButtons.Left, 2, x, y, 0));
+    }
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
         if (_clips.Count == 0) return;
+        if (e.KeyCode == Keys.Enter && e.Control)
+        {
+            if (_selected >= 0 && _selected < _clips.Count && _clips[_selected].IsImage)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                _onOpenImage(_clips[_selected]);
+            }
+            return;
+        }
         switch (e.KeyCode)
         {
             case Keys.Up:

@@ -422,5 +422,9 @@
   "android.share.pending_unfinished_body": "The previous send to {target} hasn't been confirmed as finished, so it won't be resent automatically to the current computer {current}. Choose “Send to this computer” to retry (the same content won't be duplicated), or share again.",
   "android.share.pending_send_here": "Send to this computer",
   "android.share.pending_reshare": "Share again",
-  "android.share.pending_discarded": "Old pending share cleared. Please share again."
+  "android.share.pending_discarded": "Old pending share cleared. Please share again.",
+  "windows.clipboard.image_open_hint": "Double-click to open",
+  "windows.status.image_opened": "Opened in your default image viewer",
+  "windows.error.open_image_missing": "The image file is missing or has been cleared",
+  "windows.error.open_image_failed": "Couldn't open the image. Check your default image viewer."
 }

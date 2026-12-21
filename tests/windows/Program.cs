@@ -241,6 +241,50 @@ finally
     try { Directory.Delete(probeRoot, recursive: true); } catch { }
 }
 
+
+// Phase 07 image-open target: only existing PNG/JPEG inside this app's media directory can be opened.
+var imageOpenRoot = Path.Combine(AppContext.BaseDirectory, "image-open-tests-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var mediaDir = Path.Combine(imageOpenRoot, "media");
+    Directory.CreateDirectory(mediaDir);
+    var png = Path.Combine(mediaDir, "c_image.png");
+    var jpg = Path.Combine(mediaDir, "c_image.jpg");
+    File.WriteAllBytes(png, new byte[] { 1, 2, 3 });
+    File.WriteAllBytes(jpg, new byte[] { 4, 5, 6 });
+    var outside = Path.Combine(imageOpenRoot, "outside.png");
+    File.WriteAllBytes(outside, new byte[] { 7, 8, 9 });
+
+    var st = ImageOpenTarget.Resolve(mediaDir, true, "image/png", png, out var resolved);
+    Check("ImageOpen: existing PNG inside media dir resolves", st == ImageOpenTargetStatus.Ok && resolved == Path.GetFullPath(png), st.ToString());
+    st = ImageOpenTarget.Resolve(mediaDir, true, "image/jpeg", jpg, out resolved);
+    Check("ImageOpen: existing JPEG inside media dir resolves", st == ImageOpenTargetStatus.Ok && resolved == Path.GetFullPath(jpg), st.ToString());
+    st = ImageOpenTarget.Resolve(mediaDir, false, null, null, out resolved);
+    Check("ImageOpen: text clip is not an image target", st == ImageOpenTargetStatus.NotImage && resolved is null, st.ToString());
+    st = ImageOpenTarget.Resolve(mediaDir, true, "image/gif", png, out resolved);
+    Check("ImageOpen: unsupported image MIME is refused", st == ImageOpenTargetStatus.NotImage && resolved is null, st.ToString());
+    st = ImageOpenTarget.Resolve(mediaDir, true, "image/png", Path.Combine(mediaDir, "missing.png"), out resolved);
+    Check("ImageOpen: missing file inside media dir is Missing", st == ImageOpenTargetStatus.Missing && resolved is null, st.ToString());
+    st = ImageOpenTarget.Resolve(mediaDir, true, "image/png", outside, out resolved);
+    Check("ImageOpen: file outside media dir is refused", st == ImageOpenTargetStatus.OutsideMediaDirectory && resolved is null, st.ToString());
+    st = ImageOpenTarget.Resolve(mediaDir, true, "image/png", Path.Combine(mediaDir, "..", "outside.png"), out resolved);
+    Check("ImageOpen: traversal (..) outside media dir is refused", st == ImageOpenTargetStatus.OutsideMediaDirectory && resolved is null, st.ToString());
+    st = ImageOpenTarget.Resolve(mediaDir, true, "image/png", Path.Combine(mediaDir, "sub", "..", "c_image.png"), out resolved);
+    Check("ImageOpen: normalized path still inside media dir resolves", st == ImageOpenTargetStatus.Ok && resolved == Path.GetFullPath(png), st.ToString());
+    var mediaSubDir = Path.Combine(mediaDir, "subdir");
+    Directory.CreateDirectory(mediaSubDir);
+    st = ImageOpenTarget.Resolve(mediaDir, true, "image/png", mediaSubDir, out resolved);
+    Check("ImageOpen: directory is not an openable image file", st == ImageOpenTargetStatus.Missing && resolved is null, st.ToString());
+    st = ImageOpenTarget.Resolve(mediaDir, true, "image/png", mediaDir + "\\bad\0.png", out resolved);
+    Check("ImageOpen: invalid path is refused safely", st == ImageOpenTargetStatus.InvalidPath && resolved is null, st.ToString());
+    st = ImageOpenTarget.Resolve(mediaDir, true, "image/png", null, out resolved);
+    Check("ImageOpen: null candidate is Missing", st == ImageOpenTargetStatus.Missing && resolved is null, st.ToString());
+}
+finally
+{
+    try { Directory.Delete(imageOpenRoot, recursive: true); } catch { }
+}
+
 Console.WriteLine();
 if (failures.Count > 0)
 {

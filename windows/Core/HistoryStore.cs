@@ -332,6 +332,9 @@ public sealed class HistoryStore
         }
     }
 
+    /// <summary>Absolute directory that owns cached clipboard images (used only to validate open targets).</summary>
+    public string MediaDirectory => _paths.MediaDir;
+
     public bool TryGetMedia(string id, out string path, out Clip? clip)
     {
         path = "";

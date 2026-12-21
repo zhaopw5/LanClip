@@ -27,12 +27,31 @@ public static class TestSeams
 {
     public const string SuppressOsClipboardVariable = "LANCLIP_TEST_SUPPRESS_OS_CLIPBOARD";
     public const string UiTelemetryVariable = "LANCLIP_TEST_UI_TELEMETRY";
+    public const string SimulateDoubleClickVariable = "LANCLIP_TEST_SIMULATE_DOUBLE_CLICK";
+    public const string SimulateDoubleClickDelayVariable = "LANCLIP_TEST_SIMULATE_DOUBLE_CLICK_DELAY_MS";
 
     /// <summary>True only when LANCLIP_TEST_SUPPRESS_OS_CLIPBOARD=1 was set for this process.</summary>
     public static bool SuppressOsClipboard { get; } = IsEnabled(SuppressOsClipboardVariable);
 
     /// <summary>True only when LANCLIP_TEST_UI_TELEMETRY=1 was set for this process.</summary>
     public static bool UiTelemetry { get; } = IsEnabled(UiTelemetryVariable);
+
+    /// <summary>
+    /// Optional UI-event seam for automated tests on hosts where physical mouse input cannot be
+    /// injected reliably: "single" | "image" | "text" | "copy" triggers the same owner-drawn list
+    /// mouse handler at the laid-out card point once, after the first history load. Empty/unknown
+    /// values disable it completely; normal runs never set it. It does not alter the open/copy logic.
+    /// </summary>
+    public static string SimulateDoubleClick { get; } =
+        (Environment.GetEnvironmentVariable(SimulateDoubleClickVariable) ?? "").Trim().ToLowerInvariant() switch
+        {
+            "single" or "image" or "text" or "copy" => (Environment.GetEnvironmentVariable(SimulateDoubleClickVariable) ?? "").Trim().ToLowerInvariant(),
+            _ => "",
+        };
+
+    /// <summary>Optional delay (0..15000 ms) before the simulated handler runs; 0 means immediately.</summary>
+    public static int SimulateDoubleClickDelayMs { get; } =
+        int.TryParse(Environment.GetEnvironmentVariable(SimulateDoubleClickDelayVariable), out var d) && d >= 0 && d <= 15000 ? d : 0;
 
     private static bool IsEnabled(string variable) =>
         string.Equals(Environment.GetEnvironmentVariable(variable), "1", StringComparison.Ordinal);

@@ -422,5 +422,9 @@
   "android.share.pending_unfinished_body": "上次发送到 {target} 尚未确认完成，它不会自动重发到当前电脑 {current}。可以点“发送到当前电脑”重试（相同内容不会重复），或重新分享。",
   "android.share.pending_send_here": "发送到当前电脑",
   "android.share.pending_reshare": "重新分享",
-  "android.share.pending_discarded": "已清除旧的待发送分享，请重新分享。"
+  "android.share.pending_discarded": "已清除旧的待发送分享，请重新分享。",
+  "windows.clipboard.image_open_hint": "双击打开",
+  "windows.status.image_opened": "已用默认图片查看器打开",
+  "windows.error.open_image_missing": "图片文件不存在或已被清理",
+  "windows.error.open_image_failed": "无法打开图片，请检查默认图片查看器"
 }

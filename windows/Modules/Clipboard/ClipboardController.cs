@@ -1,7 +1,17 @@
 using LanClip.Core;
 using LanClip.Services;
+using System.Diagnostics;
 
 namespace LanClip.ClipboardModule;
+
+/// <summary>Result of trying to open a clipboard-history image in the system default viewer.</summary>
+public enum ImageOpenStatus
+{
+    Opened,
+    NotImage,
+    Missing,
+    LaunchFailed,
+}
 
 /// <summary>
 /// Clipboard module controller: owns the clipboard listener lifecycle, history/sync events and the
@@ -61,6 +71,52 @@ public sealed class ClipboardController : IDisposable
     {
         if (_disposed) return false;
         return _clipboard.ApplyClipFromHistory(clip);
+    }
+
+    /// <summary>
+    /// Opens an image clip from history in the system default image viewer. This never writes to the
+    /// clipboard and never reads the clipboard: it only validates the app-owned cached media file
+    /// (existing PNG/JPEG inside the media directory) and asks the shell to open it. UI thread only.
+    /// </summary>
+    public ImageOpenStatus OpenImageFromHistory(Clip clip, out string? openedPath)
+    {
+        openedPath = null;
+        if (_disposed) return ImageOpenStatus.LaunchFailed;
+        if (clip is null || !clip.IsImage) return ImageOpenStatus.NotImage;
+        string? candidate = null;
+        if (_history.TryGetMedia(clip.Id, out var mediaPath, out _)) candidate = mediaPath;
+        var resolved = ImageOpenTarget.Resolve(_history.MediaDirectory, clip.IsImage, clip.Mime, candidate, out var fullPath);
+        if (resolved != ImageOpenTargetStatus.Ok || fullPath is null)
+        {
+            var result = resolved == ImageOpenTargetStatus.NotImage ? "not_image" : resolved == ImageOpenTargetStatus.Missing ? "missing" : "unsafe_path";
+            if (result == "unsafe_path")
+            {
+                Logs.Clipboard.Warn("open image refused: resolved media path is not inside this app's media directory");
+            }
+            UiTelemetry.Event("list_open", $"seq={clip.Seq} result={result}");
+            return resolved == ImageOpenTargetStatus.NotImage ? ImageOpenStatus.NotImage : ImageOpenStatus.Missing;
+        }
+        try
+        {
+            // Shell open of the app-owned cached file in the user's default image viewer (e.g. Photos).
+            // FileName is the validated absolute path, not a command line; UseShellExecute lets Windows
+            // choose the registered handler. No clipboard API is involved.
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = fullPath,
+                UseShellExecute = true,
+                Verb = "open",
+            });
+            openedPath = fullPath;
+            UiTelemetry.Event("list_open", $"seq={clip.Seq} result=ok");
+            return ImageOpenStatus.Opened;
+        }
+        catch (Exception ex)
+        {
+            Logs.Clipboard.Warn($"open image failed: {ex.GetType().Name}: {ex.Message}");
+            UiTelemetry.Event("list_open", $"seq={clip.Seq} result=launch_failed");
+            return ImageOpenStatus.LaunchFailed;
+        }
     }
 
     /// <summary>Copies internal UI text (e.g. the PC address) without adding it to history.</summary>
