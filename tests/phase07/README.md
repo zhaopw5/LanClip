@@ -205,3 +205,11 @@ python .\tests\phase07\interop-matrix.py --label new-old --windows new --android
 - `docs\roadmap\evidence\phase07-r1\windows\w1-clipboard-preview2.png`：1718×995，101,124 B，SHA-256 `1DBDF04FD8170462CE68F682D6D03DDAF598B2B68ED6D0E8DA49A2D465718E3C` — 4 条合成历史（中文+emoji+合成 640×360 图片）+ `QA-PREVIEW2-PC`/手机A/手机B + `预览版 0.2.0-preview.2`。
 - `...\w8-files-preview2.png`：1718×995，71,752 B，SHA-256 `4D47262E7FA467A98FD0F00C80FF708A366877E4D94B4CB9D4267B60439C517D` — 文件占位页（NOT YET AVAILABLE / 返回剪贴板 / 查看设备配对）。
 - 方式：最终 delivery 的隔离副本 + seam env；`capture.ps1` PrintWindow flag=2（仅主窗 hwnd=0x6B0844，非屏幕截图）；W1→UIA `nav-files`→`返回剪贴板` 标记→W8；合成数据在 runRoot（`QA-PREVIEW2-PC`/手机A/手机B/占位 tokenHash；无真实 IP/token/用户名/桌面）；`clipboard.log` 有 `clipboard format listener skipped`；runRoot 已清理。日志 `.tmp\phase07\logs\capture-final-preview2.log`。已逐张目视核对；**未改原 21 张 R1-0 PNG、未恢复 W2 原图、未改 07-visual**。
+
+
+## 剪贴板图片双击打开（Phase 07-R1 追加；preview.3）
+
+- `verify-image-open.ps1`：验证图片卡双击/单击/文字卡/复制芯片/缺失文件五种路径。**必须传 `-Artifact <隔离 preview.3 解压目录>`**；不传只打印 SKIP/CLIPBOARD_GUARD 并 exit 0（不启动程序）。带 artifact 时使用隔离数据/端口 + `LANCLIP_TEST_SUPPRESS_OS_CLIPBOARD=1` + `LANCLIP_TEST_UI_TELEMETRY=1`；在模拟点击前确认 app.log/clipboard.log 的 safe seam 证据，否则中止；无 OS 剪贴板/无快照/不启动旧程序；可能打开默认图片查看器并**只关闭**标题含测试图片 id 的新窗口（记录 PID/标题）。
+- **测试宿主限制**：本自动化桌面无法可靠向 owner-drawn 列表注入物理/投递鼠标消息；因此用仅测试用 `LANCLIP_TEST_SIMULATE_DOUBLE_CLICK=single|image|text|copy`（+可选 `_DELAY_MS`）在真实布局坐标调用真实 `OnMouseClick/OnMouseDoubleClick` 处理器；正常环境不设/空值完全禁用。**物理鼠标双击未自动化**；controller/ImageOpenTarget/真实默认查看器打开/缺失路径与提示均已验证。结果：最终 preview.3 解压目录 `-RunId final1` **5/5 PASS**；证据 `.tmp/phase07/logs/image-open-final1/`（本地）。
+- 单测：`tests/windows/IntegrityRidTests` 现 **63** 项（新增 11 项 ImageOpenTarget：PNG/JPEG、文字/gif 拒绝、缺失、外部、`..` 穿越、目录、规范化、非法/null）。
+- 修复后真实包截图：`docs/roadmap/evidence/phase07-r1-image-open/windows/w1-clipboard-preview3.png`（可见“双击打开”+预览版 0.2.0-preview.3）、`w8-files-preview3.png`。报告：`docs/roadmap/07-r1-image-open.md`。

@@ -1,5 +1,12 @@
 # LanClip 更新记录
 
+## 0.2.0-preview.3（剪贴板图片双击打开；开发分支，未发布/未部署）
+
+- **Windows**：双击剪贴板历史图片卡（缩略图/标题/信息区，排除“复制”芯片）→ 用 Windows 默认图片查看器打开完整缓存原图；单击/复制芯片仍复制、不打开；文字卡/复制芯片双击不打开；图片卡信息行提示“双击打开”；Ctrl+Enter 打开选中图片；缺失/外部/非图片/启动失败安全拒绝并给出本地化错误，app 不崩；不读写系统剪贴板、不改协议/历史/排序/去重/监听/配对/文件占位。
+- **测试**：`IntegrityRidTests` 63/63（+11 ImageOpenTarget 路径/类型校验）；`verify-image-open.ps1` 最终 preview.3 包 5/5（single/image/text/copy/missing；真实默认查看器窗口打开 `c_…png`；安全 seam 先确认、默认 SKIP、0 OS 剪贴板/无快照）；物理鼠标双击未自动化（宿主限制；opt-in handler seam），如实记录；最终包 W1/W8 截图 `evidence/phase07-r1-image-open/`。
+- **Android**：代码/UI 未改；共享 locale +4 Windows 键（428/428）→ preview.3/versionCode 8 重打包；JVM 16 类 113 例通过；assets 与根 locale 逐字节一致；无设备真机项仍未测。
+- **产物**：Windows ZIP 61,872,894 B SHA `CD1C7AC5…`（EXE `1692E0D7…`/DLL `B9FEC408…`/FileVersion 0.2.0.3）；Android APK 7,280,445 B SHA `7A021764…`（code 8）；**未部署、未合并 main、未进入 08**。详见 `docs/roadmap/07-r1-image-open.md`。
+
 ## 0.2.0-preview.2（Phase 07-R1 返工；开发分支，未发布/未部署）
 
 - **测试隔离**：`tests/phase07` 默认入口全部 SKIP、0 次系统剪贴板读写/无快照；删除全部真实快照/恢复；新增 deny-by-default guard、内存 gateway（18 用例）、负向 fixture/tripwire、safe-defaults runner（30/30）；`protocol_polls` 命名修正；真实 E2E/旧真实运行仅独立会话或 VM（当前无 → SKIP）。旧 657 字符剪贴板事故说明保留；本轮无真实剪贴板访问/新事故。

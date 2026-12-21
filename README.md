@@ -11,6 +11,18 @@ LanClip 是一个 Windows 桌面端 + Android 客户端的个人局域网协同�
 
 > 交接文档（2026-12-17）：[`HANDOFF.md`](HANDOFF.md) — 记录尚未解决的 Windows 托盘问题、已做的完整性实验、当前状态与下一步建议。
 
+## 剪贴板图片双击打开（0.2.0-preview.3；开发分支 `feature/phase07-app-shell`；未部署）
+
+> 2026-12-21 · 用户请求“剪贴板上的图片我需要能双击打开”。报告：[07-r1-image-open.md](docs/roadmap/07-r1-image-open.md)；截图：[evidence/phase07-r1-image-open/](docs/roadmap/evidence/phase07-r1-image-open/README.md)。**未合并 main、未部署正式版、未进入 08；preview.2 已被 preview.3 取代。**
+
+- **最新预览产物（本地隔离；仅 Windows 功能变更；解压直跑，未安装）**：
+  - Windows ZIP：`C:\Users\zpw\AppData\Local\LanClipTrayAB\image-open\delivery\windows\LanClip-0.2.0-preview.3-win-x64.zip`（61,872,894 B；SHA-256 `CD1C7AC5D7B6FA06199226B5A2E401F08640A11F2BE82A9B299F134A56F31E8C`）；解压目录 `...\image-open\delivery\windows\LanClip-0.2.0-preview.3-win-x64\LanClip.exe`（FileVersion `0.2.0.3`；ProductVersion `0.2.0-preview.3+914c46b…`；EXE SHA-256 `1692E0D7…`；DLL `B9FEC408…`）。
+  - Android APK：`C:\Users\zpw\AppData\Local\LanClipTrayAB\image-open\delivery\android\LanClip-android-0.2.0-preview.3.apk`（= `android\build\outputs\LanClip-android.apk`；7,280,445 B；versionCode **8** / `0.2.0-preview.3`；SHA-256 `7A021764…`；debug 签名同旧）。Android 代码/UI 未改，仅共享 locale（+4 Windows 键，428/428）重打包；无真机/模拟器未测。
+- **行为**：**双击图片卡片**（缩略图/标题/信息区，排除“复制”芯片）→ 用 Windows 默认图片查看器打开该条历史的完整缓存原图；**单击/“复制”仍复制**、不打开；双击文字卡片/“复制”芯片不打开；图片卡信息行新增 **“双击打开”** 提示；选中图片后 **Ctrl+Enter** 也可打开；图片文件缺失/打开失败时 app 不崩、无窗口、状态栏本地化错误。仅允许打开本应用 media 目录内已存在的 PNG/JPEG（`ImageOpenTarget` 校验，拒外部/`..`/目录/非图片）；不读写系统剪贴板；不改协议/历史/排序/去重/监听/配对/文件占位/Android UI。
+- **验证**：`IntegrityRidTests` **63/63**（+11 ImageOpenTarget 单测）；`tests/phase07/verify-image-open.ps1 -Artifact <final preview.3>` **5/5**（single→复制无查看器；image→`list_open ok` + 真实默认查看器窗口 `c_…png`；text/copy→不打开；缺失→`list_open missing` 无窗口；安全 seam 启动前确认、默认无 -Artifact 只 SKIP、0 OS 剪贴板/无快照）；`dotnet build` 0 warnings；最终解压目录 exe 哈希一致；真实最终包 W1/W8 截图 `evidence/phase07-r1-image-open/windows/`（W1 可见“双击打开”提示+预览版 0.2.0-preview.3）。**物理鼠标双击未自动化**（测试宿主限制；用 opt-in `LANCLIP_TEST_SIMULATE_DOUBLE_CLICK` 调用真实 `OnMouseDoubleClick` 处理器 + 真实查看器打开验证；限制见报告 §3/§5）。
+- **注意**：真实用户旧实例（preview.2）不会热更新，需关掉后启动 preview.3 解压目录的 exe；若你正在用 preview.2 的便携目录，旧历史/图片在旧解压目录的 `data\` 下——关掉旧实例后，把该 `data` 文件夹复制到 preview.3 解压目录（或给 preview.3 的 exe 加 `--data-dir "<旧 data 完整路径>"`）即可沿用同一份历史/配对/图片；不要同时用两个实例写同一 data 目录。本次未触碰真实剪贴板/真实数据/配对/自启/ACL/防火墙；正式生产 0.1.3 未动。Android 无“双击”改动；若你指手机端请另说。
+- **提交**：`8ab920a` 功能/测试/locale、`914c46b` preview.3/code8 版本（含移除 build.gradle BOM 修正）；文档提交晚于构建，最终 HEAD 见交付回复。
+
 ## Phase 07-R1 返工（0.2.0-preview.2；开发分支 `feature/phase07-app-shell`；待复审，未部署）
 
 > 2026-12-19 · 针对 `docs/LanClip-07-R1-review-plan.md` 的返工；**不合并 main、不部署正式版、不安装预览、不进入 08**。完整报告：[07-r1-rework-report.md](docs/roadmap/07-r1-rework-report.md)、[07-regression-matrix.md](docs/roadmap/07-regression-matrix.md)（§9 R1-1、§10 R1-5、最终 preview.2 节）、[HANDOFF.md](HANDOFF.md)。

@@ -387,3 +387,16 @@
 ### 11.4 最终状态（R1-5 结论）
 
 **最终 preview.2 包上：S0/S1(0,1,115)/S2(100 往返=200 切换)/S3/S4(10)/S5(30)/S6(10)/S7 全 PASS（18/0）；W1/W8 真实运行截图已补（合成数据、仅窗口内容）。** 仍 **SKIP/未测**：旧 0.1.4 真实运行与旧→新升级（仅独立会话/VM）、Android 真机/模拟器与旧×新、真实鼠标托盘菜单/`--minimized` 在最终包（win-dev tray suites 于 artifact-after）、interop/stress 在最终包（artifact-after 通过，同代码同 seam）、以及 R1-4 安装器项（root/其他子任务范围）。交付 HEAD 与 final 文档索引由 root 汇总。
+
+
+## 12. 剪贴板图片双击打开（Phase 07-R1 追加；preview.3，2026-12-21）
+
+> 最终构建代码 `914c46b9dbd6e580c5cc3192d0cf592f05be2281`；Windows ZIP `CD1C7AC5…`（61,872,894 B）/ EXE `1692E0D7…` / DLL `B9FEC408…`（FileVersion 0.2.0.3 / preview.3）；Android APK `7A021764…`（7,280,445 B / code 8 / preview.3；仅 locale + 版本，Android UI 未改）。报告：`07-r1-image-open.md`。
+
+| 验证 | 实际结果 | 证据/限制 |
+|---|---|---|
+| ImageOpenTarget 单测 | **通过**：`IntegrityRidTests` 63/63（+11） | 仅允许存在 PNG/JPEG 且位于 media 目录；文字/gif/缺失/外部/`..`/目录/非法/null 拒绝 |
+| 最终 preview.3 包 `verify-image-open.ps1 -RunId final1` | **5/5 PASS**：single→`list_copy seq=2 via=click` 无查看器；image→`list_open seq=2 result=ok` + 真实默认查看器窗口 `c_5a17e0c0ffee0002.png`（Photos PID 不同于 app PID）；text/copy→无 `list_open`/无窗口；missing→`list_open seq=2 result=missing` 无窗口、app 仍运行 | `.tmp/phase07/logs/image-open-final1/`（本地；transcript/result/app/clipboard/telemetry）；隔离数据/端口 + 安全 seam；0 OS 剪贴板/无快照/无旧程序；默认无 -Artifact 只 SKIP |
+| 最终包实际截图 | **已核对**：`evidence/phase07-r1-image-open/windows/w1-clipboard-preview3.png`（101,302 B，SHA `AA4A1610…`；图片卡显示“双击打开”，页脚 preview.3）；`w8-files-preview3.png`（71,668 B，SHA `4A1E9947…`） | PrintWindow 仅窗口内容；合成数据 `QA-PREVIEW3-PC`/手机A/B/合成图；无真实用户名/IP/令牌/桌面；逐张目视 |
+| 构建/身份 | `dotnet build` 0 warnings/0 errors；ZIP 解压 exe 哈希与 ZIP 内一致；Android `aapt2` code 8/preview.3、assets zh/en 与根 locale 逐字节一致（428/428）、JVM 16 类 113 例 0 失败 | 首次 preview.3 build.gradle BOM 导致 Gradle 报错，已移除并 amend `914c46b` 后重建两产物；旧 preview.2/R1 证据保留不删 |
+| **未测/限制** | **物理鼠标双击未自动化**（后台桌面不能可靠注入鼠标消息；用 opt-in handler seam 调真实 `OnMouseDoubleClick` 处理器 + 真实默认查看器打开/缺失路径验证）；真实用户首次点击仍会先复制同一图片（既有语义）；查看器依赖 Windows 文件关联（本机为 Photos）；Android 无双击打开改动/无真机；R1-1 safe-defaults 30/30 与 R1-5 200 切换/托盘/互通未在 preview.3 重跑（改动仅列表图片双击/提示与新增 opt-in seam） | 详见 `07-r1-image-open.md` §3/§5；不把 seam 验证写成物理鼠标测试 |

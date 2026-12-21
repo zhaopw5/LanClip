@@ -4,6 +4,8 @@
 >
 > **构建源码 SHA `0f33a5a83d47cb9a16287b6f4161a89e508a8d41`**（preview.2 版本提交）。Windows ZIP 与 Android APK 均由该提交工作树构建；本报告/矩阵/截图等文档提交晚于构建，最终交付 HEAD 见交付回复与 HANDOFF（文档提交只改文档/证据，不改代码）。最终产物哈希见 §6。
 
+> **后续追加（2026-12-21）**：用户要求“剪贴板上的图片我需要能双击打开”→ 见 [`07-r1-image-open.md`](07-r1-image-open.md)（preview.3，构建代码 `914c46b`）：双击图片卡 → Windows 默认查看器；单击/复制仍复制；缺失/外部安全拒绝；单测 63/63、最终包 `verify-image-open` 5/5；W1/W8 新截图在 `evidence/phase07-r1-image-open/`。物理鼠标双击未自动化（opt-in handler seam + 真实查看器窗口，如实记录）；本报告其余 R1 证据仍对应 preview.2 构建，未在 preview.3 重跑。
+
 ## 0. 状态总览（状态限：通过 / 失败 / 未测 / 部分通过）
 
 | 编号 | 状态 | 一句话结论 |
