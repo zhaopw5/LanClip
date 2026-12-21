@@ -11,9 +11,9 @@
     <ApplicationIcon>Resources\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>0.2.0-preview.2</Version>
-    <FileVersion>0.2.0.2</FileVersion>
-    <InformationalVersion>0.2.0-preview.2</InformationalVersion>
+    <Version>0.2.0-preview.3</Version>
+    <FileVersion>0.2.0.3</FileVersion>
+    <InformationalVersion>0.2.0-preview.3</InformationalVersion>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <InvariantGlobalization>false</InvariantGlobalization>
     <DebugType>embedded</DebugType>
